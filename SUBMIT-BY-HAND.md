@@ -6,7 +6,13 @@ committed with one. Round 1: aim for 30 Dec 21:00 Jakarta, stop at 22:00 (the ro
 ## Once only, before the first submit
 
 1. **Wallet.** The reward is locked in an escrow, so every entry must be signed by your own Solana wallet file, and a
-   prize is paid to that wallet. Keep the file outside this folder. To make a new one (it never replaces a file):
+   prize is paid to that wallet. Keep the file outside this folder.
+
+   **You already have a wallet file: use it.** Put its path between the quotes:
+
+       KEY="<path to my wallet file>"
+
+   Only if you have none, make a new one (it never replaces a file):
 
        KEY="$HOME/makefun-wallet.json"
        node -e "const k=require('node:crypto').generateKeyPairSync('ed25519').privateKey.export({format:'jwk'});require('node:fs').writeFileSync(process.argv[1],JSON.stringify([...Buffer.from(k.d,'base64url'),...Buffer.from(k.x,'base64url')]),{mode:0o600,flag:'wx'})" "$KEY"
@@ -18,7 +24,7 @@ committed with one. Round 1: aim for 30 Dec 21:00 Jakarta, stop at 22:00 (the ro
 
        node .local/kit/cli/makefun.mjs login --keypair "$KEY" --origin https://make.fun
 
-3. **GitHub.** Your make.fun account must be linked to the GitHub login `anoplester`. If it is not, commit a file
+3. **GitHub.** The repository exists since 29 Dec, so the two commands below are done. Your make.fun account must be linked to the GitHub login `anoplester`. If it is not, commit a file
    `.makefun/owner.json` holding `{"wallet": "<the public address printed in step 2>"}`.
 
        gh repo create anoplester/mended-eight --public --source . --remote origin
@@ -28,7 +34,7 @@ committed with one. Round 1: aim for 30 Dec 21:00 Jakarta, stop at 22:00 (the ro
 
 ## Every submit
 
-    KEY="$HOME/makefun-wallet.json"
+    KEY="<path to my wallet file>"
     TAG=$(git tag --list 'good-*' --sort=-creatordate | head -1); echo "$TAG"
     SHA=$(git rev-parse "$TAG^{commit}")
 
