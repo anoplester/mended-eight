@@ -30,8 +30,8 @@ export const HABITS = {
 export function playWinter(seed, habit) {
   let winter = startWinter(seed);
   while (!isWinterOver(winter)) {
-    const { rivalName, shaky, ...setup } = nextMatch(winter);
-    const played = playMatch(seed * 100 + winter.played, { ...setup, tempers: ['full', rivalName], shaky: [1, shaky] });
+    const { rivalName, ...setup } = nextMatch(winter);
+    const played = playMatch(seed * 100 + winter.played, { ...setup, tempers: ['full', rivalName] });
     const plans = played.planned.map(({ withHammer, made }) => {
       const plan = withHammer ? 'SCORE TWO' : 'STEAL';
       return { plan, hasHammer: withHammer, made: made[plan] };

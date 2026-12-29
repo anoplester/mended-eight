@@ -1,7 +1,7 @@
 // Between matches, on one board: the eight stones with their damage, the three bills with what happens if
 // each is skipped, the purse, and the whole winter with the next club to climb the stairs.
 import { FLOOD_THE_ICE, REGRIND_ONE_STONE, REST_THE_SWEEPERS, TIN_HOLDS, priceOf } from '../club/purse-never-pays-for-everything.js';
-import { LEGS_LOST_A_MATCH, LIGHTEST_STONE, MATCHES_IN_A_WINTER, REGRIND_TAKES_KG, clubFor, howItEnded, isWinterOver, matchesWon } from '../club/twelve-matches-with-the-same-eight-stones.js';
+import { LIGHTEST_STONE, MATCHES_IN_A_WINTER, REGRIND_TAKES_KG, clubFor, howItEnded, isWinterOver, matchesWon, releaseStrays } from '../club/twelve-matches-with-the-same-eight-stones.js';
 import { chipsCost, fullSweepAdds } from '../club/what-an-unpaid-bill-costs.js';
 import { COLORS, PICTURE, RIVAL_TEXT, percent, sign, write, writeWrapped } from './where-things-go-on-screen.js';
 import { drawRooftop } from './rooftop-rink-at-dusk.js';
@@ -46,8 +46,8 @@ export function billsFor(winter, choice) {
     },
     {
       name: 'REST SWEEPERS', price: REST_THE_SWEEPERS, isPaid: choice.rest, isNeeded: winter.legs < 1,
-      fixes: `Full strength: a sweep adds ${metres(sweepAdds(1))}.`,
-      skipped: `They start at ${percent(winter.legs)}: a sweep adds ${metres(sweepAdds(winter.legs))}. One more match costs ${percent(LEGS_LOST_A_MATCH)}.`,
+      fixes: `Full strength: a sweep adds ${metres(sweepAdds(1))} and arms are steady.`,
+      skipped: `They start at ${percent(winter.legs)}: a sweep adds ${metres(sweepAdds(winter.legs))}, and a careless release strays ${Math.round(100 * (releaseStrays(winter.legs) - 1))}% further.`,
     },
   ];
 }

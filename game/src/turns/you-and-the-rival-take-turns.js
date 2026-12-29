@@ -29,7 +29,7 @@ const TRACK_EVERY_STEPS = 12;
 const BROOMS_DOWN_IN = 0.25;
 
 /** Phases: plan, weighing, choice, aim, thinking, call, slide, look, end, result. */
-export function startPlaying({ hammer = YOU, chips, masses, legs, chipBite, luck, rivalName = 'The Neighbours', temper = 'full', shaky = 1, onward = 'PLAY AGAIN', opening = null, now = () => performance.now() }) {
+export function startPlaying({ hammer = YOU, chips, masses, legs, chipBite, luck, rivalName = 'The Neighbours', temper = 'full', shaky = [1, 1], onward = 'PLAY AGAIN', opening = null, now = () => performance.now() }) {
   const game = { match: startMatch(SHEET, { hammer, chips, masses, legs, chipBite }), luck, now, rivalName, temper, shaky, onward, opening, clock: 0, phase: 'plan', wait: 0, grades: [], swings: [], turn: 1, held: 1 };
   startEnd(game);
   return game;
@@ -97,7 +97,7 @@ export function aimedPath(game) {
 export function letGo(game, pullPerSecond = 0) {
   const weight = game.phase === 'aim' ? weightFromPull(game.pull) : null;
   if (weight === null) return;
-  const speed = thrownSpeed(weight, pullPerSecond, game.luck() * 2 - 1);
+  const speed = thrownSpeed(weight, pullPerSecond, game.luck() * 2 - 1, game.shaky[YOU]);
   send(game, game.held, { speed, angle: angleToTee(SHEET, game.line), turn: game.turn }, weight);
 }
 
@@ -150,7 +150,7 @@ export function passTime(game, seconds, isSweeping = false, thinkingMs = 9) {
     if (game.phase === 'look') afterLook(game);
     else {
       const { call } = game;
-      const shot = throwByHand(call, game.luck, game.shaky);
+      const shot = throwByHand(call, game.luck, game.shaky[RIVAL]);
       send(game, call.number, shot, call.weight);
       game.slide.orders = callSweepers(game.match, game.luck, { temper: game.temper });
     }

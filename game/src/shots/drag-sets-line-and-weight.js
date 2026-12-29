@@ -42,9 +42,12 @@ export function slipFromRelease(pullPerSecond) {
   return Math.sign(pullPerSecond) * MOST_RELEASE_SLIP * Math.max(0, Math.min(1, careless));
 }
 
-/** The speed really thrown. `luck` is -1 to 1. It stays inside the zone that was called. */
-export function thrownSpeed(weight, pullPerSecond, luck = 0) {
-  const speed = weight.speed * (1 + slipFromRelease(pullPerSecond) + MOST_ICE_LUCK * luck);
+/**
+ * The speed really thrown. `luck` is -1 to 1. Tired arms (`shaky` above 1) make a careless release slip further and
+ * leave a steady one alone. It stays inside the zone that was called.
+ */
+export function thrownSpeed(weight, pullPerSecond, luck = 0, shaky = 1) {
+  const speed = weight.speed * (1 + shaky * slipFromRelease(pullPerSecond) + MOST_ICE_LUCK * luck);
   return Math.max(weight.zone.slowest, Math.min(weight.zone.fastest, speed));
 }
 

@@ -7,6 +7,8 @@ const WEAR = {
   'legs at 0.4': { legs: [0.4, 1] },
   'legs at 0.6': { legs: [0.6, 1] },
   'legs at 0.1': { legs: [0.1, 0.8] },
+  'hand 1.6 times as unsteady': { shaky: [1.6, 1] },
+  'hand 2.4 times as unsteady': { shaky: [2.4, 1] },
   'stones at 14 kg': { masses: [all(14), []] },
   'stones at 16 kg': { masses: [all(16), []] },
   'two chips a stone on good ice': { chips: [all(2), fresh] },

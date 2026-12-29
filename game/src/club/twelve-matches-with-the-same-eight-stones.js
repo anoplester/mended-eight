@@ -18,7 +18,9 @@ export const WORST_ICE = 3;
 /** The rivals keep their pairs at this strength and pick up chips as the winter goes on. */
 const RIVAL_LEGS = 0.8;
 /** Early in the winter the other clubs' hands are out of practice. */
-const SHAKY_HANDS = [1.6, 1.3, 1];
+const SHAKY_HANDS = [1.4, 1.2, 1];
+/** The four who sweep also throw: with no strength left, a careless release strays this many times as far. */
+export const releaseStrays = (legs) => 2 - legs;
 
 export function startWinter(seed) {
   return {
@@ -52,7 +54,7 @@ export function nextMatch(winter) {
     chipBite: chipBite(winter.iceWear),
     rivalName: club.name,
     temper: club.temper,
-    shaky: SHAKY_HANDS[Math.min(SHAKY_HANDS.length - 1, Math.floor(winter.played / CLUBS.length))],
+    shaky: [releaseStrays(winter.legs), releaseStrays(RIVAL_LEGS) * SHAKY_HANDS[Math.min(SHAKY_HANDS.length - 1, Math.floor(winter.played / CLUBS.length))]],
   };
 }
 

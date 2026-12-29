@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AT_THE_DOOR, FLOOD_THE_ICE, REGRIND_ONE_STONE, REST_THE_SWEEPERS, TIN_HOLDS, earnings, payForPlan, priceOf, putInTheTin } from '../game/src/club/purse-never-pays-for-everything.js';
-import { CHIPS_BITE_HARDER, LEAST_LEGS, LIGHTEST_STONE, REGRIND_TAKES_KG, WORST_ICE, bookMatch, howItEnded, isSoundWinter, isWinterOver, nextMatch, payBills, startWinter } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
+import { CHIPS_BITE_HARDER, LEAST_LEGS, LIGHTEST_STONE, REGRIND_TAKES_KG, WORST_ICE, bookMatch, howItEnded, isSoundWinter, isWinterOver, nextMatch, payBills, releaseStrays, startWinter } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
 import { chipsCost, fullSweepAdds } from '../game/src/club/what-an-unpaid-bill-costs.js';
 import { keepWinter, keptWinter } from '../game/src/club/winter-is-kept-in-this-browser.js';
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { startMatch, startNextEnd } from '../game/src/match/four-ends-five-of-eight-stones.js';
-import { previewPath, weightForSpeed } from '../game/src/shots/drag-sets-line-and-weight.js';
+import { CARELESS_HAND, previewPath, thrownSpeed, weightForSpeed } from '../game/src/shots/drag-sets-line-and-weight.js';
 
 const played = (winter, score, chips = winter.stones.map((stone) => stone.chips)) => bookMatch(winter, { score, sets: [chips.map((each) => ({ chips: each })), []] }, []);
 const worn = () => played(startWinter(1), [3, 2], [2, 0, 1, 0, 0, 4, 0, 0]);
@@ -118,4 +118,16 @@ test('what the bills say comes true: skipping one always costs something, and mo
     assert.ok(now.short > before.short + 0.05 && now.curl > before.curl + 0.02, `ice worn ${wear}`);
   }
   for (let chips = 1; chips <= 6; chips += 1) assert.ok(chipsCost(chips, 0).short > chipsCost(chips - 1, 0).short);
+});
+
+test('tired arms make a careless release stray further, and leave a steady one alone', () => {
+  const draw = weightForSpeed(2.1);
+  const strays = (hand, legs) => Math.abs(thrownSpeed(draw, hand, 0, releaseStrays(legs)) - draw.speed);
+  assert.ok(strays(CARELESS_HAND / 2, 0.4) > 1.5 * strays(CARELESS_HAND / 2, 1));
+  assert.equal(strays(0, 0.1), 0);
+  const worst = thrownSpeed(draw, -CARELESS_HAND, 1, releaseStrays(LEAST_LEGS));
+  assert.ok(worst >= draw.zone.slowest && worst <= draw.zone.fastest);
+  const rested = nextMatch(startWinter(1));
+  const tired = nextMatch(payBills(worn(), {}));
+  assert.ok(rested.shaky[0] === 1 && tired.shaky[0] > 1.2);
 });
