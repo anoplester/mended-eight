@@ -7,6 +7,7 @@ import { luckFromSeed, throwByHand } from '../game/src/luck/same-seed-same-luck.
 import { finishThrow, startMatch, startNextEnd, stonesLeftToPick, teamUp, throwStone } from '../game/src/match/four-ends-five-of-eight-stones.js';
 import { callSweepers, finishThinking, thinkOverShot } from '../game/src/rivals/rival-skip-draws-or-takes-out.js';
 import { weighTakeOneOrBlank } from '../game/src/hammer/take-one-or-blank-for-the-hammer.js';
+import { CLUBS } from '../game/src/rivals/four-clubs-play-four-ways.js';
 import { shotsWorthTrying } from '../game/src/rivals/shots-worth-trying.js';
 import { isPlanMade, plansOnOffer } from '../game/src/plans/each-end-is-graded-against-your-plan.js';
 import { signsOnTheIce, stonesInHouse } from '../game/src/rivals/read-the-ice-before-the-end-is-over.js';
@@ -15,7 +16,7 @@ const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 function randomIdea(match, team, luck) {
   const pick = stonesLeftToPick(match, team)[0];
-  const ideas = shotsWorthTrying(match.ice.stones, SHEET, team, match.nth, [pick]);
+  const ideas = shotsWorthTrying(match.ice.stones, SHEET, team, match.nth, [pick], match.ice.chipBite);
   const kinds = [...new Set(ideas.map((idea) => idea.kind))].filter((kind) => kind !== 'through');
   const kind = kinds[Math.floor(luck() * kinds.length)];
   const some = ideas.filter((idea) => idea.kind === kind);
@@ -23,9 +24,10 @@ function randomIdea(match, team, luck) {
 }
 
 /** One seeded match. `tempers`, `chips` and `plans` are per side. */
-export function playMatch(seed, { tempers = ['full', 'full'], chips, plans = [null, null], hammer = seed % 2, explores = 0, weighsHammer = false } = {}) {
+export function playMatch(seed, { tempers = ['full', 'full'], chips, plans = [null, null], hammer = seed % 2, explores = 0, weighsHammer = false, masses, legs, chipBite, shaky = [1, 1] } = {}) {
   const luck = luckFromSeed(seed * 7919 + 13);
-  const match = startMatch(SHEET, { hammer, chips });
+  const match = startMatch(SHEET, { hammer, chips, masses, legs, chipBite });
+  const temperOf = (temper) => CLUBS.find((club) => club.name === temper)?.temper ?? temper;
   const kinds = [{}, {}];
   const picks = { fresh: 0, chipped: 0 };
   const signs = [];
@@ -34,7 +36,7 @@ export function playMatch(seed, { tempers = ['full', 'full'], chips, plans = [nu
   while (true) {
     const team = teamUp(match);
     const plan = plansOnOffer(match.hammer === team).includes(plans[team]) ? plans[team] : null;
-    const side = { temper: tempers[team], plan };
+    const side = { temper: temperOf(tempers[team]), plan };
     if (weighsHammer && match.nth === 10) {
       const choice = finishThinking(weighTakeOneOrBlank(match, luckFromSeed(seed + match.endNumber)));
       choices.push(choice && { ...choice, endNumber: match.endNumber, lead: match.score[team] - match.score[1 - team] });
@@ -46,7 +48,7 @@ export function playMatch(seed, { tempers = ['full', 'full'], chips, plans = [nu
     kinds[team][call.kind] = (kinds[team][call.kind] ?? 0) + 1;
     const left = stonesLeftToPick(match, team).map((stone) => stone.chips);
     if (Math.max(...left) > Math.min(...left)) picks[call.chips > Math.min(...left) ? 'chipped' : 'fresh'] += 1;
-    throwStone(match, call.number, throwByHand(call, luck));
+    throwStone(match, call.number, throwByHand(call, luck, shaky[team]));
     const order = callSweepers(match, luck, side);
     slideUntilRest(match.ice, (now) => now.seconds >= order.from && now.seconds < order.to);
     const { hammer: withHammer, nth, endNumber } = match;
@@ -65,6 +67,7 @@ export function playMatch(seed, { tempers = ['full', 'full'], chips, plans = [nu
   return {
     planned,
     choices,
+    sets: match.sets,
     winner: match.score[0] === match.score[1] ? null : match.score[0] > match.score[1] ? 0 : 1,
     score: match.score,
     ends: match.ends.map((end) => ({ hammer: end.hammer, points: end.team === null ? 0 : end.team === end.hammer ? end.points : -end.points })),
@@ -92,6 +95,6 @@ export async function playMatches(count, setup = {}, first = 1) {
   return lots.flat();
 }
 
-if (!isMainThread && workerData?.seeds) {
+if (!isMainThread && workerData?.seeds && workerData.setup) {
   parentPort.postMessage(workerData.seeds.map((seed) => playMatch(seed, workerData.setup)));
 }

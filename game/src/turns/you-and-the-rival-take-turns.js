@@ -29,8 +29,8 @@ const TRACK_EVERY_STEPS = 12;
 const BROOMS_DOWN_IN = 0.25;
 
 /** Phases: plan, weighing, choice, aim, thinking, call, slide, look, end, result. */
-export function startPlaying({ hammer = YOU, chips, luck, rivalName = 'Tannery Row', onward = 'PLAY AGAIN', now = () => performance.now() }) {
-  const game = { match: startMatch(SHEET, { hammer, chips }), luck, now, rivalName, onward, clock: 0, phase: 'plan', wait: 0, grades: [], swings: [], turn: 1, held: 1 };
+export function startPlaying({ hammer = YOU, chips, masses, legs, chipBite, luck, rivalName = 'The Neighbours', temper = 'full', shaky = 1, onward = 'PLAY AGAIN', now = () => performance.now() }) {
+  const game = { match: startMatch(SHEET, { hammer, chips, masses, legs, chipBite }), luck, now, rivalName, temper, shaky, onward, clock: 0, phase: 'plan', wait: 0, grades: [], swings: [], turn: 1, held: 1 };
   startEnd(game);
   return game;
 }
@@ -63,7 +63,7 @@ function nextTurn(game) {
     } else game.phase = 'aim';
   } else {
     game.phase = 'thinking';
-    game.thinker = thinkOverShot(game.match, game.luck);
+    game.thinker = thinkOverShot(game.match, game.luck, { temper: game.temper });
     game.thoughtFor = 0;
   }
 }
@@ -89,8 +89,8 @@ export function setAim(game, { pull = game.pull, line = game.line }) {
 export function aimedPath(game) {
   const weight = game.phase === 'aim' ? weightFromPull(game.pull) : null;
   if (weight === null) return null;
-  const { chips } = game.match.sets[YOU][game.held - 1];
-  return previewPath(game.match.ice, { chips, speed: weight.speed, angle: angleToTee(SHEET, game.line), turn: game.turn });
+  const { chips, mass } = game.match.sets[YOU][game.held - 1];
+  return previewPath(game.match.ice, { chips, mass, speed: weight.speed, angle: angleToTee(SHEET, game.line), turn: game.turn });
 }
 
 /** Let go. `pullPerSecond` is how fast the hand was still moving. */
@@ -150,9 +150,9 @@ export function passTime(game, seconds, isSweeping = false, thinkingMs = 9) {
     if (game.phase === 'look') afterLook(game);
     else {
       const { call } = game;
-      const shot = throwByHand(call, game.luck);
+      const shot = throwByHand(call, game.luck, game.shaky);
       send(game, call.number, shot, call.weight);
-      game.slide.orders = callSweepers(game.match, game.luck);
+      game.slide.orders = callSweepers(game.match, game.luck, { temper: game.temper });
     }
   }
 }
@@ -240,14 +240,14 @@ function noteEvents(game) {
     }
     if (event.chipped.length === 0) continue;
     const chipped = event.chipped.map(({ team, number, chips }) => ({ team, number, chips })).sort((a, b) => a.team - b.team);
-    game.hardHit = { age: 0, speed: event.speed, x: event.x, y: event.y, chipped, effect: whatAChipDoes(chipped[0].chips) };
+    game.hardHit = { age: 0, speed: event.speed, x: event.x, y: event.y, chipped, effect: whatAChipDoes(chipped[0].chips, match.chipBite) };
   }
 }
 
 /** What the newest chip changes, measured by sliding the same draw with and without it. */
-export function whatAChipDoes(chips) {
+export function whatAChipDoes(chips, chipBite = 1) {
   const [now, before] = [chips, chips - 1].map((count) => {
-    const ice = { ...startMatch(SHEET).ice, sheet: { ...SHEET, backLine: 99, halfWidth: 99, farHogLine: -99 } };
+    const ice = { ...startMatch(SHEET, { chipBite }).ice, sheet: { ...SHEET, backLine: 99, halfWidth: 99, farHogLine: -99 } };
     return previewPath(ice, { chips: count, speed: Math.sqrt(2 * ICE_DRAG * -SHEET.releaseLine), angle: 0, turn: 1 }, 1e9).at(-1);
   });
   return { curlsMore: now.y - before.y, stopsShorter: before.x - now.x };

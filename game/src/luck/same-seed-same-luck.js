@@ -23,11 +23,11 @@ const LINE_STRAYS = 0.002;
 const HARDER_TO_JUDGE_PER_CHIP = 0.6;
 const HAND_WANDERS = 0.45 * CARELESS_HAND;
 
-/** The throw an ordinary hand makes of a call: the same release rule as a person's drag, plus a little line. */
-export function throwByHand({ weight, angle, turn, chips = 0 }, luck) {
+/** The throw an ordinary hand makes of a call: the same release rule as a person's drag, plus a little line. `shaky` above 1 is a hand out of practice. */
+export function throwByHand({ weight, angle, turn, chips = 0, roughness = chips }, luck, shaky = 1) {
   return {
-    speed: thrownSpeed(weight, HAND_WANDERS * bellLuck(luck), 2 * luck() - 1),
-    angle: angle + LINE_STRAYS * (1 + HARDER_TO_JUDGE_PER_CHIP * chips) * bellLuck(luck),
+    speed: thrownSpeed(weight, shaky * HAND_WANDERS * bellLuck(luck), 2 * luck() - 1),
+    angle: angle + shaky * LINE_STRAYS * (1 + HARDER_TO_JUDGE_PER_CHIP * roughness) * bellLuck(luck),
     turn,
   };
 }

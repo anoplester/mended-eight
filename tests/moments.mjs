@@ -41,7 +41,7 @@ function drawForOne(game) {
   const lying = match.ice.stones.filter((stone) => stone.inPlay);
   const good = shotsWorthTrying(lying, SHEET, 0, match.nth, [held]).filter((idea) => {
     if (idea.kind !== 'draw' && idea.kind !== 'freeze') return false;
-    const after = tryShot(match.ice, lying, 0, match.nth, held.chips, { speed: idea.weight.speed, angle: idea.angle, turn: idea.turn });
+    const after = tryShot(match.ice, lying, 0, match.nth, held, { speed: idea.weight.speed, angle: idea.angle, turn: idea.turn });
     return scoreEnd(after.stones, SHEET).team === 0;
   });
   const [idea] = good;

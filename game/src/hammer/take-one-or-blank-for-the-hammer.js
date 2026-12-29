@@ -30,7 +30,7 @@ export function* weighTakeOneOrBlank(match, luck) {
   const rack = stonesLeftToPick(match, team).sort((a, b) => a.chips - b.chips);
   const picks = rack.at(-1).chips > rack[0].chips ? [rack[0], rack.at(-1)] : [rack[0]];
   const pointsAfter = (idea, shot) => {
-    const end = scoreEnd(tryShot(ice, lying, team, nth, idea.chips, shot).stones, sheet);
+    const end = scoreEnd(tryShot(ice, lying, team, nth, idea, shot).stones, sheet);
     return end.team === null ? 0 : end.team === team ? end.points : -end.points;
   };
   /** How often the shot does its job, and the chance to win over all its throws, the missed ones too. */
@@ -47,7 +47,7 @@ export function* weighTakeOneOrBlank(match, luck) {
   }
   const newHands = (count) => ({ count, seed: Math.floor(luck() * 2 ** 30) });
 
-  const ideas = shotsWorthTrying(lying, sheet, team, nth, picks);
+  const ideas = shotsWorthTrying(lying, sheet, team, nth, picks, ice.chipBite);
   for (const [i, idea] of ideas.entries()) {
     idea.points = pointsAfter(idea, { speed: idea.weight.speed, angle: idea.angle, turn: idea.turn });
     if (i % 8 === 7) yield;

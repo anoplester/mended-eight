@@ -12,7 +12,7 @@ const TOUCH = 2 * STONE_RADIUS;
 const cleanPaths = new Map();
 
 function cleanPath(sheet, chips, speed, turn) {
-  const key = `${chips} ${speed.toFixed(3)} ${turn}`;
+  const key = `${chips.toFixed(2)} ${speed.toFixed(3)} ${turn}`;
   if (!cleanPaths.has(key)) {
     const openIce = createIce({ ...sheet, halfWidth: 50, backLine: 50 });
     cleanPaths.set(key, previewPath(openIce, { chips, speed, angle: 0, turn }, 6));
@@ -32,19 +32,20 @@ export function weightToReach(sheet, chips, x) {
   return weightForSpeed(Math.sqrt(2 * ICE_DRAG * dragFromChips(chips) * (x - sheet.releaseLine + 0.07)));
 }
 
-/** All ideas for stone `nth`, thrown by `team` with each of `picks` ({ number, chips }). */
-export function shotsWorthTrying(stones, sheet, team, nth, picks) {
+/** All ideas for stone `nth`, thrown by `team` with each of `picks` ({ number, chips, mass }). `chipBite` is the ice's. */
+export function shotsWorthTrying(stones, sheet, team, nth, picks, chipBite = 1) {
   const lying = stones.filter((stone) => stone.inPlay);
   const theirs = lying.filter((stone) => stone.team !== team);
   const guards = lying.filter((stone) => isGuard(stone, sheet) && Math.abs(stone.y) < 1.6);
   const mineInHouse = lying.filter((stone) => stone.team === team && touchesHouse(stone, sheet));
   const ideas = [];
 
-  for (const { number, chips } of picks) {
+  for (const { number, chips, mass } of picks) {
+    const roughness = chips * chipBite;
     for (const turn of [1, -1]) {
       const add = (kind, weight, x, y, target = null) =>
-        ideas.push({ kind, number, chips, weight, turn, target, angle: angleOver(sheet, chips, weight.speed, turn, x, y) });
-      const drawTo = (kind, x, y, target) => add(kind, weightToReach(sheet, chips, x), x, y, target);
+        ideas.push({ kind, number, chips, mass, roughness, weight, turn, target, angle: angleOver(sheet, roughness, weight.speed, turn, x, y) });
+      const drawTo = (kind, x, y, target) => add(kind, weightToReach(sheet, roughness, x), x, y, target);
 
       for (const [x, y] of [[0, 0], [-0.55, 0], [-1.1, 0], [0.15, 0.6], [0.15, -0.6]]) drawTo('draw', x, y);
       for (const guard of guards) for (const x of [-0.6, 0.1]) drawTo('draw', x, guard.y * 0.95, guard);

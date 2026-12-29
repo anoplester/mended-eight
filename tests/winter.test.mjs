@@ -1,0 +1,111 @@
+// The layer between matches: prices, purse, what carries over, regrinding, saving, and never a dead end.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { AT_THE_DOOR, FLOOD_THE_ICE, REGRIND_ONE_STONE, REST_THE_SWEEPERS, TIN_HOLDS, earnings, payForPlan, priceOf, putInTheTin } from '../game/src/club/purse-never-pays-for-everything.js';
+import { CHIPS_BITE_HARDER, LEAST_LEGS, LIGHTEST_STONE, REGRIND_TAKES_KG, WORST_ICE, bookMatch, howItEnded, isSoundWinter, isWinterOver, nextMatch, payBills, startWinter } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
+import { keepWinter, keptWinter } from '../game/src/club/winter-is-kept-in-this-browser.js';
+import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
+import { startMatch, startNextEnd } from '../game/src/match/four-ends-five-of-eight-stones.js';
+import { previewPath, weightForSpeed } from '../game/src/shots/drag-sets-line-and-weight.js';
+
+const played = (winter, score, chips = winter.stones.map((stone) => stone.chips)) => bookMatch(winter, { score, sets: [chips.map((each) => ({ chips: each })), []] }, []);
+const worn = () => played(startWinter(1), [3, 2], [2, 0, 1, 0, 0, 4, 0, 0]);
+const drawer = () => {
+  const kept = new Map();
+  return { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
+};
+
+test('the tin can never pay all three bills, and always one regrind', () => {
+  assert.ok(TIN_HOLDS < REGRIND_ONE_STONE + FLOOD_THE_ICE + REST_THE_SWEEPERS);
+  assert.equal(putInTheTin(TIN_HOLDS, 500), TIN_HOLDS);
+  assert.ok(AT_THE_DOOR >= REGRIND_ONE_STONE);
+  assert.ok(earnings({ won: false, points: 0, plans: [] }).total >= REGRIND_ONE_STONE);
+  assert.equal(priceOf({ regrind: [1, 2], flood: true, rest: true }), 2 * REGRIND_ONE_STONE + FLOOD_THE_ICE + REST_THE_SWEEPERS);
+});
+
+test('a win, points and plans all pay, and harder plans pay more', () => {
+  const plain = earnings({ won: false, points: 2, plans: [] }).total;
+  assert.ok(earnings({ won: true, points: 2, plans: [] }).total > plain);
+  assert.ok(earnings({ won: false, points: 3, plans: [] }).total > plain);
+  assert.ok(earnings({ won: false, points: 2, plans: [{ plan: 'STEAL', hasHammer: false, made: true }] }).total > plain);
+  assert.equal(earnings({ won: false, points: 2, plans: [{ plan: 'STEAL', hasHammer: false, made: false }] }).total, plain);
+  assert.ok(payForPlan('STEAL', false) > payForPlan('SCORE TWO', true));
+  assert.ok(payForPlan('SCORE TWO', false) > payForPlan('STEAL', false));
+});
+
+test('chips, tired sweepers and worn ice reach the next match when nothing is paid', () => {
+  const winter = payBills(worn(), {});
+  const next = nextMatch(winter);
+  assert.deepEqual(next.chips[0], [2, 0, 1, 0, 0, 4, 0, 0]);
+  assert.ok(next.legs[0] < 1);
+  assert.equal(next.chipBite, 1 + CHIPS_BITE_HARDER);
+  const match = startMatch(SHEET, next);
+  assert.equal(match.sweeperEnergy[0], winter.legs);
+  match.ends.push({ endNumber: 1, hammer: 0, team: null, points: 0 });
+  startNextEnd(match);
+  assert.ok(match.sweeperEnergy[0] <= winter.legs);
+  assert.equal(match.ice.chipBite, next.chipBite);
+});
+
+test('each bill fixes its own trouble and no other', () => {
+  const before = { ...worn(), purse: TIN_HOLDS };
+  const flooded = payBills(before, { flood: true });
+  assert.deepEqual([flooded.iceWear, flooded.legs, flooded.stones], [0, before.legs, before.stones]);
+  const rested = payBills(before, { rest: true });
+  assert.deepEqual([rested.iceWear, rested.legs, rested.stones], [before.iceWear, 1, before.stones]);
+  const ground = payBills(before, { regrind: [6] });
+  assert.deepEqual([ground.iceWear, ground.legs, ground.purse], [before.iceWear, before.legs, TIN_HOLDS - REGRIND_ONE_STONE]);
+  assert.deepEqual(ground.stones[5], { number: 6, chips: 0, mass: before.stones[5].mass - REGRIND_TAKES_KG });
+  assert.deepEqual(ground.stones[0], before.stones[0]);
+});
+
+test('bills cannot be paid twice or with money that is not there', () => {
+  const winter = { ...worn(), purse: 12 };
+  assert.throws(() => payBills(winter, { flood: true }), /tin holds 12/);
+  assert.throws(() => payBills(payBills(winter, { regrind: [1] }), {}), /no bills/);
+});
+
+test('a reground stone stays lighter for good, with a limit', () => {
+  let winter = worn();
+  for (let i = 0; i < 20; i += 1) winter = { ...payBills({ ...winter, purse: TIN_HOLDS, billsWait: true }, { regrind: [6] }) };
+  assert.equal(winter.stones[5].mass, LIGHTEST_STONE);
+  const match = startMatch(SHEET, nextMatch(winter));
+  assert.equal(match.sets[0][5].mass, LIGHTEST_STONE);
+});
+
+test('worn ice makes chips bite harder and leaves a fresh stone alone', () => {
+  const restsAt = (chips, chipBite) => previewPath(startMatch(SHEET, { chipBite }).ice, { chips, ...weightForSpeed(2.1), speed: 2.1, angle: 0, turn: 1 }).at(-1);
+  const worst = 1 + CHIPS_BITE_HARDER * WORST_ICE;
+  assert.ok(restsAt(3, worst).x < restsAt(3, 1).x);
+  assert.deepEqual(restsAt(0, worst), restsAt(0, 1));
+});
+
+test('losing every match and paying nothing still reaches the end of the winter', () => {
+  let winter = startWinter(3);
+  while (!isWinterOver(winter)) {
+    winter = played(winter, [0, 8], Array(8).fill(6));
+    assert.ok(winter.legs >= LEAST_LEGS && winter.iceWear <= WORST_ICE);
+    if (winter.billsWait) {
+      assert.ok(winter.purse >= REGRIND_ONE_STONE);
+      winter = payBills(winter, { regrind: [1] });
+    }
+    assert.ok(isSoundWinter(winter));
+  }
+  assert.equal(winter.results.length, 12);
+  assert.equal(howItEnded(winter).title, 'A HARD WINTER');
+});
+
+test('a winter comes back from the browser as it was, and rubbish does not', () => {
+  const storage = drawer();
+  assert.equal(keptWinter(storage), null);
+  const winter = payBills(worn(), { regrind: [6] });
+  keepWinter(winter, storage);
+  assert.deepEqual(keptWinter(storage), winter);
+  for (const rubbish of ['{', '{}', JSON.stringify({ ...winter, purse: 9999 }), JSON.stringify({ ...winter, stones: [] })]) {
+    storage.setItem('the-mended-eight.winter.1', rubbish);
+    assert.equal(keptWinter(storage), null);
+  }
+  const closed = { getItem() { throw new Error('closed'); }, setItem() { throw new Error('closed'); } };
+  assert.doesNotThrow(() => keepWinter(winter, closed));
+  assert.equal(keptWinter(closed), null);
+});

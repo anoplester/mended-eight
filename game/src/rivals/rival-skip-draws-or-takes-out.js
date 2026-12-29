@@ -27,7 +27,10 @@ const ANSWERS_TRIED = 5;
 const READS_SPEED_WITHIN = 0.003;
 const READS_LINE_WITHIN = 0.001;
 
-/** Other tempers, used by the balance tests: what each adds to a take-out's worth, or rules out. */
+/**
+ * Other tempers, used by the balance tests. `likes` adds to the worth of an idea, `wants` to the worth of a final
+ * score of the end (points for the hammer side), `bans` rules ideas out. The clubs of the winter have their own.
+ */
 export const TEMPERS = {
   full: {},
   'never hits': { bans: (idea) => idea.kind === 'take-out' },
@@ -37,18 +40,18 @@ export const TEMPERS = {
 };
 
 /** The worth of every final score of this end: chance to win the match, or simply the plan being made. */
-function worthOfScores(match, team, plan) {
+function worthOfScores(match, team, plan, wants = () => 0) {
   return Array.from({ length: 2 * MOST_POINTS + 1 }, (_, i) => {
     const points = i - MOST_POINTS;
-    if (plan === null) return chanceAfterEnd(match, team, points);
+    if (plan === null) return chanceAfterEnd(match, team, points) + wants(points, team === match.hammer);
     return isPlanMade(plan, team, { hammer: match.hammer, points }) ? 1 : 0;
   });
 }
 
 /** Throw on a copy of the ice, by the rules. Answers how the stones lie and the chips the throw cost. */
-export function tryShot(ice, stones, team, nth, chips, shot) {
+export function tryShot(ice, stones, team, nth, { chips, mass }, shot) {
   const trial = copyIce({ ...ice, stones });
-  const thrown = releaseStone(trial, createStone({ team, chips }), shot);
+  const thrown = releaseStone(trial, createStone({ team, chips, mass }), shot);
   slideUntilRest(trial);
   let chipsTaken = thrown.chips - chips;
   if (removedSafeGuard(stones, trial.stones, team, nth, ice.sheet)) return { stones, chipsTaken, wasPutBack: true };
@@ -74,8 +77,8 @@ function stonesToConsider(match, team) {
 export function* thinkOverShot(match, luck, { temper = 'full', plan = null } = {}) {
   const team = teamUp(match);
   const { nth, hammer, sheet, ice } = match;
-  const { bans, likes = () => 0 } = TEMPERS[temper];
-  const worth = worthOfScores(match, team, plan);
+  const { bans, likes = () => 0, wants } = typeof temper === 'string' ? TEMPERS[temper] : temper;
+  const worth = worthOfScores(match, team, plan, wants);
   const lying = ice.stones.filter((stone) => stone.inPlay);
   const picks = stonesToConsider(match, team);
   // Only a stone with no equal left in the rack is worth keeping back.
@@ -83,12 +86,12 @@ export function* thinkOverShot(match, luck, { temper = 'full', plan = null } = {
   const read = (after) => worthOfIce(after.stones, nth, hammer, sheet, worth) - A_CHIP_COSTS * after.chipsTaken;
   const price = (idea) => (isLastGoodOne && idea.number === picks[0].number ? -BEST_STONE_EARLY_COSTS : 0) + likes(idea);
 
-  let ideas = shotsWorthTrying(lying, sheet, team, nth, picks);
+  let ideas = shotsWorthTrying(lying, sheet, team, nth, picks, ice.chipBite);
   if (bans) ideas = ideas.filter((idea) => !bans(idea, ideas));
 
   let tries = 0;
   for (const idea of ideas) {
-    idea.clean = tryShot(ice, lying, team, nth, idea.chips, exactly(idea));
+    idea.clean = tryShot(ice, lying, team, nth, idea, exactly(idea));
     idea.value = read(idea.clean) + price(idea) - FIRST_LOOK_CHIP_COSTS * idea.chips;
     if ((tries += 1) % 8 === 0) yield;
   }
@@ -99,7 +102,7 @@ export function* thinkOverShot(match, luck, { temper = 'full', plan = null } = {
   for (const idea of kept) {
     idea.thrown = [];
     for (const hand of hands) {
-      idea.thrown.push(tryShot(ice, lying, team, nth, idea.chips, throwByHand(idea, luckFromSeed(hand))));
+      idea.thrown.push(tryShot(ice, lying, team, nth, idea, throwByHand(idea, luckFromSeed(hand))));
       if (idea.thrown.length % 6 === 0) yield;
     }
     idea.value = idea.thrown.reduce((sum, after) => sum + read(after), 0) / hands.length + price(idea);
@@ -141,17 +144,17 @@ function worthAfterAnswer(match, team, stones, worth, luck) {
   const lying = stones.filter((stone) => stone.inPlay);
   const pick = stonesLeftToPick(match, other).reduce((a, b) => (b.chips < a.chips ? b : a));
   const mine = scoreEnd(lying, sheet).counting.filter((stone) => stone.team === team).slice(0, 2);
-  const answers = shotsWorthTrying(lying, sheet, other, nth + 1, [pick]).filter(
+  const answers = shotsWorthTrying(lying, sheet, other, nth + 1, [pick], ice.chipBite).filter(
     (idea) =>
       (idea.kind === 'draw' && Math.abs(idea.target?.y ?? 0) < 0.6) ||
       (idea.kind === 'take-out' && (mine.includes(idea.target) || (mine.length === 0 && idea.target.x > -2))),
   );
   const read = (after) => worthOfIce(after.stones, nth + 1, hammer, sheet, worth);
   // Every other idea is plenty to find a good answer.
-  const tried = answers.filter((_, i) => i % 2 === 0).map((idea) => ({ idea, value: read(tryShot(ice, lying, other, nth + 1, idea.chips, exactly(idea))) }));
+  const tried = answers.filter((_, i) => i % 2 === 0).map((idea) => ({ idea, value: read(tryShot(ice, lying, other, nth + 1, idea, exactly(idea))) }));
   const { idea } = best(tried, (each) => -each.value);
   let sum = 0;
-  for (let hand = 0; hand < 3; hand += 1) sum += read(tryShot(ice, lying, other, nth + 1, idea.chips, throwByHand(idea, luck)));
+  for (let hand = 0; hand < 3; hand += 1) sum += read(tryShot(ice, lying, other, nth + 1, idea, throwByHand(idea, luck)));
   return sum / 3;
 }
 
@@ -166,10 +169,10 @@ export function finishThinking(thinker) {
  * Call the sweepers for a stone just released: from which second to which. The skip judges the moving
  * stone by eye, so it can be a little wrong, and it weighs how tired the sweepers will be.
  */
-export function callSweepers(match, luck, { plan = null } = {}) {
+export function callSweepers(match, luck, { plan = null, temper = 'full' } = {}) {
   const team = teamUp(match);
   const { nth, hammer, sheet, ice, before } = match;
-  const worth = worthOfScores(match, team, plan);
+  const worth = worthOfScores(match, team, plan, (typeof temper === 'string' ? TEMPERS[temper] : temper).wants);
   const speedSeen = 1 + READS_SPEED_WITHIN * bellLuck(luck);
   const lineSeen = READS_LINE_WITHIN * bellLuck(luck);
   const orders = [[0, 0], [0, 4], [0, 8], [0, 13], [0, 40], [8, 40], [14, 40]].map(([from, to]) => {

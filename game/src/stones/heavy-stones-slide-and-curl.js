@@ -22,9 +22,12 @@ export function createStone({ number = 1, team = 0, x = 0, y = 0, chips = 0, mas
   return { number, team, chips, mass, x, y, vx: 0, vy: 0, spin: 0, inPlay: true, movedNow: false, isThrown: false, hasTouched: false };
 }
 
-/** The ice during one slide. `sheet` holds the lines (sheet/sheet-dimensions.js). */
-export function createIce(sheet, stones = [], sweeperEnergy = FRESH_ENERGY) {
-  return { sheet, stones, sweeperEnergy, sweepStrength: 0, seconds: 0, events: [], thrownIndex: -1, aloneUntil: -Infinity };
+/**
+ * The ice during one slide. `sheet` holds the lines (sheet/sheet-dimensions.js). `chipBite` is how hard chips
+ * bite: 1 on good ice, more on worn ice, the same for both sides.
+ */
+export function createIce(sheet, stones = [], sweeperEnergy = FRESH_ENERGY, chipBite = 1) {
+  return { sheet, stones, sweeperEnergy, sweepStrength: 0, seconds: 0, events: [], thrownIndex: -1, aloneUntil: -Infinity, chipBite };
 }
 
 /** A copy that can slide on without touching the original. */
@@ -85,17 +88,17 @@ function moveOn(ice, stone, isSweeping) {
     ice.sweeperEnergy = tireSweepers(ice.sweeperEnergy, STEP_SECONDS);
     ice.sweepStrength = strength;
   }
-  slideStone(stone, strength);
+  slideStone(stone, strength, stone.chips * ice.chipBite);
   return true;
 }
 
-function slideStone(stone, strength) {
+function slideStone(stone, strength, roughness) {
   const speed = Math.sqrt(stone.vx * stone.vx + stone.vy * stone.vy);
-  const drag = ICE_DRAG * dragFromChips(stone.chips) * dragWhenSwept(strength);
+  const drag = ICE_DRAG * dragFromChips(roughness) * dragWhenSwept(strength);
   const slower = Math.max(0, speed - drag * STEP_SECONDS);
 
   const handle = Math.max(-1, Math.min(1, stone.spin / HANDLE_SPIN));
-  const pull = (CURL_PULL / (1 + speed / CURL_HALF_SPEED)) * curlFromChips(stone.chips) * curlWhenSwept(strength) * handle;
+  const pull = (CURL_PULL / (1 + speed / CURL_HALF_SPEED)) * curlFromChips(roughness) * curlWhenSwept(strength) * handle;
   // Curl only turns the direction of travel, so it can never add speed.
   const turned = Math.max(-0.05, Math.min(0.05, (pull * STEP_SECONDS) / speed));
   // Short forms of cosine and sine: exact to a billionth for turns this small, and never above length 1.
