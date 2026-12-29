@@ -10,8 +10,10 @@ import { autopilot, runOn } from './autopilot.mjs';
 
 const LATE = 3;
 
-export function playTo({ seed, moment, keepsChipped }) {
+export function playTo({ seed, moment, keepsChipped, gap = 0, chips = null }) {
   const game = running();
+  // A set partway through its winter.
+  if (chips) game.match.sets[0].forEach((stone, i) => Object.assign(stone, { chips: chips[i], chipsBefore: chips[i] }));
   const pilot = autopilot(seed, { keepsChipped });
   const { match } = game;
   while (game.phase !== 'result') {
@@ -21,10 +23,10 @@ export function playTo({ seed, moment, keepsChipped }) {
       return { one, blank, ...drawForOne(game) };
     }
     pilot.act(game);
-    if (moment === 'hit' && runOn(game, (now) => now.hardHit?.chipped.some((stone) => stone.team === 0) && now.slide?.stone.team === 0 && match.endNumber >= 2)) {
+    if (moment === 'hit' && runOn(game, (now) => now.hardHit?.chipped.some((stone) => stone.team === 0) && now.slide?.stone.team === 0 && match.endNumber >= 2 && Math.abs(now.slide.touch?.gap ?? 0) >= gap)) {
       // A moment later, so the stones have parted.
-      passTime(game, 0.35);
-      return game.hardHit;
+      passTime(game, 0.1);
+      return { ...game.hardHit, gap: game.slide.touch.gap, end: match.endNumber, score: match.score, lying: match.ice.stones.filter((stone) => stone.inPlay).length };
     }
     runOn(game);
   }
@@ -49,6 +51,6 @@ function drawForOne(game) {
   setAim(game, { pull: pullForWeight(idea.weight) - 0.05, line: Math.tan(idea.angle) * -SHEET.releaseLine });
   letGo(game, 0);
   game.slide.orders = { from: 6, to: 60 };
-  runOn(game, (now) => now.slide.stone.x > -1.6, 0.02);
-  return { chips: held.chips, number: held.number, score: match.score, lying: lying.length, gained: game.slide.gained };
+  runOn(game, (now) => now.phase !== 'slide' || now.slide.stone.x > -1.6, 0.02);
+  return { chips: held.chips, number: held.number, score: match.score, lying: lying.length, gained: game.slide?.gained };
 }

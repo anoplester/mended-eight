@@ -1,35 +1,106 @@
-// A granite stone from above: grey body, a handle in its side's colour, its number, and one bite out of
-// the rim for every chip it carries.
+// A granite stone from above: speckled rock with a shine and a shadow, a handle in its side's colour, its
+// number, and one clear bite out of the rim for every chip it carries.
 import { STONE_RADIUS } from '../stones/struck-stones-take-the-weight.js';
-import { COLORS, HOUSE, STRIP, TEAM_COLORS, inHouse, inStrip } from './where-things-go-on-screen.js';
+import { luckFromSeed } from '../luck/same-seed-same-luck.js';
+import { COLORS, HOUSE, STRIP, inHouse, inStrip } from './where-things-go-on-screen.js';
 
-export function drawStone(pen, x, y, radius, stone, { behind = COLORS.ice, faded = false, turned = 0 } = {}) {
-  pen.save();
-  pen.globalAlpha = faded ? 0.3 : 1;
-  pen.translate(x, y);
-  pen.fillStyle = 'rgba(20,16,40,.3)';
-  disc(pen, radius * 0.12, radius * 0.16, radius * 1.04);
-  pen.fillStyle = '#6f7683';
+const HANDLES = [
+  { light: '#ffd27a', mid: '#ffab2e', dark: '#c96d08', ink: '#23160a' },
+  { light: '#b98cff', mid: '#7434d6', dark: '#41158c', ink: '#ffffff' },
+];
+const GRANITE = [['#e6d9c3', '#a3937f', '#544a45'], ['#c9cede', '#79809a', '#383c54']];
+/** Stones are painted once this many pixels across, then drawn at any size. */
+const PAINTED = 168;
+const painted = new Map();
+
+/** Where the bites go round the rim. The first is at the upper right, clear of the shadow. */
+const biteAngle = (chip) => -0.8 + chip * ((2 * Math.PI) / 6);
+
+function rockWithBites(team, chips) {
+  const key = team * 10 + chips;
+  if (painted.has(key)) return painted.get(key);
+  const canvas = new OffscreenCanvas(PAINTED, PAINTED);
+  const pen = canvas.getContext('2d');
+  const radius = PAINTED * 0.44;
+  pen.translate(PAINTED / 2, PAINTED / 2);
+  const rock = pen.createRadialGradient(-radius * 0.4, -radius * 0.45, radius * 0.1, 0, 0, radius);
+  const [light, mid, dark] = GRANITE[team];
+  rock.addColorStop(0, light);
+  rock.addColorStop(0.6, mid);
+  rock.addColorStop(1, dark);
+  pen.fillStyle = rock;
   disc(pen, 0, 0, radius);
-  pen.lineWidth = Math.max(1.5, radius * 0.1);
-  pen.strokeStyle = COLORS.ink;
-  pen.stroke();
-  pen.rotate(turned);
-  for (let chip = 0; chip < stone.chips; chip += 1) {
-    const around = -Math.PI / 2 + (chip * Math.PI) / 3 + 0.35;
-    pen.fillStyle = behind;
-    disc(pen, Math.cos(around) * radius * 1.04, Math.sin(around) * radius * 1.04, radius * 0.3);
-    pen.strokeStyle = COLORS.chip;
-    pen.lineWidth = Math.max(1.5, radius * 0.09);
-    pen.beginPath();
-    pen.arc(Math.cos(around) * radius * 1.04, Math.sin(around) * radius * 1.04, radius * 0.3, around + 1.75, around + Math.PI * 2 - 1.75);
-    pen.stroke();
+  const luck = luckFromSeed(400 + team);
+  for (let i = 0; i < 420; i += 1) {
+    const [around, out] = [luck() * 7, Math.sqrt(luck()) * radius * 0.97];
+    pen.fillStyle = ['rgba(20,18,32,.5)', 'rgba(255,255,255,.5)', 'rgba(190,120,110,.45)'][Math.floor(luck() * 3)];
+    pen.fillRect(Math.cos(around) * out, Math.sin(around) * out, 2 + luck() * 3, 2 + luck() * 2);
   }
-  pen.rotate(-turned);
-  pen.fillStyle = TEAM_COLORS[stone.team];
-  disc(pen, 0, 0, radius * 0.66);
-  pen.fillStyle = stone.team === 0 ? COLORS.ink : '#fff';
-  pen.font = `800 ${Math.round(radius * 1.02)}px "Segoe UI", system-ui, sans-serif`;
+  pen.strokeStyle = '#1b1626';
+  pen.lineWidth = 7;
+  pen.beginPath();
+  pen.arc(0, 0, radius, 0, 7);
+  pen.stroke();
+  for (let chip = 0; chip < chips; chip += 1) {
+    const [x, y] = [Math.cos(biteAngle(chip)) * radius * 1.1, Math.sin(biteAngle(chip)) * radius * 1.1];
+    const bite = () => {
+      pen.beginPath();
+      for (let i = 0; i <= 9; i += 1) {
+        const rough = radius * (0.45 + 0.07 * Math.sin(i * 2.6 + chip * 1.3));
+        pen.lineTo(x + Math.cos((i / 9) * 2 * Math.PI) * rough, y + Math.sin((i / 9) * 2 * Math.PI) * rough);
+      }
+      pen.closePath();
+    };
+    // Bare broken rock round the bite, then the bite itself, right through to the ice.
+    pen.save();
+    pen.globalCompositeOperation = 'source-atop';
+    bite();
+    pen.strokeStyle = '#1b1626';
+    pen.lineWidth = 24;
+    pen.stroke();
+    pen.strokeStyle = '#fff4e2';
+    pen.lineWidth = 13;
+    pen.stroke();
+    pen.globalCompositeOperation = 'destination-out';
+    bite();
+    pen.fill();
+    pen.restore();
+  }
+  painted.set(key, canvas);
+  return canvas;
+}
+
+export function drawStone(pen, x, y, radius, stone, { faded = false, turned = 0 } = {}) {
+  pen.save();
+  pen.globalAlpha = faded ? 0.38 : 1;
+  pen.translate(x, y);
+  const shadow = pen.createRadialGradient(radius * 0.3, radius * 0.3, radius * 0.6, radius * 0.3, radius * 0.3, radius * 1.35);
+  shadow.addColorStop(0, 'rgba(22,18,60,.6)');
+  shadow.addColorStop(1, 'rgba(22,18,60,0)');
+  pen.fillStyle = shadow;
+  disc(pen, radius * 0.3, radius * 0.3, radius * 1.35);
+  const across = (radius * 2) / 0.88;
+  pen.save();
+  pen.rotate(turned);
+  pen.drawImage(rockWithBites(stone.team, Math.min(6, stone.chips)), -across / 2, -across / 2, across, across);
+  pen.restore();
+  const { light, mid, dark, ink } = HANDLES[stone.team];
+  const cap = pen.createRadialGradient(-radius * 0.22, -radius * 0.28, radius * 0.05, 0, 0, radius * 0.62);
+  cap.addColorStop(0, light);
+  cap.addColorStop(0.55, mid);
+  cap.addColorStop(1, dark);
+  pen.fillStyle = 'rgba(16,10,30,.75)';
+  disc(pen, radius * 0.03, radius * 0.05, radius * 0.66);
+  pen.fillStyle = cap;
+  disc(pen, 0, 0, radius * 0.59);
+  pen.strokeStyle = 'rgba(255,255,255,.85)';
+  pen.lineWidth = Math.max(1, radius * 0.07);
+  pen.lineCap = 'round';
+  pen.beginPath();
+  pen.arc(0, 0, radius * 0.85, -2.6, -1.75);
+  pen.stroke();
+  pen.fillStyle = ink;
+  pen.font = `900 ${Math.round(radius * 0.98)}px "Segoe UI", system-ui, sans-serif`;
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
   pen.fillText(stone.number, 0, radius * 0.06);
@@ -42,7 +113,7 @@ function disc(pen, x, y, radius) {
   pen.fill();
 }
 
-/** Every stone in play, on the big house view and on the strip. `turned` spins the one being thrown. */
+/** Every stone in play, on the ice and in small on the board. `turned` spins the one being thrown. */
 export function drawStonesInPlay(pen, stones, turned) {
   inside(pen, HOUSE, () => {
     for (const stone of stones) if (stone.inPlay) drawStone(pen, ...inHouse(stone.x, stone.y), STONE_RADIUS * HOUSE.scale, stone, { turned: stone.isThrown ? turned : 0 });
@@ -50,17 +121,16 @@ export function drawStonesInPlay(pen, stones, turned) {
   inside(pen, STRIP, () => {
     for (const stone of stones) {
       if (!stone.inPlay) continue;
-      const [x, y] = inStrip(stone.x, stone.y);
-      pen.fillStyle = TEAM_COLORS[stone.team];
+      pen.fillStyle = HANDLES[stone.team].mid;
       pen.strokeStyle = COLORS.ink;
       pen.lineWidth = 1.5;
-      disc(pen, x, y, 5.5);
+      disc(pen, ...inStrip(stone.x, stone.y), stone.isThrown ? 6 : 4.5);
       pen.stroke();
     }
   });
 }
 
-/** Draw only within `area`, so nothing on the ice spills over the panels. */
+/** Draw only within `area`, so nothing on the ice spills over its edge. */
 export function inside(pen, area, draw) {
   pen.save();
   pen.beginPath();

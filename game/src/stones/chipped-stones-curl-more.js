@@ -1,8 +1,8 @@
 // What chips do to a slide: the rough edge drags, so the stone stops sooner, and it bites the ice,
 // so the stone curls more.
 
-const EXTRA_DRAG_PER_CHIP = 0.012;
-const EXTRA_CURL_PER_CHIP = 0.13;
+const EXTRA_DRAG_PER_CHIP = 0.025;
+const EXTRA_CURL_PER_CHIP = 0.26;
 
 /** How many times a fresh stone's friction this many chips cause. */
 export function dragFromChips(chips) {

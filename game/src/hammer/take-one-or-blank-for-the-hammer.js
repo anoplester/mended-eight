@@ -20,7 +20,7 @@ const OPTIONS = {
 
 /**
  * Weigh both options for the side about to throw the last stone. A generator, like the skip's thinking.
- * Returns null when there is no real choice, or { one, blank }, each { label, shotWorks, winsAfter }.
+ * Returns null when there is no real choice, or { one, blank }, each { label, shotWorks, winsAfter, winsCountingMisses }.
  */
 export function* weighTakeOneOrBlank(match, luck) {
   const team = teamUp(match);
@@ -33,13 +33,17 @@ export function* weighTakeOneOrBlank(match, luck) {
     const end = scoreEnd(tryShot(ice, lying, team, nth, idea.chips, shot).stones, sheet);
     return end.team === null ? 0 : end.team === team ? end.points : -end.points;
   };
+  /** How often the shot does its job, and the chance to win over all its throws, the missed ones too. */
   function* chanceFor(idea, isDone, hands) {
     let done = 0;
+    let wins = 0;
     for (let hand = 1; hand <= hands.count; hand += 1) {
-      if (isDone(pointsAfter(idea, throwByHand(idea, luckFromSeed(hands.seed + hand))))) done += 1;
+      const points = pointsAfter(idea, throwByHand(idea, luckFromSeed(hands.seed + hand)));
+      if (isDone(points)) done += 1;
+      wins += chanceAfterEnd(match, team, points);
       if (hand % 8 === 0) yield;
     }
-    return done / hands.count;
+    return { works: done / hands.count, wins: wins / hands.count };
   }
   const newHands = (count) => ({ count, seed: Math.floor(luck() * 2 ** 30) });
 
@@ -57,15 +61,15 @@ export function* weighTakeOneOrBlank(match, luck) {
     const compare = newHands(HANDS_TO_COMPARE);
     let chosen = null;
     for (const idea of some) {
-      const chance = yield* chanceFor(idea, option.isDone, compare);
+      const { works: chance } = yield* chanceFor(idea, option.isDone, compare);
       if (chosen === null || chance > chosen.chance) chosen = { idea, chance };
     }
     if (chosen === null || chosen.chance < REALLY_POSSIBLE) return null;
     // New throws for the number shown, so it is not flattered by having been picked as the best.
-    const shotWorks = yield* chanceFor(chosen.idea, option.isDone, newHands(HANDS_TO_MEASURE));
+    const { works: shotWorks, wins: winsCountingMisses } = yield* chanceFor(chosen.idea, option.isDone, newHands(HANDS_TO_MEASURE));
     const winsAfter = chanceAfterEnd(match, team, option.points);
     if (shotWorks < REALLY_POSSIBLE || winsAfter < 0.02 || winsAfter > 0.98) return null;
-    weighed[name] = { label: option.label, shotWorks, winsAfter };
+    weighed[name] = { label: option.label, shotWorks, winsAfter, winsCountingMisses };
   }
   return weighed;
 }

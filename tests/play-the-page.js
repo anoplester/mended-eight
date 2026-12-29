@@ -29,9 +29,9 @@ async (page) => {
       since = Date.now();
     }
     if (Date.now() - since > 45000) throw new Error(`stuck: ${key}`);
-    if (now.phase === 'plan') await tab.mouse.click(...at(1170, now.end % 2 ? 300 : 420));
+    if (now.phase === 'plan') await tab.mouse.click(...at(1178, now.end % 2 ? 370 : 490));
     else if (now.phase === 'choice') await tab.keyboard.press('1');
-    else if (now.phase === 'end') await (now.end % 2 ? tab.mouse.click(...at(1174, 588)) : tab.keyboard.press('Enter'));
+    else if (now.phase === 'end') await (now.end % 2 ? tab.mouse.click(...at(1178, 649)) : tab.keyboard.press('Enter'));
     else if (now.phase === 'aim') {
       throws += 1;
       if (throws % 2) {

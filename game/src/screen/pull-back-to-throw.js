@@ -5,6 +5,7 @@ import { plansOnOffer } from '../plans/each-end-is-graded-against-your-plan.js';
 import { YOU, callPlan, choose, flipTurn, goOn, letGo, pickStone, setAim } from '../turns/you-and-the-rival-take-turns.js';
 import { HOUSE, PICTURE, STRIP } from './where-things-go-on-screen.js';
 import { choiceButton, continueButton, planButton, rackSpot } from './rack-plan-and-hammer-cards.js';
+import { turnButton } from './called-weight-and-tired-sweepers.js';
 import { playAgainButton } from './match-result-by-end-and-plan.js';
 
 const FULL_PULL_PIXELS = 420;
@@ -86,9 +87,9 @@ function press(game, x, y, again) {
     if (isIn(continueButton(), x, y)) goOn(game);
     return true;
   }
-  const stone = stonesLeftToPick(game.match, YOU).find(({ number }) => Math.hypot(rackSpot(number).x - x, rackSpot(number).y - y) < 42);
+  const stone = stonesLeftToPick(game.match, YOU).find(({ number }) => Math.hypot(rackSpot(number).x - x, rackSpot(number).y - y) < 34);
   if (stone) pickStone(game, stone.number);
-  const onTurnButton = x < 200 && y > 694;
+  const onTurnButton = isIn(turnButton, x, y);
   if (onTurnButton) flipTurn(game);
   return stone !== undefined || onTurnButton;
 }

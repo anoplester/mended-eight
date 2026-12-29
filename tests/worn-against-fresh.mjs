@@ -2,7 +2,7 @@
 import { playMatches } from './play-matches.mjs';
 
 const count = Number(process.argv[2] ?? 100);
-for (const worn of [2, 4]) {
+for (const worn of (process.argv[3] ?? "2,4").split(",").map(Number)) {
   const old = () => Array.from({ length: 8 }, () => worn);
   const fresh = () => old().map(() => 0);
   const half = Math.ceil(count / 2);

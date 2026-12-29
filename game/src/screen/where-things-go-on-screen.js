@@ -1,27 +1,27 @@
-// One fixed 1280 x 800 picture, scaled to the window. The house from above is the largest thing and
-// nothing is ever drawn over it but stones, paths and the broom trail.
+// One fixed 1280 x 800 picture, scaled to the window. The ice runs off the left edge and fills most of it;
+// the roof shows on the other three sides. Nothing is drawn over the house but stones, paths and people.
 import { SHEET } from '../sheet/sheet-dimensions.js';
 
 export const PICTURE = { width: 1280, height: 800 };
 
-export const HOUSE = { x: 212, y: 156, width: 856, height: 466, scale: 466 / (2 * SHEET.halfWidth), fromX: -6.72 };
-export const STRIP = { x: 12, y: 632, width: 1256, height: 52, fromX: SHEET.releaseLine - 0.5, toX: 2.2 };
-export const LEFT_PANEL = { x: 12, y: 156, width: 188, height: 466 };
-export const RIGHT_PANEL = { x: 1080, y: 156, width: 188, height: 466 };
-export const BOTTOM = { y: 694, height: 96 };
+export const HOUSE = { x: 0, y: 108, width: 1080, height: 560, scale: 560 / (2 * SHEET.halfWidth), fromX: -6.95 };
+/** The whole length of the sheet, let into the wooden board along the near side of the ice. */
+export const STRIP = { x: 10, y: 672, width: 1060, height: 17, fromX: SHEET.releaseLine - 0.5, toX: 2.2 };
+/** The plank along the bottom, where your stones stand, and the free roof behind the house, for signs. */
+export const PLANK = { x: 0, y: 692, width: 1280, height: 108 };
+export const SIGN = { x: 1086, y: 236, width: 186, height: 450 };
 
 /** From metres on the sheet to the big house view. */
 export const inHouse = (x, y) => [HOUSE.x + (x - HOUSE.fromX) * HOUSE.scale, HOUSE.y + HOUSE.height / 2 + y * HOUSE.scale];
 
 const stripScale = STRIP.width / (STRIP.toX - STRIP.fromX);
-/** From metres on the sheet to the slim strip, which shows the whole length. */
 export const inStrip = (x, y) => [STRIP.x + (x - STRIP.fromX) * stripScale, STRIP.y + STRIP.height / 2 + (y * STRIP.height) / (2 * SHEET.halfWidth)];
 
 export const COLORS = {
   ice: '#e8f2f7',
   ink: '#1d1a2b',
-  panel: '#2a2440',
-  panelEdge: '#4a4068',
+  panel: '#211c2e',
+  panelEdge: '#6d4a35',
   text: '#fff6e6',
   quiet: '#b9adca',
   you: '#ffab2e',
@@ -31,8 +31,10 @@ export const COLORS = {
   warm: '#ffc873',
   chip: '#e2483d',
 };
-export const TEAM_NAMES = ['MENDED EIGHT', 'WATER TOWER'];
+export const YOUR_CLUB = 'MENDED EIGHT';
 export const TEAM_COLORS = [COLORS.you, COLORS.rival];
+/** The rival's colour, light enough to read as text on dark wood. */
+export const RIVAL_TEXT = '#d9b8ff';
 
 export function write(pen, text, x, y, { size = 24, color = COLORS.text, align = 'left', weight = 700 } = {}) {
   pen.font = `${weight} ${size}px "Segoe UI", system-ui, -apple-system, sans-serif`;
@@ -62,14 +64,34 @@ export function writeWrapped(pen, text, x, y, width, { size = 22, line = size * 
   return y;
 }
 
-export function panel(pen, { x, y, width, height }, color = COLORS.panel, edge = COLORS.panelEdge) {
-  pen.fillStyle = color;
-  pen.strokeStyle = edge;
-  pen.lineWidth = 2;
+/** A slate sign in a wooden frame with snow along its top: every card in the game stands on the roof as one. */
+export function sign(pen, { x, y, width, height }, { slate = COLORS.panel, frame = COLORS.panelEdge, snow = true } = {}) {
+  pen.fillStyle = 'rgba(10,8,24,.45)';
   pen.beginPath();
-  pen.roundRect(x, y, width, height, 8);
+  pen.roundRect(x + 9, y + 11, width, height, 6);
   pen.fill();
-  pen.stroke();
+  pen.fillStyle = frame;
+  pen.beginPath();
+  pen.roundRect(x, y, width, height, 6);
+  pen.fill();
+  pen.fillStyle = 'rgba(255,220,170,.28)';
+  pen.fillRect(x + 3, y + 2, width - 6, 2);
+  pen.fillStyle = slate;
+  pen.fillRect(x + 5, y + 6, width - 10, height - 11);
+  if (snow) snowAlong(pen, x - 3, y + 3, width + 6, 9);
+}
+
+/** A soft, uneven line of snow lying on an edge, lit from the left and blue underneath. */
+export function snowAlong(pen, x, y, width, deep) {
+  for (const [color, drop] of [['#8f9dcb', 2.5], ['#f2f5ff', 0]]) {
+    pen.fillStyle = color;
+    pen.beginPath();
+    pen.moveTo(x, y + drop);
+    for (let i = 0; i <= width; i += 12) pen.quadraticCurveTo(x + i - 6, y + drop - deep * (0.75 + 0.35 * Math.sin((x + i) * 0.21 + y)), x + Math.min(i, width), y + drop - deep * (0.55 + 0.3 * Math.sin((x + i) * 0.13)));
+    pen.lineTo(x + width, y + drop);
+    pen.quadraticCurveTo(x + width / 2, y + drop + 3, x, y + drop);
+    pen.fill();
+  }
 }
 
 export const percent = (share) => `${Math.round(100 * share)}%`;

@@ -24,10 +24,13 @@ const LOOK_AT_THE_RESULT_SECONDS = 1.6;
 const SHOW_A_HARD_HIT_SECONDS = 2.6;
 const TRAIL_EVERY_STEPS = 6;
 const GAIN_EVERY_STEPS = 24;
+const TRACK_EVERY_STEPS = 12;
+/** Seconds for the sweepers to step in and get their brooms down. */
+const BROOMS_DOWN_IN = 0.25;
 
 /** Phases: plan, weighing, choice, aim, thinking, call, slide, look, end, result. */
-export function startPlaying({ hammer = YOU, chips, luck, now = () => performance.now() }) {
-  const game = { match: startMatch(SHEET, { hammer, chips }), luck, now, phase: 'plan', wait: 0, grades: [], swings: [], turn: 1, held: 1 };
+export function startPlaying({ hammer = YOU, chips, luck, rivalName = 'Tannery Row', onward = 'PLAY AGAIN', now = () => performance.now() }) {
+  const game = { match: startMatch(SHEET, { hammer, chips }), luck, now, rivalName, onward, clock: 0, phase: 'plan', wait: 0, grades: [], swings: [], turn: 1, held: 1 };
   startEnd(game);
   return game;
 }
@@ -106,7 +109,7 @@ function send(game, number, shot, called) {
   const fresh = stone.chips > 0 ? pathOf(freshCopy(match.ice)) : null;
   game.slide = {
     stone, before, called: called.speed, thrown: shot.speed, zone: called.zone.name, unswept, fresh,
-    openStop: stopOnOpenIce(match.ice), gained: null, trail: [], isSwept: false, steps: 0, owed: 0, hits: 0, lostTo: null, orders: null, turned: 0,
+    openStop: stopOnOpenIce(match.ice), gained: null, swept: null, trail: [], track: [{ x: stone.x, y: stone.y }], touch: null, heading: { x: 1, y: 0 }, reach: 0, isSwept: false, steps: 0, owed: 0, hits: 0, lostTo: null, orders: null, turned: 0,
   };
   game.phase = 'slide';
 }
@@ -137,6 +140,8 @@ function stopOnOpenIce(ice) {
 
 /** Move the game on by `seconds` of real time. `isSweeping` is the player's brooms. */
 export function passTime(game, seconds, isSweeping = false, thinkingMs = 9) {
+  game.clock += seconds;
+  if (game.hardHit) game.hardHit.age += seconds;
   if (game.phase === 'thinking' || game.phase === 'weighing') return think(game, thinkingMs);
   if (game.phase === 'slide') return slideOn(game, seconds, isSweeping);
   if (game.phase === 'call' || game.phase === 'look') {
@@ -187,15 +192,38 @@ function slideOn(game, seconds, isSweeping) {
     slide.turned += slide.stone.spin * STEP_SECONDS;
     noteSweeping(slide, match.ice);
     noteEvents(game);
+    noteWhereItIs(slide);
     if (!moving) return comeToRest(game);
   }
+  const down = slide.isSwept ? 1 : -1;
+  slide.reach = Math.max(0, Math.min(1, slide.reach + (down * seconds) / BROOMS_DOWN_IN));
+}
+
+function noteWhereItIs(slide) {
+  const { stone } = slide;
+  const speed = Math.hypot(stone.vx, stone.vy);
+  if (speed > 0.02) slide.heading = { x: stone.vx / speed, y: stone.vy / speed };
+  if (slide.touch === null && slide.steps % TRACK_EVERY_STEPS === 0) slide.track.push({ x: stone.x, y: stone.y });
+}
+
+/** Where the stone first hit another, and how far to the side a fresh stone would have been there. */
+function firstTouch({ stone, fresh, track }) {
+  const { x, y } = stone;
+  track.push({ x, y });
+  if (fresh === null) return { x, y, gap: 0 };
+  const past = Math.max(1, fresh.findIndex((point) => point.x >= x));
+  const [a, b] = [fresh[past - 1], fresh[past]];
+  return { x, y, gap: y - (a.y + ((b.y - a.y) * (x - a.x)) / Math.max(1e-6, b.x - a.x)) };
 }
 
 function noteSweeping(slide, ice) {
   const swept = ice.sweepStrength > 0;
   if (swept && !slide.isSwept) slide.trail.push([]);
   if (swept && (slide.steps % TRAIL_EVERY_STEPS === 0 || !slide.isSwept)) slide.trail.at(-1).push({ x: slide.stone.x, y: slide.stone.y });
-  if (swept && !slide.stone.hasTouched && slide.stone.inPlay && slide.steps % GAIN_EVERY_STEPS === 0) slide.gained = Math.max(0, stopOnOpenIce(ice) - slide.openStop);
+  if (swept && !slide.stone.hasTouched && slide.stone.inPlay && slide.steps % GAIN_EVERY_STEPS === 0) {
+    slide.gained = Math.max(0, stopOnOpenIce(ice) - slide.openStop);
+    slide.swept = pathOf(ice);
+  }
   slide.isSwept = swept;
 }
 
@@ -206,10 +234,13 @@ function noteEvents(game) {
       if (event.stone === slide.stone) slide.lostTo = event.reason;
       continue;
     }
-    if (event.stones.includes(slide.stone)) slide.hits += 1;
+    if (event.stones.includes(slide.stone)) {
+      slide.hits += 1;
+      slide.touch ??= firstTouch(slide);
+    }
     if (event.chipped.length === 0) continue;
     const chipped = event.chipped.map(({ team, number, chips }) => ({ team, number, chips })).sort((a, b) => a.team - b.team);
-    game.hardHit = { speed: event.speed, x: event.x, y: event.y, chipped, effect: whatAChipDoes(chipped[0].chips) };
+    game.hardHit = { age: 0, speed: event.speed, x: event.x, y: event.y, chipped, effect: whatAChipDoes(chipped[0].chips) };
   }
 }
 

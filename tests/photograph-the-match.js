@@ -3,10 +3,10 @@
 async (page) => {
   const browser = await page.context().browser().browserType().launch({ headless: true });
   const shots = [
-    { file: '1-last-stone-of-the-end.jpg', seed: 1247, keepsChipped: true, moment: 'cover' },
-    { file: '2-hard-hit-chips-a-stone.jpg', seed: 103, keepsChipped: false, moment: 'hit' },
-    { file: '3-take-one-or-keep-the-hammer.jpg', seed: 85, keepsChipped: false, moment: 'choice' },
-    { file: '4-what-decided-the-match.jpg', seed: 11, keepsChipped: false, moment: 'result' },
+    { file: '1-last-stone-of-the-end.jpg', seed: 4035, moment: 'cover' },
+    { file: '2-hard-hit-chips-a-stone.jpg', seed: 3009, moment: 'hit', gap: 0.12, chips: [2, 4, 1, 3, 4, 3, 2, 4] },
+    { file: '3-take-one-or-keep-the-hammer.jpg', seed: 4035, moment: 'choice' },
+    { file: '4-what-decided-the-match.jpg', seed: 11, moment: 'result' },
   ];
   const told = [];
   for (const shot of shots) {
@@ -21,7 +21,7 @@ async (page) => {
     await tab.goto(`http://localhost:8090/game/index.html?seed=${shot.seed}`);
     told.push(shot.file, await tab.evaluate(async (wanted) => (await import('/tests/moments.mjs')).playTo(wanted), shot), errors);
     await tab.waitForTimeout(200);
-    await tab.screenshot({ path: `screenshots/${shot.file}`, type: 'jpeg', quality: 90 });
+    await tab.screenshot({ path: `screenshots/${shot.file}`, type: 'jpeg', quality: 86 });
     await tab.close();
   }
   await browser.close();
