@@ -1,7 +1,15 @@
 # Progress
 
 ## Now
-Preparation done. Waiting for the entrant's ok on PLAN.md. No game code written.
+Step 1 (physics and tests) is built: 17 of 17 tests pass. The entrant is trying the throwing page. Wait for their ok before
+step 2 (one full match against the rival skip).
+
+## Balance numbers, Dec 29 (tests/never-hits-trial.mjs, 200 matches each, stand-in skips)
+- never hits v normal: won 4 with both sets fresh, won 2 when the normal skip started with 15 chips and never-hits had none.
+- always hits v normal: won 170. Hits are too strong, or the stand-in normal skip is too weak at choosing draws.
+- The normal skip took 15 chips in one match. The cap for a set is 48, so a set would wear out in about 3 of 12 matches.
+- Hammer side 1.44 points an end, other side 0.49. No blank ends in the never-hits trials.
+To fix in step 2, against the real rival: hits too strong, chips too fast, blanks too rare.
 
 ## Standing instructions
 - The entrant states they typed the first message themselves, so the prompt origin is "typed".
@@ -33,6 +41,6 @@ Preparation done. Waiting for the entrant's ok on PLAN.md. No game code written.
     node .local/kit/cli/makefun.mjs bundle --repo . --only claude --effort medium --out .local/trial.tar.gz --notes "..."
     node .local/kit/cli/makefun.mjs check --kit .local/kit --repo . --transcripts .local/trial.tar.gz
     MAKEFUN_OUTPUT_DIR=out node main.ts
-
-## Open questions
-See the end of the last report: noreply address, format changes 1-4 in PLAN.md.
+    node --test tests/*.test.mjs
+    node tests/measure-slides.mjs
+    node tests/serve-throw-test.mjs     (throwing page on http://localhost:8090)
