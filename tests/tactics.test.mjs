@@ -57,8 +57,8 @@ const POSITIONS = {
     (call) => call.kind === 'take-out' && call.target.x === 0,
   ],
   'protects its own stone': [
-    { nth: 9, hammer: YOU, lead: 0, stones: [[RIVAL, 0, 0], [YOU, 0.8, 1.2], [YOU, 0.7, -1.3]] },
-    (call) => call.kind === 'guard',
+    { nth: 5, hammer: YOU, endNumber: 1, stones: [[RIVAL, 0.45, 0.23], [RIVAL, -3.35, 1.29]] },
+    (call) => call.kind === 'guard' && call.target?.team === RIVAL,
   ],
   'blanks to keep the hammer': [
     { nth: 10, hammer: RIVAL, endNumber: 3, stones: [[YOU, -3.4, 1.4]] },

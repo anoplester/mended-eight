@@ -78,8 +78,10 @@ export function* thinkOverShot(match, luck, { temper = 'full', plan = null } = {
   const worth = worthOfScores(match, team, plan);
   const lying = ice.stones.filter((stone) => stone.inPlay);
   const picks = stonesToConsider(match, team);
+  // Only a stone with no equal left in the rack is worth keeping back.
+  const isLastGoodOne = nth < STONES_PER_END - 1 && picks.length > 1 && stonesLeftToPick(match, team).filter((stone) => stone.chips === picks[0].chips).length === 1;
   const read = (after) => worthOfIce(after.stones, nth, hammer, sheet, worth) - A_CHIP_COSTS * after.chipsTaken;
-  const price = (idea) => (nth < STONES_PER_END - 1 && picks.length > 1 && idea.number === picks[0].number ? -BEST_STONE_EARLY_COSTS : 0) + likes(idea);
+  const price = (idea) => (isLastGoodOne && idea.number === picks[0].number ? -BEST_STONE_EARLY_COSTS : 0) + likes(idea);
 
   let ideas = shotsWorthTrying(lying, sheet, team, nth, picks);
   if (bans) ideas = ideas.filter((idea) => !bans(idea, ideas));

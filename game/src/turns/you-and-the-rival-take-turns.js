@@ -1,0 +1,289 @@
+// The match as it is played: call a plan, aim, throw, sweep, watch the rival answer, see what decided the
+// end. It holds what the screen shows but draws nothing, so a test can play it without a page.
+import { SHEET } from '../sheet/sheet-dimensions.js';
+import { ICE_DRAG, STEP_SECONDS, copyIce, slideOneStep, slideUntilRest } from '../stones/heavy-stones-slide-and-curl.js';
+import { angleToTee, previewPath, thrownSpeed, weightFromPull } from '../shots/drag-sets-line-and-weight.js';
+import { distanceToButton, scoreEnd, touchesHouse } from '../rules/closest-stones-score-and-pass-the-hammer.js';
+import { STONES_PER_END, finishThrow, startMatch, startNextEnd, stonesLeftToPick, teamUp, throwStone } from '../match/four-ends-five-of-eight-stones.js';
+import { throwByHand } from '../luck/same-seed-same-luck.js';
+import { callSweepers, thinkOverShot } from '../rivals/rival-skip-draws-or-takes-out.js';
+import { MOST_POINTS, worthOfIce } from '../rivals/read-the-ice-before-the-end-is-over.js';
+import { ENDS_BY_HAMMER_SCORE, chanceAfterEnd } from '../hammer/chance-to-win-from-score-ends-and-hammer.js';
+import { weighTakeOneOrBlank } from '../hammer/take-one-or-blank-for-the-hammer.js';
+import { gradeEnd, isPlanMade, plansOnOffer } from '../plans/each-end-is-graded-against-your-plan.js';
+import { nameThrow, sayWhatItDid } from './say-what-a-throw-did.js';
+
+export const YOU = 0;
+export const RIVAL = 1;
+/** The long slide runs this much faster, easing to real time between these two places. */
+const LONG_SLIDE_PACE = 4;
+const EASES_FROM = -11;
+const EASED_BY = -6.4;
+const READ_THE_CALL_SECONDS = 1.3;
+const LOOK_AT_THE_RESULT_SECONDS = 1.6;
+const SHOW_A_HARD_HIT_SECONDS = 2.6;
+const TRAIL_EVERY_STEPS = 6;
+const GAIN_EVERY_STEPS = 24;
+
+/** Phases: plan, weighing, choice, aim, thinking, call, slide, look, end, result. */
+export function startPlaying({ hammer = YOU, chips, luck, now = () => performance.now() }) {
+  const game = { match: startMatch(SHEET, { hammer, chips }), luck, now, phase: 'plan', wait: 0, grades: [], swings: [], turn: 1, held: 1 };
+  startEnd(game);
+  return game;
+}
+
+function startEnd(game) {
+  Object.assign(game, { phase: 'plan', plan: null, choice: null, chosen: null, pull: 0, line: 0, slide: null, last: null, hardHit: null, call: null, stories: [] });
+  game.held = stonesLeftToPick(game.match, YOU).reduce((a, b) => (b.chips < a.chips ? b : a)).number;
+}
+
+export const isYourTurn = (game) => teamUp(game.match) === YOU;
+
+export function callPlan(game, plan) {
+  if (game.phase !== 'plan' || !plansOnOffer(game.match.hammer === YOU).includes(plan)) return;
+  game.plan = plan;
+  game.planChance = [readBeforeTheEnd(game, planWorth(game))];
+  game.winChance = [readBeforeTheEnd(game, winWorth(game))];
+  nextTurn(game);
+}
+
+function nextTurn(game) {
+  game.slide = null;
+  game.hardHit = null;
+  if (isYourTurn(game)) {
+    const left = stonesLeftToPick(game.match, YOU);
+    if (!left.some((stone) => stone.number === game.held)) game.held = left[0].number;
+    game.pull = 0;
+    if (game.match.nth === STONES_PER_END) {
+      game.phase = 'weighing';
+      game.thinker = weighTakeOneOrBlank(game.match, game.luck);
+    } else game.phase = 'aim';
+  } else {
+    game.phase = 'thinking';
+    game.thinker = thinkOverShot(game.match, game.luck);
+    game.thoughtFor = 0;
+  }
+}
+
+export function pickStone(game, number) {
+  if (['plan', 'weighing', 'choice', 'aim', 'thinking', 'call'].includes(game.phase) && game.match.sets[YOU].some((stone) => stone.number === number && !stone.thrown)) game.held = number;
+}
+export function flipTurn(game) {
+  if (game.phase === 'aim') game.turn = -game.turn;
+}
+export function choose(game, name) {
+  if (game.phase !== 'choice') return;
+  game.chosen = name;
+  game.phase = 'aim';
+}
+export function setAim(game, { pull = game.pull, line = game.line }) {
+  if (game.phase !== 'aim') return;
+  game.pull = Math.max(0, Math.min(1, pull));
+  game.line = Math.max(-2.2, Math.min(2.2, line));
+}
+
+/** The path the held stone would take, for the aim line. Null while the pull is too short. */
+export function aimedPath(game) {
+  const weight = game.phase === 'aim' ? weightFromPull(game.pull) : null;
+  if (weight === null) return null;
+  const { chips } = game.match.sets[YOU][game.held - 1];
+  return previewPath(game.match.ice, { chips, speed: weight.speed, angle: angleToTee(SHEET, game.line), turn: game.turn });
+}
+
+/** Let go. `pullPerSecond` is how fast the hand was still moving. */
+export function letGo(game, pullPerSecond = 0) {
+  const weight = game.phase === 'aim' ? weightFromPull(game.pull) : null;
+  if (weight === null) return;
+  const speed = thrownSpeed(weight, pullPerSecond, game.luck() * 2 - 1);
+  send(game, game.held, { speed, angle: angleToTee(SHEET, game.line), turn: game.turn }, weight);
+}
+
+function send(game, number, shot, called) {
+  const { match } = game;
+  const before = match.ice.stones.map((stone) => ({ ...stone }));
+  const stone = throwStone(match, number, shot);
+  const unswept = pathOf(match.ice);
+  const fresh = stone.chips > 0 ? pathOf(freshCopy(match.ice)) : null;
+  game.slide = {
+    stone, before, called: called.speed, thrown: shot.speed, zone: called.zone.name, unswept, fresh,
+    openStop: stopOnOpenIce(match.ice), gained: null, trail: [], isSwept: false, steps: 0, owed: 0, hits: 0, lostTo: null, orders: null, turned: 0,
+  };
+  game.phase = 'slide';
+}
+
+function freshCopy(ice) {
+  const copy = copyIce(ice);
+  copy.stones.find((stone) => stone.isThrown).chips = 0;
+  return copy;
+}
+
+/** Where the moving stone goes from here if nobody sweeps, up to its first touch. */
+function pathOf(ice) {
+  const trial = copyIce(ice);
+  const stone = trial.stones.find((each) => each.isThrown);
+  const points = [{ x: stone.x, y: stone.y }];
+  for (let step = 1; slideOneStep(trial) && stone.inPlay && !stone.hasTouched; step += 1) if (step % 12 === 0) points.push({ x: stone.x, y: stone.y });
+  points.push({ x: stone.x, y: stone.y });
+  return points;
+}
+
+/** How far the stone would run with nothing in its way: the fair measure of what sweeping adds. */
+function stopOnOpenIce(ice) {
+  const stone = { ...ice.stones.find((each) => each.isThrown) };
+  const open = { ...copyIce(ice), stones: [stone], thrownIndex: 0, aloneUntil: Infinity, sheet: { ...ice.sheet, backLine: 99, halfWidth: 99, farHogLine: -99 } };
+  slideUntilRest(open);
+  return stone.x;
+}
+
+/** Move the game on by `seconds` of real time. `isSweeping` is the player's brooms. */
+export function passTime(game, seconds, isSweeping = false, thinkingMs = 9) {
+  if (game.phase === 'thinking' || game.phase === 'weighing') return think(game, thinkingMs);
+  if (game.phase === 'slide') return slideOn(game, seconds, isSweeping);
+  if (game.phase === 'call' || game.phase === 'look') {
+    game.wait -= seconds;
+    if (game.wait > 0) return;
+    if (game.phase === 'look') afterLook(game);
+    else {
+      const { call } = game;
+      const shot = throwByHand(call, game.luck);
+      send(game, call.number, shot, call.weight);
+      game.slide.orders = callSweepers(game.match, game.luck);
+    }
+  }
+}
+
+function think(game, thinkingMs) {
+  const until = game.now() + thinkingMs;
+  const from = game.now();
+  let step;
+  do step = game.thinker.next();
+  while (!step.done && game.now() < until);
+  game.thoughtFor += game.now() - from;
+  if (!step.done) return;
+  if (game.phase === 'weighing') {
+    game.choice = step.value;
+    game.phase = step.value === null ? 'aim' : 'choice';
+    return;
+  }
+  game.call = step.value;
+  game.phase = 'call';
+  game.wait = READ_THE_CALL_SECONDS;
+}
+
+function paceAt(stone) {
+  if (stone.hasTouched || !stone.inPlay) return 1;
+  const eased = Math.max(0, Math.min(1, (stone.x - EASES_FROM) / (EASED_BY - EASES_FROM)));
+  return LONG_SLIDE_PACE + (1 - LONG_SLIDE_PACE) * eased;
+}
+
+function slideOn(game, seconds, isSweeping) {
+  const { slide, match } = game;
+  slide.owed += seconds * paceAt(slide.stone);
+  while (slide.owed >= STEP_SECONDS) {
+    slide.owed -= STEP_SECONDS;
+    const sweeping = slide.orders === null ? isSweeping : match.ice.seconds >= slide.orders.from && match.ice.seconds < slide.orders.to;
+    const moving = slideOneStep(match.ice, sweeping);
+    slide.steps += 1;
+    slide.turned += slide.stone.spin * STEP_SECONDS;
+    noteSweeping(slide, match.ice);
+    noteEvents(game);
+    if (!moving) return comeToRest(game);
+  }
+}
+
+function noteSweeping(slide, ice) {
+  const swept = ice.sweepStrength > 0;
+  if (swept && !slide.isSwept) slide.trail.push([]);
+  if (swept && (slide.steps % TRAIL_EVERY_STEPS === 0 || !slide.isSwept)) slide.trail.at(-1).push({ x: slide.stone.x, y: slide.stone.y });
+  if (swept && !slide.stone.hasTouched && slide.stone.inPlay && slide.steps % GAIN_EVERY_STEPS === 0) slide.gained = Math.max(0, stopOnOpenIce(ice) - slide.openStop);
+  slide.isSwept = swept;
+}
+
+function noteEvents(game) {
+  const { slide, match } = game;
+  for (const event of match.ice.events.splice(0)) {
+    if (event.type === 'out') {
+      if (event.stone === slide.stone) slide.lostTo = event.reason;
+      continue;
+    }
+    if (event.stones.includes(slide.stone)) slide.hits += 1;
+    if (event.chipped.length === 0) continue;
+    const chipped = event.chipped.map(({ team, number, chips }) => ({ team, number, chips }));
+    game.hardHit = { speed: event.speed, x: event.x, y: event.y, chipped, effect: whatAChipDoes(chipped[0].chips) };
+  }
+}
+
+/** What the newest chip changes, measured by sliding the same draw with and without it. */
+export function whatAChipDoes(chips) {
+  const [now, before] = [chips, chips - 1].map((count) => {
+    const ice = { ...startMatch(SHEET).ice, sheet: { ...SHEET, backLine: 99, halfWidth: 99, farHogLine: -99 } };
+    return previewPath(ice, { chips: count, speed: Math.sqrt(2 * ICE_DRAG * -SHEET.releaseLine), angle: 0, turn: 1 }, 1e9).at(-1);
+  });
+  return { curlsMore: now.y - before.y, stopsShorter: before.x - now.x };
+}
+
+function comeToRest(game) {
+  const { match, slide } = game;
+  const done = finishThrow(match);
+  const story = sayWhatItDid({ thrown: slide.stone, before: slide.before, after: match.ice.stones, hits: slide.hits, lostTo: slide.lostTo, wasPutBack: done.wasPutBack, sheet: SHEET });
+  game.stories.push(story);
+  game.last = { ...done, story };
+  const nth = done.nth;
+  // The end is settled by its last stone, so the score used here is the one before it was added.
+  const settled = done.end === null ? match : { ...match, score: match.ends.at(-2)?.score ?? [0, 0] };
+  game.planChance.push(worthOfIce(match.ice.stones, nth, match.hammer, SHEET, planWorth(game)));
+  game.winChance.push(worthOfIce(match.ice.stones, nth, match.hammer, SHEET, winWorth({ match: settled })));
+  game.phase = 'look';
+  game.wait = LOOK_AT_THE_RESULT_SECONDS + (game.hardHit ? SHOW_A_HARD_HIT_SECONDS - LOOK_AT_THE_RESULT_SECONDS : 0);
+}
+
+function afterLook(game) {
+  const { match, last } = game;
+  if (last.end === null) return nextTurn(game);
+  const grade = gradeEnd(game.plan, YOU, last.end, game.planChance);
+  const cause = `${nameThrow(grade.cause)} ${game.stories[grade.cause.nth - 1]}`;
+  game.grades.push({ ...grade, cause, measured: measure(match.ice.stones) });
+  for (let i = 1; i < game.winChance.length; i += 1) {
+    game.swings.push({ endNumber: last.end.endNumber, throw: last.end.throws[i - 1], story: game.stories[i - 1], moved: game.winChance[i] - game.winChance[i - 1] });
+  }
+  game.hardHit = null;
+  game.phase = 'end';
+}
+
+/** The best stones of each side, in metres from the button. */
+function measure(stones) {
+  return scoreEnd(stones, SHEET).team === null
+    ? []
+    : stones.filter((stone) => touchesHouse(stone, SHEET)).sort((a, b) => distanceToButton(a) - distanceToButton(b)).slice(0, 3).map((stone) => ({ team: stone.team, number: stone.number, metres: distanceToButton(stone) }));
+}
+
+/** From the end card on to the next end, or to the result. */
+export function goOn(game) {
+  if (game.phase !== 'end') return;
+  if (game.match.isOver) {
+    game.phase = 'result';
+    game.decided = whatDecidedIt(game);
+    return;
+  }
+  startNextEnd(game.match);
+  startEnd(game);
+}
+
+/** The one throw that moved the chance to win the match furthest towards the side that won it. */
+function whatDecidedIt({ match, swings }) {
+  const won = match.score[YOU] > match.score[RIVAL] ? 1 : -1;
+  const top = swings.reduce((a, b) => (b.moved * won > a.moved * won ? b : a));
+  const change = Math.round(100 * Math.abs(top.moved));
+  return `${top.endNumber > 4 ? 'Extra end' : `End ${top.endNumber}`}: ${nameThrow(top.throw).toLowerCase()} ${top.story}. Your chance to win went ${top.moved > 0 ? 'up' : 'down'} ${change} points.`;
+}
+
+const everyScore = Array.from({ length: 2 * MOST_POINTS + 1 }, (_, i) => i - MOST_POINTS);
+const planWorth = ({ plan, match }) => everyScore.map((points) => (isPlanMade(plan, YOU, { hammer: match.hammer, points }) ? 1 : 0));
+const winWorth = ({ match }) => everyScore.map((points) => chanceAfterEnd(match, YOU, points));
+
+/** Before a stone is thrown, the measured table of ends is the best reading there is. */
+function readBeforeTheEnd(game, worth) {
+  const table = Object.entries(ENDS_BY_HAMMER_SCORE);
+  const played = table.reduce((sum, [, count]) => sum + count, 0);
+  return table.reduce((sum, [points, count]) => sum + count * worth[Math.max(0, Math.min(2 * MOST_POINTS, Number(points) + MOST_POINTS))], 0) / played;
+}
