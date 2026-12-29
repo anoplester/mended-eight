@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Throw test: THE MENDED EIGHT</title>
+<style>
+  body { margin: 0; display: flex; height: 100vh; background: #1c2230; color: #eef; font: 16px/1.45 system-ui, sans-serif; overflow: hidden; }
+  canvas { flex: none; touch-action: none; cursor: crosshair; }
+  #side { padding: 16px 22px; width: 370px; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  #big { font-size: 26px; font-weight: 700; min-height: 78px; line-height: 1.25; }
+  pre { font: 15px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; background: #121722; padding: 10px; }
+  button { font: inherit; margin: 0 6px 8px 0; padding: 6px 10px; }
+  kbd { background: #394259; padding: 1px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<canvas id="view" width="760" height="800"></canvas>
+<div id="side">
+  <h1>Throw test (physics only, not the game's look)</h1>
+  <div id="big"></div>
+  <button id="turn"></button><button id="chips"></button><button id="pace"></button><br>
+  <button id="target">Add a target stone</button><button id="clear">Clear the ice (R)</button>
+  <pre id="read"></pre>
+  <p><b>Throw:</b> press on the ice, pull down for weight, move sideways for line. Hold still, then let go. Letting go while still
+  moving throws a little heavy or light.</p>
+  <p><b>Sweep:</b> hold <kbd>Space</kbd> while the stone runs. <b>Turn:</b> <kbd>T</kbd>. <b>Chips:</b> <kbd>C</kbd>.</p>
+</div>
+<script type="module" src="/tests/throw-test.mjs"></script>
+</body>
+</html>

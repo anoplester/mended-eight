@@ -2,7 +2,7 @@
 
 > Every hard hit chips a stone, and your eight must last the winter.
 
-Status: waiting for the entrant's ok. No game code exists yet.
+Status: approved by the entrant on Dec 29. Step 1 (physics and tests) is built.
 
 ## What wins
 The judge never plays. It sees one sheet (cover fitted in 768 x 480, the other shots about 253 x 158 each) and a short
@@ -11,27 +11,27 @@ place gets a human look, and the top 10 are hosted for anyone to play, so the ga
 
 | Judging clause | Label on screen | Shot | File |
 |---|---|---|---|
-| 1. House from above, both teams' stones | (the picture itself) | 1, 2 | draw-rink.js, draw-stones.js |
-| 1. Brush trail | SWEEPING + metres gained | 1 | sweeping.js |
-| 1. End, hammer, score | END 4 OF 4, HAMMER, number plates | 1, 4 | draw-scoreboard.js |
-| 2. Believable slide and curl | FRESH STONE path against chipped path | 1 | ice-physics.js, stone-damage.js |
-| 2. Take-outs and draws both worth playing | TAKE-OUT, STONE 5 CHIPPED | 2 | throw-shot.js, rival-skip.js |
-| 2. Hammer and last-stone advantage | 1 TAKE ONE / 2 BLANK, KEEP HAMMER, with chances | 1 | hammer-choice.js |
-| 2. An end that rewards a plan | PLAN: SCORE TWO, graded, with the cause | 1, 4 | end-plan.js |
-| 3. Weight matches the shot | CALLED 2.9 / THROWN 2.9 | 2 | throw-shot.js |
-| 3. Sweeping visibly bends the line | trail beside the unswept path | 1 | sweeping.js |
-| 3. Stones rest where physics says | measured distance to the button | 4 | curling-rules.js |
-| 4. Scoreboard in the sport's spirit, character | number plates on the roof railing, dusk city | 1, 4 | draw-scoreboard.js, draw-rink.js |
-| 4. Original idea | THE WINTER TAKES ITS TOLL: eight stones, three bills | 3 | club-purse.js, winter-season.js |
+| 1. House from above, both teams' stones | (the picture itself) | 1, 2 | drawing files |
+| 1. Brush trail | SWEEPING + metres gained | 1 | sweeping-bends-the-line.js |
+| 1. End, hammer, score | END 4 OF 4, HAMMER, number plates | 1, 4 | scoreboard drawing file |
+| 2. Believable slide and curl | FRESH STONE path against chipped path | 1 | heavy-stones-slide-and-curl.js, chipped-stones-curl-more.js |
+| 2. Take-outs and draws both worth playing | TAKE-OUT, STONE 5 CHIPPED | 2 | hard-hits-chip-the-stone.js, rival-skip-draws-or-takes-out.js |
+| 2. Hammer and last-stone advantage | 1 TAKE ONE / 2 BLANK, KEEP HAMMER, with chances | 1 | take-one-or-blank-for-the-hammer.js |
+| 2. An end that rewards a plan | PLAN: SCORE TWO, graded, with the cause | 1, 4 | each-end-is-graded-against-your-plan.js |
+| 3. Weight matches the shot | CALLED 2.9 / THROWN 2.9 | 2 | drag-sets-line-and-weight.js |
+| 3. Sweeping visibly bends the line | trail beside the unswept path | 1 | sweeping-bends-the-line.js |
+| 3. Stones rest where physics says | measured distance to the button | 4 | closest-stones-score-and-pass-the-hammer.js |
+| 4. Scoreboard in the sport's spirit, character | number plates on the roof railing, dusk city | 1, 4 | scoreboard and rink drawing files |
+| 4. Original idea | THE WINTER TAKES ITS TOLL: eight stones, three bills | 3 | purse-never-pays-for-everything.js, season file |
 | 5. One clear job per file | (source outline) | - | all |
 
 ## Physics
 One function, `stepStones(state, inputs)`, fixed at 1/120 s, no randomness inside, used by play, preview and AI alike.
 - Friction: steady slowdown of about 0.080 m/s2. A draw leaves the hog line at 2.12 m/s, takes 14.0 s hog to hog and stops on
-  the tee 28.35 m later. These figures were worked out in a scratch calculation, not in the game.
-- Curl: a sideways pull that grows as the stone slows, set by the turn. In that calculation about 80% of it came after the far
-  hog line. The strength is still to be tuned to 1-1.5 m.
-- Full sweeping: friction x 0.904 gave +3.0 m. It also scales curl down. Tired sweepers get only part of both.
+  the tee 28.35 m later. Measured with tests/measure-slides.mjs.
+- Curl: a sideways pull that grows as the stone slows, set by the turn. A fresh draw curls 1.18 m, two thirds of it in the last
+  6.4 m.
+- Full sweeping: friction x 0.9 at full strength gives +2.9 m on a draw. It also scales curl down. Tired sweepers get only part of both.
 - Chips (0-6 per stone): each adds friction and more curl. The curl gain must always beat the curl lost to the shorter run.
 - Collisions: equal and opposite impulse along the line of centres, restitution below 1, a little spin transfer, then overlap
   removal. Chips come from the impulse: over a threshold the thrown stone chips, over a higher one the struck stone does too.
@@ -43,13 +43,24 @@ collision, no overlaps after any step, curl strictly rising with chips, same inp
 hammer after score/blank/steal, hog line, side line, free guard zone, extra end.
 
 ## Files, in outline order
-index.html lists the scripts one by one, so the core comes first and main last. This order was confirmed with the kit's library
-on empty stubs. The kit does not ship the code that cuts the outline, so how many names survive is unknown until a grade.
-Keep the first 11 strongest: names and exported functions carry the meaning.
+index.html lists the scripts one by one, so the core comes first and main last. File names say what happens in the game, and
+only what the code really does. The kit does not ship the code that cuts the outline, so how many names survive is unknown
+until a grade. The first 11, under game/src/:
 
-1 ice-physics, 2 sheet-dimensions, 3 stone-damage, 4 sweeping, 5 throw-shot, 6 curling-rules, 7 end-plan, 8 rival-skip,
-9 hammer-choice, 10 winter-season, 11 club-purse, then draw-rink, draw-stones, draw-scoreboard, draw-panels, rink-sound,
-match-flow, screenshot-scenes, main.
+1. stones/hard-hits-chip-the-stone.js (built)
+2. stones/chipped-stones-curl-more.js (built)
+3. sweeping/sweeping-bends-the-line.js (built)
+4. stones/struck-stones-take-the-weight.js (built)
+5. stones/heavy-stones-slide-and-curl.js (built)
+6. shots/drag-sets-line-and-weight.js (built)
+7. rules/closest-stones-score-and-pass-the-hammer.js (built)
+8. rivals/rival-skip-draws-or-takes-out.js
+9. hammer/take-one-or-blank-for-the-hammer.js
+10. plans/each-end-is-graded-against-your-plan.js
+11. club/purse-never-pays-for-everything.js
+
+Then sheet/sheet-dimensions.js (built; the core receives the sheet as a value, so it never pulls this file up the list), the
+season, drawing, sound, match flow, screenshot scenes and main.
 
 Drawing is plain 2D canvas and sound is made in code, so no library or asset is needed.
 
@@ -61,20 +72,24 @@ under 256 KiB, never edited.
 3. Between matches: eight stones, three bills, purse, season board.
 4. End result: PLAN MADE or PLAN FAILED with the cause, measured stones, score by end.
 
-## Changes recommended to the spec (entrant decides)
-1. FIVE STONES A SIDE EACH END, not eight. If all eight are thrown every end, nothing can be saved and the core choice is only
+## Agreed changes to the spec
+1. FIVE STONES A SIDE EACH END, not eight. The screen says 5 OF 8 THIS END. If all eight are thrown every end, nothing can be saved and the core choice is only
    the order. Throw five of eight and three rest. Five a side is a real format (mixed doubles). Free guard zone scales: no
    opposing guard may be removed until the fourth stone of the end (the real rule for sixteen stones is the sixth).
 2. FOUR-END MATCHES. At about 20 s a slide plus aiming, eight ends of sixteen stones is near an hour, times twelve matches.
    Four ends of ten is roughly 15 minutes. The first throw comes within seconds of loading.
-3. SMALL, VISIBLE WEIGHT ERROR. Called and thrown differ by a small seeded amount, larger when the team is tired. Sweeping
-   is how you fix it. It is always shown and never hidden luck.
+3. SMALL, VISIBLE WEIGHT ERROR, from the hand: letting go while still pulling throws up to 1.8% heavy or light. Luck adds at
+   most 0.25%. Always shown as called against thrown, and never into another zone.
 4. PREVIEW STOPS SHORT. The aim line is solid to the far hog line and fades after it, or every shot is solved in advance.
 5. COVER TIMING. The take-one-or-blank choice is made before the last stone, while a brush trail needs it moving. So the
    choice stays on the card, with the called option lit, during the slide.
 6. CHIPS CAP AT SIX and every match pays enough for one regrind, so a bad run is never a dead end.
 
+7. COVER PRIORITY: house and stones, the two paths, the choice card, the scoreboard, the selected stone. Anything else goes
+   on other screens.
+
 ## Balance proof
+A skip that never hits must lose most matches to the normal rival. If not, hits pay more or chips hurt less.
 Seeded AI-against-AI ends must show: a draw-first and a take-out-first skip each win a fair share; the hammer side scores more; a player who
 never hits and one who always hits both do worse than a mixed player over a season. Record the numbers in PROGRESS.md.
 
