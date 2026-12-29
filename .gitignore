@@ -1,0 +1,8 @@
+# Local only: the kit, trial bundles, keys and build output never enter the repository.
+.local/
+out/
+*.tar.gz
+*keypair*.json
+wallet*.json
+.env*
+node_modules/
