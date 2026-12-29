@@ -2,11 +2,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AT_THE_DOOR, FLOOD_THE_ICE, REGRIND_ONE_STONE, REST_THE_SWEEPERS, TIN_HOLDS, earnings, payForPlan, priceOf, putInTheTin } from '../game/src/club/purse-never-pays-for-everything.js';
-import { CHIPS_BITE_HARDER, LEAST_LEGS, LIGHTEST_STONE, REGRIND_TAKES_KG, WORST_ICE, bookMatch, howItEnded, isSoundWinter, isWinterOver, nextMatch, payBills, releaseStrays, startWinter } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
+import { LEAST_LEGS, LIGHTEST_STONE, REGRIND_TAKES_KG, WORST_ICE, bookMatch, chipBite, howItEnded, isSoundWinter, isWinterOver, nextMatch, payBills, releaseStrays, startWinter } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
 import { chipsCost, fullSweepAdds } from '../game/src/club/what-an-unpaid-bill-costs.js';
 import { keepWinter, keptWinter } from '../game/src/club/winter-is-kept-in-this-browser.js';
+import { shotsWorthTrying } from '../game/src/rivals/shots-worth-trying.js';
+import { slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
-import { startMatch, startNextEnd } from '../game/src/match/four-ends-five-of-eight-stones.js';
+import { startMatch, startNextEnd, throwStone } from '../game/src/match/four-ends-five-of-eight-stones.js';
 import { CARELESS_HAND, previewPath, thrownSpeed, weightForSpeed } from '../game/src/shots/drag-sets-line-and-weight.js';
 
 const played = (winter, score, chips = winter.stones.map((stone) => stone.chips)) => bookMatch(winter, { score, sets: [chips.map((each) => ({ chips: each })), []] }, []);
@@ -39,7 +41,8 @@ test('chips, tired sweepers and worn ice reach the next match when nothing is pa
   const next = nextMatch(winter);
   assert.deepEqual(next.chips[0], [2, 0, 1, 0, 0, 4, 0, 0]);
   assert.ok(next.legs[0] < 1);
-  assert.equal(next.chipBite, 1 + CHIPS_BITE_HARDER);
+  assert.equal(next.chipBite, chipBite(1));
+  assert.ok(next.chipBite > 1);
   const match = startMatch(SHEET, next);
   assert.equal(match.sweeperEnergy[0], winter.legs);
   match.ends.push({ endNumber: 1, hammer: 0, team: null, points: 0 });
@@ -76,7 +79,7 @@ test('a reground stone stays lighter for good, with a limit', () => {
 
 test('worn ice makes chips bite harder and leaves a fresh stone alone', () => {
   const restsAt = (chips, chipBite) => previewPath(startMatch(SHEET, { chipBite }).ice, { chips, ...weightForSpeed(2.1), speed: 2.1, angle: 0, turn: 1 }).at(-1);
-  const worst = 1 + CHIPS_BITE_HARDER * WORST_ICE;
+  const worst = chipBite(WORST_ICE);
   assert.ok(restsAt(3, worst).x < restsAt(3, 1).x);
   assert.deepEqual(restsAt(0, worst), restsAt(0, 1));
 });
@@ -123,11 +126,32 @@ test('what the bills say comes true: skipping one always costs something, and mo
 test('tired arms make a careless release stray further, and leave a steady one alone', () => {
   const draw = weightForSpeed(2.1);
   const strays = (hand, legs) => Math.abs(thrownSpeed(draw, hand, 0, releaseStrays(legs)) - draw.speed);
-  assert.ok(strays(CARELESS_HAND / 2, 0.4) > 1.5 * strays(CARELESS_HAND / 2, 1));
+  assert.ok(strays(CARELESS_HAND / 2, 0.4) > 1.4 * strays(CARELESS_HAND / 2, 1));
   assert.equal(strays(0, 0.1), 0);
   const worst = thrownSpeed(draw, -CARELESS_HAND, 1, releaseStrays(LEAST_LEGS));
   assert.ok(worst >= draw.zone.slowest && worst <= draw.zone.fastest);
   const rested = nextMatch(startWinter(1));
   const tired = nextMatch(payBills(worn(), {}));
-  assert.ok(rested.shaky[0] === 1 && tired.shaky[0] > 1.2);
+  assert.ok(rested.shaky[0] === 1 && tired.shaky[0] > 1.05);
+});
+
+function drawnToTheButton(chips, wear, isSwept = false) {
+  const match = startMatch(SHEET, { hammer: 1, chips: [Array(8).fill(chips), Array(8).fill(0)], chipBite: chipBite(wear) });
+  const [idea] = shotsWorthTrying([], SHEET, 0, 1, [{ number: 1, chips, mass: 19 }], match.ice.chipBite);
+  const stone = throwStone(match, 1, { speed: idea.weight.speed, angle: idea.angle, turn: idea.turn });
+  slideUntilRest(match.ice, () => isSwept);
+  return stone;
+}
+
+test('a skip aims true with a damaged stone, on good ice and worn', () => {
+  for (const [chips, wear] of [[0, 0], [0, WORST_ICE], [1, 0], [1, WORST_ICE], [2, 0], [2, WORST_ICE], [3, 0]]) {
+    const { x, y } = drawnToTheButton(chips, wear);
+    assert.ok(Math.hypot(x, y) < 0.15, `${chips} chips, ice worn ${wear}: ${x.toFixed(2)}, ${y.toFixed(2)}`);
+  }
+});
+
+test('a wreck of a stone cannot reach the button at draw weight without the brooms', () => {
+  const alone = drawnToTheButton(4, WORST_ICE).x;
+  assert.ok(alone < -1);
+  assert.ok(drawnToTheButton(4, WORST_ICE, true).x > alone + 1.5);
 });

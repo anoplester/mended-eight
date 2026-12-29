@@ -3,8 +3,8 @@
 import { HOW_OFTEN_MADE } from '../plans/each-end-is-graded-against-your-plan.js';
 
 export const REGRIND_ONE_STONE = 10;
-export const FLOOD_THE_ICE = 30;
-export const REST_THE_SWEEPERS = 25;
+export const FLOOD_THE_ICE = 25;
+export const REST_THE_SWEEPERS = 30;
 /** One less than the least that all three can cost. */
 export const TIN_HOLDS = REGRIND_ONE_STONE + FLOOD_THE_ICE + REST_THE_SWEEPERS - 1;
 

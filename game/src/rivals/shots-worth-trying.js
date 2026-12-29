@@ -1,6 +1,7 @@
 // Every shot a skip would think of from how the stones lie: draws, draws around guards, guards, freezes,
 // take-outs soft and heavy, and throwing one away.
-import { dragFromChips } from '../stones/chipped-stones-curl-more.js';
+import { dragFromChips, roughnessFrom } from '../stones/chipped-stones-curl-more.js';
+import { FRESH_ENERGY } from '../sweeping/sweeping-bends-the-line.js';
 import { ICE_DRAG, createIce } from '../stones/heavy-stones-slide-and-curl.js';
 import { STONE_RADIUS } from '../stones/struck-stones-take-the-weight.js';
 import { previewPath, weightForSpeed } from '../shots/drag-sets-line-and-weight.js';
@@ -11,25 +12,25 @@ const HEAVY_TAKE_OUT = 2.9;
 const TOUCH = 2 * STONE_RADIUS;
 const cleanPaths = new Map();
 
-function cleanPath(sheet, chips, speed, turn) {
-  const key = `${chips.toFixed(2)} ${speed.toFixed(3)} ${turn}`;
+function cleanPath(sheet, chips, speed, turn, chipBite) {
+  const key = `${chips} ${chipBite} ${speed.toFixed(3)} ${turn}`;
   if (!cleanPaths.has(key)) {
-    const openIce = createIce({ ...sheet, halfWidth: 50, backLine: 50 });
+    const openIce = createIce({ ...sheet, halfWidth: 50, backLine: 50 }, [], FRESH_ENERGY, chipBite);
     cleanPaths.set(key, previewPath(openIce, { chips, speed, angle: 0, turn }, 6));
   }
   return cleanPaths.get(key);
 }
 
 /** The angle that brings a stone over (x, y) if nothing is in its way. */
-export function angleOver(sheet, chips, speed, turn, x, y) {
-  const path = cleanPath(sheet, chips, speed, turn);
+export function angleOver(sheet, chips, speed, turn, x, y, chipBite = 1) {
+  const path = cleanPath(sheet, chips, speed, turn, chipBite);
   const there = path.find((point) => point.x >= x) ?? path.at(-1);
   return Math.atan2(y - there.y, x - sheet.releaseLine);
 }
 
-/** The weight that brings a stone with these chips to rest at `x`. */
-export function weightToReach(sheet, chips, x) {
-  return weightForSpeed(Math.sqrt(2 * ICE_DRAG * dragFromChips(chips) * (x - sheet.releaseLine + 0.07)));
+/** The weight that brings a stone this rough to rest at `x`. */
+export function weightToReach(sheet, roughness, x) {
+  return weightForSpeed(Math.sqrt(2 * ICE_DRAG * dragFromChips(roughness) * (x - sheet.releaseLine + 0.07)));
 }
 
 /** All ideas for stone `nth`, thrown by `team` with each of `picks` ({ number, chips, mass }). `chipBite` is the ice's. */
@@ -41,10 +42,10 @@ export function shotsWorthTrying(stones, sheet, team, nth, picks, chipBite = 1) 
   const ideas = [];
 
   for (const { number, chips, mass } of picks) {
-    const roughness = chips * chipBite;
+    const roughness = roughnessFrom(chips) * chipBite;
     for (const turn of [1, -1]) {
       const add = (kind, weight, x, y, target = null) =>
-        ideas.push({ kind, number, chips, mass, roughness, weight, turn, target, angle: angleOver(sheet, roughness, weight.speed, turn, x, y) });
+        ideas.push({ kind, number, chips, mass, roughness, weight, turn, target, angle: angleOver(sheet, chips, weight.speed, turn, x, y, chipBite) });
       const drawTo = (kind, x, y, target) => add(kind, weightToReach(sheet, roughness, x), x, y, target);
 
       for (const [x, y] of [[0, 0], [-0.55, 0], [-1.1, 0], [0.15, 0.6], [0.15, -0.6]]) drawTo('draw', x, y);

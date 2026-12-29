@@ -12,15 +12,15 @@ export const LIGHTEST_STONE = 13;
 /** Each match unrested costs the sweepers this share of their strength, down to the least they ever have. */
 export const LEGS_LOST_A_MATCH = 0.3;
 export const LEAST_LEGS = 0.1;
-/** Each match unflooded, chips bite this much harder, for both sides, up to the worst the ice gets. */
-export const CHIPS_BITE_HARDER = 0.3;
+/** On worn ice chips bite harder, for both sides: mild after one match, then steep, up to the worst the ice gets. */
+const CHIPS_BITE_HARDER = 0.1;
 export const WORST_ICE = 3;
 /** The rivals keep their pairs at this strength and pick up chips as the winter goes on. */
 const RIVAL_LEGS = 0.8;
 /** Early in the winter the other clubs' hands are out of practice. */
 const SHAKY_HANDS = [1.4, 1.2, 1];
-/** The four who sweep also throw: with no strength left, a careless release strays this many times as far. */
-export const releaseStrays = (legs) => 2 - legs;
+/** The four who sweep also throw: tired arms make a careless release stray this many times as far. Mild at first, then steep. */
+export const releaseStrays = (legs) => 1 + 1.2 * (1 - legs) ** 2;
 
 export function startWinter(seed) {
   return {
@@ -38,7 +38,7 @@ export function startWinter(seed) {
 
 export const isWinterOver = (winter) => winter.played >= MATCHES_IN_A_WINTER;
 export const clubFor = (played) => CLUBS[played % CLUBS.length];
-export const chipBite = (iceWear) => 1 + CHIPS_BITE_HARDER * iceWear;
+export const chipBite = (iceWear) => 1 + CHIPS_BITE_HARDER * iceWear ** 2;
 export const matchesWon = (winter) => winter.results.filter((each) => each.won).length;
 
 /** How the next match starts: everything carried over, for both sides. */

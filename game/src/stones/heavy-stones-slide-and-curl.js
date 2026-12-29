@@ -2,7 +2,7 @@
 // fixed step and no chance inside it, so the same throw always ends in the same place.
 //
 // Distances are metres. x runs up the sheet with the tee at 0, y runs across it with the centre line at 0.
-import { curlFromChips, dragFromChips } from './chipped-stones-curl-more.js';
+import { curlFromChips, dragFromChips, roughnessFrom } from './chipped-stones-curl-more.js';
 import { FRESH_STONE_MASS, STONE_RADIUS, collideStones } from './struck-stones-take-the-weight.js';
 import { FRESH_ENERGY, curlWhenSwept, dragWhenSwept, sweepStrength, tireSweepers } from '../sweeping/sweeping-bends-the-line.js';
 
@@ -88,7 +88,7 @@ function moveOn(ice, stone, isSweeping) {
     ice.sweeperEnergy = tireSweepers(ice.sweeperEnergy, STEP_SECONDS);
     ice.sweepStrength = strength;
   }
-  slideStone(stone, strength, stone.chips * ice.chipBite);
+  slideStone(stone, strength, roughnessFrom(stone.chips) * ice.chipBite);
   return true;
 }
 

@@ -15,7 +15,7 @@ export const CLUBS = [
   {
     name: 'Old Ferry',
     line: 'Creeps up and freezes. Never hits hard.',
-    temper: { bans: ({ kind, weight }) => kind === 'take-out' && weight.speed > 2.6, likes: ({ kind }) => (kind === 'freeze' ? 0.08 : kind === 'take-out' ? -0.05 : 0) },
+    temper: { bans: ({ kind, weight }) => kind === 'take-out' && weight.speed > 2.6, likes: ({ kind }) => (kind === 'freeze' ? 0.045 : kind === 'take-out' ? -0.03 : 0) },
   },
   {
     name: 'Bell Tower',
