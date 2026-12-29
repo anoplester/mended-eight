@@ -39,10 +39,11 @@ export function openWinter(next) {
 
 function startMatchOf(it) {
   const club = clubFor(it.played);
+  const whichMatch = `MATCH ${it.played + 1} OF ${MATCHES_IN_A_WINTER}`;
   return startPlaying({
     ...nextMatch(it),
     luck: luckFromSeed(it.seed + it.played * 7919),
-    opening: { headline: `MATCH ${it.played + 1} OF ${MATCHES_IN_A_WINTER}: ${club.name.toUpperCase()}`, below: club.line },
+    opening: { whichMatch, headline: `${whichMatch}: ${club.name.toUpperCase()}`, below: club.line },
     onward: it.played + 1 < MATCHES_IN_A_WINTER ? 'PAY THE BILLS' : 'END OF WINTER',
   });
 }

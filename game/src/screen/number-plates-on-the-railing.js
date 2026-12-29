@@ -81,9 +81,10 @@ function drawHammer(pen, x, y, team) {
   write(pen, 'HAMMER', x + 30, y + 22, { size: 20, weight: 900, color: COLORS.ink });
 }
 
-/** The one-line rule of the game, over the skyline. */
-export function drawRuleLine(pen) {
+/** The one-line rule of the game, over the skyline, and which match of the winter this is. */
+export function drawRuleLine(pen, whichMatch) {
   pen.fillStyle = 'rgba(18,14,40,.62)';
   pen.fillRect(0, 0, 1280, 26);
   write(pen, 'EVERY HARD HIT CHIPS A STONE, AND YOUR EIGHT MUST LAST THE WINTER', 560, 20, { size: 22, align: 'center', color: '#ffdf9e', weight: 800 });
+  if (whichMatch) write(pen, whichMatch, 1142, 20, { size: 19, align: 'right', color: '#ffffff', weight: 900 });
 }

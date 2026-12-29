@@ -1,0 +1,166 @@
+{
+ "seed": 7,
+ "played": 6,
+ "purse": 64,
+ "legs": 0.4,
+ "iceWear": 1,
+ "stones": [
+  {
+   "number": 1,
+   "chips": 2,
+   "mass": 19
+  },
+  {
+   "number": 2,
+   "chips": 2,
+   "mass": 19
+  },
+  {
+   "number": 3,
+   "chips": 0,
+   "mass": 18.1
+  },
+  {
+   "number": 4,
+   "chips": 3,
+   "mass": 19
+  },
+  {
+   "number": 5,
+   "chips": 2,
+   "mass": 18.1
+  },
+  {
+   "number": 6,
+   "chips": 1,
+   "mass": 19
+  },
+  {
+   "number": 7,
+   "chips": 2,
+   "mass": 19
+  },
+  {
+   "number": 8,
+   "chips": 1,
+   "mass": 19
+  }
+ ],
+ "results": [
+  {
+   "rival": "Tannery Row",
+   "you": 5,
+   "them": 2,
+   "won": true,
+   "earned": {
+    "door": 10,
+    "win": 10,
+    "points": 10,
+    "plans": 14,
+    "total": 44
+   },
+   "plansMade": 2,
+   "paid": {
+    "regrind": [],
+    "flood": false,
+    "rest": false
+   }
+  },
+  {
+   "rival": "Lantern Steps",
+   "you": 3,
+   "them": 5,
+   "won": false,
+   "earned": {
+    "door": 10,
+    "win": 0,
+    "points": 6,
+    "plans": 10,
+    "total": 26
+   },
+   "plansMade": 1,
+   "paid": {
+    "regrind": [
+     5
+    ],
+    "flood": false,
+    "rest": true
+   }
+  },
+  {
+   "rival": "Old Ferry",
+   "you": 8,
+   "them": 2,
+   "won": true,
+   "earned": {
+    "door": 10,
+    "win": 10,
+    "points": 16,
+    "plans": 18,
+    "total": 54
+   },
+   "plansMade": 3,
+   "paid": {
+    "regrind": [],
+    "flood": true,
+    "rest": false
+   }
+  },
+  {
+   "rival": "Bell Tower",
+   "you": 4,
+   "them": 3,
+   "won": true,
+   "earned": {
+    "door": 10,
+    "win": 10,
+    "points": 8,
+    "plans": 8,
+    "total": 36
+   },
+   "plansMade": 2,
+   "paid": {
+    "regrind": [
+     3
+    ],
+    "flood": false,
+    "rest": true
+   }
+  },
+  {
+   "rival": "Tannery Row",
+   "you": 6,
+   "them": 4,
+   "won": true,
+   "earned": {
+    "door": 10,
+    "win": 10,
+    "points": 12,
+    "plans": 8,
+    "total": 40
+   },
+   "plansMade": 2,
+   "paid": {
+    "regrind": [],
+    "flood": true,
+    "rest": false
+   }
+  },
+  {
+   "rival": "Lantern Steps",
+   "you": 3,
+   "them": 4,
+   "won": false,
+   "earned": {
+    "door": 10,
+    "win": 0,
+    "points": 6,
+    "plans": 14,
+    "total": 30
+   },
+   "plansMade": 2,
+   "paid": null
+  }
+ ],
+ "billsWait": true
+}

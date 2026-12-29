@@ -16,13 +16,14 @@ export const HABITS = {
   'only rests': (winter) => ({ rest: winter.purse >= REST_THE_SWEEPERS && winter.legs < 1 }),
   'by need': (winter) => {
     let money = winter.purse;
-    const rest = winter.legs <= 0.6 && money >= REST_THE_SWEEPERS;
+    const rest = winter.legs <= 0.4 && money >= REST_THE_SWEEPERS;
     if (rest) money -= REST_THE_SWEEPERS;
-    // A stone worn to three chips or more is ground; sound ones keep their weight.
-    const regrind = winter.legs <= 0.6 && !rest ? [] : regrindWith(winter, money, 3);
+    // Five stones are thrown in an end, so six sound ones are enough: the rest keep their weight.
+    const sound = winter.stones.filter((stone) => stone.chips <= 1).length;
+    const regrind = regrindWith(winter, money, 2).slice(0, Math.max(0, 6 - sound));
     money -= regrind.length * REGRIND_ONE_STONE;
     const chips = winter.stones.reduce((sum, stone) => sum + (regrind.includes(stone.number) ? 0 : stone.chips), 0);
-    return { regrind, rest, flood: winter.iceWear >= 2 && chips >= 8 && money >= FLOOD_THE_ICE };
+    return { regrind, rest, flood: winter.iceWear >= 2 && chips >= 5 && money >= FLOOD_THE_ICE };
   },
 };
 

@@ -10,10 +10,8 @@ import { autopilot, runOn } from './autopilot.mjs';
 
 const LATE = 3;
 
-export function playTo({ seed, moment, keepsChipped, gap = 0, chips = null }) {
+export function playTo({ seed, moment, keepsChipped, gap = 0 }) {
   const game = running();
-  // A set partway through its winter.
-  if (chips) game.match.sets[0].forEach((stone, i) => Object.assign(stone, { chips: chips[i], chipsBefore: chips[i] }));
   const pilot = autopilot(seed, { keepsChipped });
   const { match } = game;
   while (game.phase !== 'result') {

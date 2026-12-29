@@ -10,8 +10,8 @@ const STONES = 8;
 export const REGRIND_TAKES_KG = 0.9;
 export const LIGHTEST_STONE = 13;
 /** Each match unrested costs the sweepers this share of their strength, down to the least they ever have. */
-export const LEGS_LOST_A_MATCH = 0.2;
-export const LEAST_LEGS = 0.4;
+export const LEGS_LOST_A_MATCH = 0.3;
+export const LEAST_LEGS = 0.1;
 /** Each match unflooded, chips bite this much harder, for both sides, up to the worst the ice gets. */
 export const CHIPS_BITE_HARDER = 0.3;
 export const WORST_ICE = 3;
@@ -64,7 +64,7 @@ export function bookMatch(winter, match, plans) {
     ...winter,
     played: winter.played + 1,
     purse: putInTheTin(winter.purse, earned.total),
-    legs: Math.max(LEAST_LEGS, winter.legs - LEGS_LOST_A_MATCH),
+    legs: Math.max(LEAST_LEGS, Math.round(100 * (winter.legs - LEGS_LOST_A_MATCH)) / 100),
     iceWear: Math.min(WORST_ICE, winter.iceWear + 1),
     stones: winter.stones.map((stone, i) => ({ ...stone, chips: match.sets[0][i].chips })),
     results: [...winter.results, { rival: clubFor(winter.played).name, you, them, won: you > them, earned, plansMade: plans.filter((each) => each.made).length, paid: null }],

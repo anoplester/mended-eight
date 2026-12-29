@@ -6,8 +6,8 @@ import { autopilot, runOn } from './autopilot.mjs';
 
 export function payByNeed(page) {
   const { winter } = page;
-  if (winter.legs <= 0.6) mark(page, 'rest');
-  for (const stone of [...winter.stones].sort((a, b) => b.chips - a.chips)) if (stone.chips >= 3 && (page.choice.rest || winter.legs > 0.6)) mark(page, stone.number);
+  if (winter.legs <= 0.4) mark(page, 'rest');
+  for (const stone of [...winter.stones].sort((a, b) => b.chips - a.chips)) if (stone.chips >= 3 && (page.choice.rest || winter.legs > 0.4)) mark(page, stone.number);
   if (winter.iceWear >= 2) mark(page, 'flood');
 }
 
@@ -34,6 +34,15 @@ export async function playWinterTo(played, { seed = 1, startsNext = false } = {}
     // Let the page draw, so the browser never calls it stuck.
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
+}
+
+/** The kept photograph winter, reached by the autopilot's own play (winter 7, after six matches), with its bills paid by need and its next match under `seed`. */
+export async function openPhotoWinter(seed, { paysFirst = true } = {}) {
+  const winter = await (await fetch('/tests/winter-for-the-photographs.json')).json();
+  openWinter(winter);
+  if (!paysFirst) return;
+  payByNeed(between());
+  openWinter({ ...payBills(winter, between().choice), seed });
 }
 
 let matches = 0;

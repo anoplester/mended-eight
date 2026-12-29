@@ -2,28 +2,39 @@
 // for a Playwright page (node tests/serve.mjs must be running); the autopilot plays up to each moment.
 async (page) => {
   const browser = await page.context().browser().browserType().launch({ headless: true });
-  const shots = [
-    { file: '1-last-stone-of-the-end.jpg', seed: 4035, moment: 'cover' },
-    { file: '2-hard-hit-chips-a-stone.jpg', seed: 3009, moment: 'hit', gap: 0.12, chips: [2, 4, 1, 3, 4, 3, 2, 4] },
-    { file: '3-take-one-or-keep-the-hammer.jpg', seed: 4035, moment: 'choice' },
-    { file: '4-what-decided-the-match.jpg', seed: 11, moment: 'result' },
-  ];
-  const told = [];
-  for (const shot of shots) {
-    const tab = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [];
-    tab.on('pageerror', (error) => errors.push(String(error)));
-    // The page's own clock stands still, so the picture shows exactly the moment the script stopped at.
-    await tab.addInitScript(() => {
-      const real = window.requestAnimationFrame.bind(window);
-      window.requestAnimationFrame = (draw) => real(() => draw(0));
-    });
-    await tab.goto(`http://localhost:8090/game/index.html?seed=${shot.seed}`);
-    told.push(shot.file, await tab.evaluate(async (wanted) => (await import('/tests/moments.mjs')).playTo(wanted), shot), errors);
-    await tab.waitForTimeout(200);
-    await tab.screenshot({ path: `screenshots/${shot.file}`, type: 'jpeg', quality: 86 });
-    await tab.close();
+  // Closed whatever happens: a browser left behind would slow every later run.
+  try {
+    const shots = [
+      { file: '1-last-stone-of-the-end.jpg', seed: 1, moment: 'cover' },
+      { file: '2-hard-hit-chips-a-stone.jpg', seed: 9, moment: 'hit', gap: 0.12 },
+      { file: '3-three-bills-one-small-purse.jpg', moment: 'bills' },
+      { file: '4-what-decided-the-match.jpg', seed: 1, moment: 'result' },
+    ];
+    const told = [];
+    for (const shot of shots) {
+      const tab = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      const errors = [];
+      tab.on('pageerror', (error) => errors.push(String(error)));
+      // The page's own clock stands still, so the picture shows exactly the moment the script stopped at.
+      await tab.addInitScript(() => {
+        const real = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (draw) => real(() => draw(0));
+      });
+      await tab.goto('http://localhost:8090/game/index.html?seed=1');
+      told.push(shot.file, await tab.evaluate(async (wanted) => {
+        const winters = await import('/tests/play-a-winter-in-the-page.mjs');
+        await winters.openPhotoWinter(wanted.seed, { paysFirst: wanted.moment !== 'bills' });
+        if (wanted.moment !== 'bills') return (await import('/tests/moments.mjs')).playTo(wanted);
+        const page = (await import('/game/src/start-the-match.js')).between();
+        winters.payByNeed(page);
+        return page.choice;
+      }, shot), errors);
+      await tab.waitForTimeout(200);
+      await tab.screenshot({ path: `screenshots/${shot.file}`, type: 'jpeg', quality: 86 });
+      await tab.close();
+    }
+    return told;
+  } finally {
+    await browser.close();
   }
-  await browser.close();
-  return told;
 }

@@ -24,7 +24,7 @@ export function drawMatch(pen, game) {
   const isPlaying = !['plan', 'end', 'result'].includes(phase);
   const yours = isPlaying && (slide ? slide.stone.team === YOU : isYourTurn(game));
   drawRooftop(pen, game.clock, game.hardHit !== null);
-  drawRuleLine(pen);
+  drawRuleLine(pen, game.opening?.whichMatch);
   drawScoreboard(pen, match, game.rivalName, game.plan);
   if (phase === 'result') {
     drawStonesInPlay(pen, match.ice.stones, 0);
