@@ -43,8 +43,10 @@ Before = stand-in skips, chips from 0.9 / 1.7 m/s, guards safe until the 4th.
 
 - Whole match played on the real page with mouse and keys at 768 x 480: 20 throws, no console errors, no stuck turns.
 
+- Trial bundle 2 on tag good-1: kit check 17 passed, 0 failed, 8 skipped, 5 left for submission. Authorship 93.3%. Not uploaded.
+
 ## Facts to remember
-- MCP server used in this build: `playwright`, a local one. In every bundle add `--mcp playwright=stdio:npx @playwright/mcp@latest`
+- MCP server used in this build: `playwright`, a local one. In every bundle add `--mcp "playwright=stdio:npx @playwright/mcp@latest"` (with the quotes)
   and check that the run record lists it.
 - Sessions include one page-reading subagent, started before the no-subagents rule and stopped by the entrant. It stays in.
 - The session log records effort `medium`, so bundle with `--effort medium`.
@@ -56,7 +58,7 @@ Before = stand-in skips, chips from 0.9 / 1.7 m/s, guards safe until the 4th.
 - Bundle in a separate command after writing files: the session log records a write only once its command ends.
 
 ## Commands
-    node .local/kit/cli/makefun.mjs bundle --repo . --only claude --effort medium --out .local/trial.tar.gz --notes "..."
+    node .local/kit/cli/makefun.mjs bundle --repo . --only claude --effort medium --mcp "playwright=stdio:npx @playwright/mcp@latest" --out .local/trial.tar.gz --notes "..."
     node .local/kit/cli/makefun.mjs check --kit .local/kit --repo . --transcripts .local/trial.tar.gz
     MAKEFUN_OUTPUT_DIR=out node main.ts
     node --test tests/*.test.mjs
