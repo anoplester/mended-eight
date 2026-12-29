@@ -55,6 +55,12 @@ worth nothing, and only resting tied with choosing by need, 117 against 124 of 2
 
 - Trial bundle 2 on tag good-1: kit check 17 passed, 0 failed, 8 skipped, 5 left for submission. Authorship 93.3%. Not uploaded.
 
+- Trial bundle 3 on step 3: kit check 18 passed, 0 failed, 7 skipped, 5 left for submission. Authorship 86.8%. Not uploaded. Scan: no
+  e-mail but noreply@anthropic.com, no keys, no user name; the path of one other program of the entrant's shows twice, from a
+  list of running programs.
+- Two whole matches in a row on the real page with the bills between: 40 throws, no errors, nothing stuck, the winter kept after
+  a reload. Slowest rival thought 0.29 s.
+
 ## Facts to remember
 - MCP server used in this build: `playwright`, a local one. In every bundle add `--mcp "playwright=stdio:npx @playwright/mcp@latest"` (with the quotes)
   and check that the run record lists it.
