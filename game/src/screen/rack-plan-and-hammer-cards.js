@@ -30,8 +30,8 @@ export function drawRack(pen, match, selected, isMyTurn) {
   write(pen, `STONE ${selected}: ${chips === 0 ? 'FRESH' : `${chips} CHIP${chips === 1 ? '' : 'S'}`}`, 516, PLANK.y + 25, { size: 20, align: 'right', weight: 800, color: chips === 0 ? COLORS.text : COLORS.bad });
 }
 
-/** The plans on offer before an end. `shares` is how often a skip makes each. */
-export function drawPlanCard(pen, offered, shares) {
+/** The plans on offer before an end. `shares` is how often a skip makes each, `pays` what each puts in the purse. */
+export function drawPlanCard(pen, offered, shares, pays) {
   sign(pen, { ...SIGN, height: 82 + offered.length * 122 });
   write(pen, 'CALL YOUR', inner.x, SIGN.y + 38, { size: 25, weight: 800 });
   write(pen, 'PLAN', inner.x, SIGN.y + 69, { size: 32, weight: 800, color: COLORS.warm });
@@ -40,7 +40,7 @@ export function drawPlanCard(pen, offered, shares) {
     sign(pen, box, { slate: '#3b3150', frame: COLORS.warm, snow: false });
     write(pen, `${i + 1} ${plan}`, box.x + 11, box.y + 34, { size: 21, weight: 800, color: COLORS.warm });
     const below = writeWrapped(pen, PLANS[plan], box.x + 11, box.y + 57, box.width - 18, { size: 18, weight: 600 });
-    if (shares[plan] !== undefined) write(pen, `skips make ${percent(shares[plan])}`, box.x + 11, below + 1, { size: 17, weight: 600, color: COLORS.quiet });
+    if (shares[plan] !== undefined) write(pen, `${percent(shares[plan])} make it, pays ${pays(plan)}`, box.x + 11, below + 1, { size: 16, weight: 700, color: COLORS.good });
   });
 }
 export const planButton = (i) => ({ x: SIGN.x + 9, y: SIGN.y + 80 + i * 121, width: SIGN.width - 18, height: 114 });

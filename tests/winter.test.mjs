@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AT_THE_DOOR, FLOOD_THE_ICE, REGRIND_ONE_STONE, REST_THE_SWEEPERS, TIN_HOLDS, earnings, payForPlan, priceOf, putInTheTin } from '../game/src/club/purse-never-pays-for-everything.js';
 import { CHIPS_BITE_HARDER, LEAST_LEGS, LIGHTEST_STONE, REGRIND_TAKES_KG, WORST_ICE, bookMatch, howItEnded, isSoundWinter, isWinterOver, nextMatch, payBills, startWinter } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
+import { chipsCost, fullSweepAdds } from '../game/src/club/what-an-unpaid-bill-costs.js';
 import { keepWinter, keptWinter } from '../game/src/club/winter-is-kept-in-this-browser.js';
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { startMatch, startNextEnd } from '../game/src/match/four-ends-five-of-eight-stones.js';
@@ -108,4 +109,13 @@ test('a winter comes back from the browser as it was, and rubbish does not', () 
   const closed = { getItem() { throw new Error('closed'); }, setItem() { throw new Error('closed'); } };
   assert.doesNotThrow(() => keepWinter(winter, closed));
   assert.equal(keptWinter(closed), null);
+});
+
+test('what the bills say comes true: skipping one always costs something, and more each match', () => {
+  for (const legs of [0.8, 0.6, 0.4]) assert.ok(fullSweepAdds(legs) < fullSweepAdds(legs + 0.2) - 0.05, `legs at ${legs}`);
+  for (let wear = 1; wear <= WORST_ICE; wear += 1) {
+    const [now, before] = [chipsCost(2, wear), chipsCost(2, wear - 1)];
+    assert.ok(now.short > before.short + 0.05 && now.curl > before.curl + 0.02, `ice worn ${wear}`);
+  }
+  for (let chips = 1; chips <= 6; chips += 1) assert.ok(chipsCost(chips, 0).short > chipsCost(chips - 1, 0).short);
 });

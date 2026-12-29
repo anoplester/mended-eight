@@ -1,30 +1,59 @@
-// Starts a match and runs the frames. Everything else has its own file.
+// Opens the winter kept in this browser, or a new one, and runs the frames: a match, then the bills, then the
+// next match, twelve times. Everything else has its own file.
 import { luckFromSeed } from './luck/same-seed-same-luck.js';
+import { MATCHES_IN_A_WINTER, bookMatch, clubFor, isWinterOver, nextMatch, payBills, startWinter } from './club/twelve-matches-with-the-same-eight-stones.js';
+import { keepWinter, keptWinter } from './club/winter-is-kept-in-this-browser.js';
 import { passTime, startPlaying } from './turns/you-and-the-rival-take-turns.js';
 import { drawMatch } from './screen/draw-the-match.js';
 import { listenForThrows } from './screen/pull-back-to-throw.js';
+import { drawBetweenMatches } from './screen/three-bills-and-one-small-purse.js';
+import { listenForBills } from './screen/pick-which-bills-to-pay.js';
 import { PICTURE } from './screen/where-things-go-on-screen.js';
 
 const LONGEST_FRAME_SECONDS = 0.1;
 const canvas = document.getElementById('rink');
 const pen = canvas.getContext('2d');
+// A page address ending in ?seed=5 plays that winter from its start, and leaves the kept one alone.
+const givenSeed = Number(new URLSearchParams(location.search).get('seed')) || null;
 
-let matches = 0;
-let game = newMatch();
+/** One of these two is on screen; the other is null. */
+let game = null;
+let page = null;
+let winter = null;
 let last = performance.now();
 
-/** The match on screen now, for the scripts that play and photograph the real page. */
+/** The match, or the page between matches, now on screen: for the scripts that play and photograph the real page. */
 export const running = () => game;
+export const between = () => page;
 
-const hands = listenForThrows(canvas, () => game, () => (game = newMatch()));
+const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
-/** You have the first hammer, then it takes turns. */
-function newMatch() {
-  matches += 1;
-  // A page address ending in ?seed=5 plays that match again.
-  const seed = Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
-  return startPlaying({ hammer: (matches + 1) % 2, luck: luckFromSeed(seed) });
+/** Show whatever comes next in this winter. */
+export function openWinter(next) {
+  winter = next;
+  if (givenSeed === null) keepWinter(winter);
+  const isBetween = winter.billsWait || isWinterOver(winter);
+  page = isBetween ? { winter, choice: { regrind: [], flood: false, rest: false }, clock: 0, asksAgain: false } : null;
+  game = isBetween ? null : startMatchOf(winter);
 }
+
+function startMatchOf(it) {
+  const club = clubFor(it.played);
+  return startPlaying({
+    ...nextMatch(it),
+    luck: luckFromSeed(it.seed + it.played * 7919),
+    opening: { headline: `MATCH ${it.played + 1} OF ${MATCHES_IN_A_WINTER}: ${club.name.toUpperCase()}`, below: club.line },
+    onward: it.played + 1 < MATCHES_IN_A_WINTER ? 'PAY THE BILLS' : 'END OF WINTER',
+  });
+}
+
+function closeMatch() {
+  const plans = game.grades.map(({ plan, made }, i) => ({ plan, made, hasHammer: game.match.ends[i].hammer === 0 }));
+  openWinter(bookMatch(winter, game.match, plans));
+}
+
+listenForBills(canvas, () => page, { goOn: () => openWinter(payBills(winter, page.choice)), restart: () => openWinter(startWinter(newSeed())) });
+const hands = listenForThrows(canvas, () => game, closeMatch);
 
 function fitTheWindow() {
   const scale = Math.min(innerWidth / PICTURE.width, innerHeight / PICTURE.height);
@@ -36,13 +65,20 @@ function fitTheWindow() {
 }
 
 function frame(now) {
-  passTime(game, Math.min(LONGEST_FRAME_SECONDS, Math.max(0, now - last) / 1000), hands.isSweeping());
+  const seconds = Math.min(LONGEST_FRAME_SECONDS, Math.max(0, now - last) / 1000);
   last = now;
   pen.setTransform(canvas.width / PICTURE.width, 0, 0, canvas.height / PICTURE.height, 0, 0);
-  drawMatch(pen, game);
+  if (game) {
+    passTime(game, seconds, hands.isSweeping());
+    drawMatch(pen, game);
+  } else {
+    page.clock += seconds;
+    drawBetweenMatches(pen, page);
+  }
   requestAnimationFrame(frame);
 }
 
 addEventListener('resize', fitTheWindow);
 fitTheWindow();
+openWinter((givenSeed === null ? keptWinter() : null) ?? startWinter(givenSeed ?? newSeed()));
 requestAnimationFrame(frame);

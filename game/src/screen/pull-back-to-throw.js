@@ -15,7 +15,7 @@ const KEY_LINE = 0.04;
 
 const isIn = (box, x, y) => x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
 
-/** `getGame` answers the match now on screen; `again` starts a new one. Answers { isSweeping() }. */
+/** `getGame` answers the match now on screen; or null between matches; `again` closes a finished one. Answers { isSweeping() }. */
 export function listenForThrows(canvas, getGame, again) {
   let drag = null;
   let sweepKey = false;
@@ -29,6 +29,7 @@ export function listenForThrows(canvas, getGame, again) {
 
   canvas.addEventListener('pointerdown', (event) => {
     const game = getGame();
+    if (game === null) return;
     const [x, y] = at(event);
     if (press(game, x, y, again)) return;
     const onIce = isIn(HOUSE, x, y) || isIn(STRIP, x, y);
@@ -60,6 +61,7 @@ export function listenForThrows(canvas, getGame, again) {
   addEventListener('blur', stop);
 
   addEventListener('keydown', (event) => {
+    if (getGame() === null) return;
     if (event.code === 'Space') sweepKey = true;
     if (/^(Space|Arrow|Enter)/.test(event.code)) event.preventDefault();
     pressKey(getGame(), event, again);

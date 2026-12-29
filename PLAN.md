@@ -106,5 +106,5 @@ never hits and one who always hits both do worse than a mixed player over a seas
 | Jan 3 09:00 | Round 3 | Jan 3 10:25 |
 | Jan 4 18:00-21:00, hard stop 23:00 | Final | closes Jan 5 04:25 |
 
-Each submit needs the entrant's ok, after they see the judge view and play for five minutes. Rounds are blind: a submit
+Each submit needs the entrant's ok, after they see the judge view. Play tests are optional. Rounds are blind: a submit
 shows no rank until its round is judged, so the early test proves only that the entry is accepted.

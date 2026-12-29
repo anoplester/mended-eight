@@ -3,6 +3,7 @@ import { FRESH_ENERGY } from '../sweeping/sweeping-bends-the-line.js';
 import { teamUp } from '../match/four-ends-five-of-eight-stones.js';
 import { weightFromPull } from '../shots/drag-sets-line-and-weight.js';
 import { HOW_OFTEN_MADE, plansOnOffer } from '../plans/each-end-is-graded-against-your-plan.js';
+import { payForPlan } from '../club/purse-never-pays-for-everything.js';
 import { YOU, aimedPath, isYourTurn } from '../turns/you-and-the-rival-take-turns.js';
 import { STONE_RADIUS } from '../stones/struck-stones-take-the-weight.js';
 import { drawRooftop } from './rooftop-rink-at-dusk.js';
@@ -74,7 +75,7 @@ function drawPeople(pen, { match, slide, phase, clock }) {
 /** One sign at most, and none while you throw. */
 function drawTheSign(pen, game, yours) {
   const { match, phase, slide, last } = game;
-  if (phase === 'plan') return drawPlanCard(pen, plansOnOffer(match.hammer === YOU), HOW_OFTEN_MADE[match.hammer === YOU ? 'with' : 'without']);
+  if (phase === 'plan') return drawPlanCard(pen, plansOnOffer(match.hammer === YOU), HOW_OFTEN_MADE[match.hammer === YOU ? 'with' : 'without'], (plan) => payForPlan(plan, match.hammer === YOU));
   if (phase === 'end') return drawEndCard(pen, match.ends.at(-1), game.grades.at(-1), game.grades.at(-1).cause, match.isOver);
   if (game.choice !== null && match.ends.length < match.endNumber) return drawHammerChoice(pen, game.choice, game.chosen);
   if (phase === 'look') return drawCallCard(pen, { title: last.team === YOU ? `YOUR ${last.number}` : `RIVAL ${last.number}`, color: last.team === YOU ? COLORS.you : RIVAL_TEXT, words: last.story });
@@ -92,6 +93,7 @@ function drawNewsOnThePlank(pen, game) {
   const { match, phase, slide } = game;
   if (game.hardHit && slide) drawBigNews(pen, hardHitNews(game.hardHit, slide));
   else if (phase === 'end') drawBigNews(pen, endNews(match.ends.at(-1), game.grades.at(-1)));
+  else if (phase === 'plan' && match.endNumber === 1 && game.opening) drawBigNews(pen, game.opening);
   else if (phase === 'choice') drawBigNews(pen, { headline: 'TAKE ONE, OR KEEP THE HAMMER?', below: 'Both numbers come from simulated throws and ends, from this very position.' });
   else return false;
   return true;
