@@ -5,10 +5,10 @@ async (page) => {
   // Closed whatever happens: a browser left behind would slow every later run.
   try {
     const shots = [
-      { file: '1-last-stone-of-the-end.jpg', seed: 1, moment: 'cover' },
-      { file: '2-hard-hit-chips-a-stone.jpg', seed: 9, moment: 'hit', gap: 0.12 },
+      { file: '1-last-stone-of-the-end.jpg', seed: 18, moment: 'cover', keepsChipped: true },
+      { file: '2-hard-hit-chips-a-stone.jpg', seed: 59, moment: 'hit', gap: 0.1 },
       { file: '3-three-bills-one-small-purse.jpg', moment: 'bills' },
-      { file: '4-what-decided-the-match.jpg', seed: 1, moment: 'result' },
+      { file: '4-what-decided-the-match.jpg', seed: 28, moment: 'result', keepsChipped: true },
     ];
     const told = [];
     for (const shot of shots) {

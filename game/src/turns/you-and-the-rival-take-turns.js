@@ -206,14 +206,25 @@ function noteWhereItIs(slide) {
   if (slide.touch === null && slide.steps % TRACK_EVERY_STEPS === 0) slide.track.push({ x: stone.x, y: stone.y });
 }
 
-/** Where the stone first hit another, and how far to the side a fresh stone would have been there. */
-function firstTouch({ stone, fresh, track }) {
+/** How far across a path is at `x`, or null if it never gets there. */
+function acrossAt(path, x) {
+  const i = path.findIndex((point) => point.x >= x);
+  if (i < 0) return null;
+  if (i === 0) return path[0].y;
+  const [a, b] = [path[i - 1], path[i]];
+  return a.y + ((b.y - a.y) * (x - a.x)) / Math.max(1e-6, b.x - a.x);
+}
+
+/**
+ * Where the stone first hit another, and how far to the side a fresh stone's line was. If the fresh stone would
+ * have stopped or hit something sooner, the gap is the one where its line ends.
+ */
+export function firstTouch({ stone, fresh, track }) {
   const { x, y } = stone;
   track.push({ x, y });
   if (fresh === null) return { x, y, gap: 0 };
-  const past = Math.max(1, fresh.findIndex((point) => point.x >= x));
-  const [a, b] = [fresh[past - 1], fresh[past]];
-  return { x, y, gap: y - (a.y + ((b.y - a.y) * (x - a.x)) / Math.max(1e-6, b.x - a.x)) };
+  const there = acrossAt(fresh, x);
+  return { x, y, gap: there !== null ? y - there : acrossAt(track, fresh.at(-1).x) - fresh.at(-1).y };
 }
 
 function noteSweeping(slide, ice) {

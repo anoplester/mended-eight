@@ -61,7 +61,7 @@ export function nextMatch(winter) {
 /** Put a finished match in the book. `match` is the engine's, `plans` the plans called and how they went. */
 export function bookMatch(winter, match, plans) {
   const [you, them] = match.score;
-  const earned = earnings({ won: you > them, points: you, plans });
+  const earned = earnings({ won: you > them, points: you, plans, iceWear: winter.iceWear });
   return {
     ...winter,
     played: winter.played + 1,

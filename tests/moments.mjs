@@ -21,7 +21,7 @@ export function playTo({ seed, moment, keepsChipped, gap = 0 }) {
       return { one, blank, ...drawForOne(game) };
     }
     pilot.act(game);
-    if (moment === 'hit' && runOn(game, (now) => now.hardHit?.chipped.some((stone) => stone.team === 0) && now.slide?.stone.team === 0 && match.endNumber >= 2 && Math.abs(now.slide.touch?.gap ?? 0) >= gap)) {
+    if (moment === 'hit' && runOn(game, (now) => now.hardHit?.chipped.some((stone) => stone.team === 0) && now.slide?.stone.team === 0 && match.endNumber >= 2 && Math.abs(now.slide.touch?.gap ?? 0) >= gap && now.hardHit.x > -1.6)) {
       // A moment later, so the stones have parted.
       passTime(game, 0.1);
       return { ...game.hardHit, gap: game.slide.touch.gap, end: match.endNumber, score: match.score, lying: match.ice.stones.filter((stone) => stone.inPlay).length };

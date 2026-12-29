@@ -1,7 +1,7 @@
 // The layer between matches: prices, purse, what carries over, regrinding, saving, and never a dead end.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AT_THE_DOOR, FLOOD_THE_ICE, REGRIND_ONE_STONE, REST_THE_SWEEPERS, TIN_HOLDS, earnings, payForPlan, priceOf, putInTheTin } from '../game/src/club/purse-never-pays-for-everything.js';
+import { AT_THE_DOOR, FLOOD_THE_ICE, REGRIND_ONE_STONE, REST_THE_SWEEPERS, TIN_HOLDS, crowdPays, earnings, payForPlan, priceOf, putInTheTin } from '../game/src/club/purse-never-pays-for-everything.js';
 import { LEAST_LEGS, LIGHTEST_STONE, REGRIND_TAKES_KG, WORST_ICE, bookMatch, chipBite, howItEnded, isSoundWinter, isWinterOver, nextMatch, payBills, releaseStrays, startWinter } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
 import { chipsCost, fullSweepAdds } from '../game/src/club/what-an-unpaid-bill-costs.js';
 import { keepWinter, keptWinter } from '../game/src/club/winter-is-kept-in-this-browser.js';
@@ -22,16 +22,17 @@ test('the tin can never pay all three bills, and always one regrind', () => {
   assert.ok(TIN_HOLDS < REGRIND_ONE_STONE + FLOOD_THE_ICE + REST_THE_SWEEPERS);
   assert.equal(putInTheTin(TIN_HOLDS, 500), TIN_HOLDS);
   assert.ok(AT_THE_DOOR >= REGRIND_ONE_STONE);
-  assert.ok(earnings({ won: false, points: 0, plans: [] }).total >= REGRIND_ONE_STONE);
+  assert.ok(earnings({ won: false, points: 0, plans: [], iceWear: WORST_ICE }).total >= REGRIND_ONE_STONE);
   assert.equal(priceOf({ regrind: [1, 2], flood: true, rest: true }), 2 * REGRIND_ONE_STONE + FLOOD_THE_ICE + REST_THE_SWEEPERS);
 });
 
 test('a win, points and plans all pay, and harder plans pay more', () => {
-  const plain = earnings({ won: false, points: 2, plans: [] }).total;
-  assert.ok(earnings({ won: true, points: 2, plans: [] }).total > plain);
-  assert.ok(earnings({ won: false, points: 3, plans: [] }).total > plain);
-  assert.ok(earnings({ won: false, points: 2, plans: [{ plan: 'STEAL', hasHammer: false, made: true }] }).total > plain);
-  assert.equal(earnings({ won: false, points: 2, plans: [{ plan: 'STEAL', hasHammer: false, made: false }] }).total, plain);
+  for (let wear = 0; wear < WORST_ICE; wear += 1) assert.ok(crowdPays(wear) > crowdPays(wear + 1), 'better ice, bigger crowd');
+  const plain = earnings({ won: false, points: 2, plans: [], iceWear: 0 }).total;
+  assert.ok(earnings({ won: true, points: 2, plans: [], iceWear: 0 }).total > plain);
+  assert.ok(earnings({ won: false, points: 3, plans: [], iceWear: 0 }).total > plain);
+  assert.ok(earnings({ won: false, points: 2, plans: [{ plan: 'STEAL', hasHammer: false, made: true }], iceWear: 0 }).total > plain);
+  assert.equal(earnings({ won: false, points: 2, plans: [{ plan: 'STEAL', hasHammer: false, made: false }], iceWear: 0 }).total, plain);
   assert.ok(payForPlan('STEAL', false) > payForPlan('SCORE TWO', true));
   assert.ok(payForPlan('SCORE TWO', false) > payForPlan('STEAL', false));
 });

@@ -3,7 +3,7 @@
 import { COLORS, RIVAL_TEXT, TEAM_COLORS, YOUR_CLUB, sign, write, writeWrapped } from './where-things-go-on-screen.js';
 import { drawStone } from './stones-show-their-number-and-chips.js';
 
-const BOARD = { x: 22, y: 120, width: 744, height: 652 };
+export const BOARD = { x: 22, y: 120, width: 744, height: 652 };
 const LEFT = BOARD.x + 24;
 const RIGHT = BOARD.x + BOARD.width - 24;
 export const playAgainButton = () => ({ x: RIGHT - 226, y: 700, width: 226, height: 54 });

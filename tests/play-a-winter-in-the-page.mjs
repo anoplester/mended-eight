@@ -36,7 +36,7 @@ export async function playWinterTo(played, { seed = 1, startsNext = false } = {}
   }
 }
 
-/** The kept photograph winter, reached by the autopilot's own play (winter 7, after six matches), with its bills paid by need and its next match under `seed`. */
+/** The kept photograph winter, reached by the autopilot's own play (winter 7, after eight matches), with its bills paid by need and its next match under `seed`. */
 export async function openPhotoWinter(seed, { paysFirst = true } = {}) {
   const winter = await (await fetch('/tests/winter-for-the-photographs.json')).json();
   openWinter(winter);

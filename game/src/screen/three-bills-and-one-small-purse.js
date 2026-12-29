@@ -1,7 +1,7 @@
 // Between matches, on one board: the eight stones with their damage, the three bills with what happens if
 // each is skipped, the purse, and the whole winter with the next club to climb the stairs.
-import { FLOOD_THE_ICE, REGRIND_ONE_STONE, REST_THE_SWEEPERS, TIN_HOLDS, priceOf } from '../club/purse-never-pays-for-everything.js';
-import { LIGHTEST_STONE, MATCHES_IN_A_WINTER, REGRIND_TAKES_KG, clubFor, howItEnded, isWinterOver, matchesWon, releaseStrays } from '../club/twelve-matches-with-the-same-eight-stones.js';
+import { AT_THE_DOOR, FLOOD_THE_ICE, REGRIND_ONE_STONE, REST_THE_SWEEPERS, TIN_HOLDS, crowdPays, priceOf } from '../club/purse-never-pays-for-everything.js';
+import { LIGHTEST_STONE, WORST_ICE, MATCHES_IN_A_WINTER, REGRIND_TAKES_KG, clubFor, howItEnded, isWinterOver, matchesWon, releaseStrays } from '../club/twelve-matches-with-the-same-eight-stones.js';
 import { chipsCost, fullSweepAdds } from '../club/what-an-unpaid-bill-costs.js';
 import { COLORS, PICTURE, RIVAL_TEXT, percent, sign, write, writeWrapped } from './where-things-go-on-screen.js';
 import { drawRooftop } from './rooftop-rink-at-dusk.js';
@@ -31,8 +31,7 @@ export function billsFor(winter, choice) {
   const chosen = choice.regrind.length;
   const nextWear = choice.flood ? 0 : winter.iceWear;
   const anyChips = Math.max(2, worst.chips);
-  const wornCost = cost(anyChips, winter.iceWear);
-  const freshCost = cost(anyChips, 0);
+  const [good, now, later] = [0, winter.iceWear, Math.min(WORST_ICE, winter.iceWear + 1)].map((wear) => cost(anyChips, wear));
   return [
     {
       name: 'REGRIND', price: REGRIND_ONE_STONE * Math.max(1, chosen), each: chosen === 0 ? 'EACH' : '', isPaid: chosen > 0, isNeeded: winter.stones.some((stone) => stone.chips > 0),
@@ -41,8 +40,8 @@ export function billsFor(winter, choice) {
     },
     {
       name: 'FLOOD THE ICE', price: FLOOD_THE_ICE, isPaid: choice.flood, isNeeded: winter.iceWear > 0,
-      fixes: 'Smooth ice again. Chips bite no harder than they should.',
-      skipped: `A stone with ${anyChips} chips curls ${Math.round(100 * (wornCost.curl - freshCost.curl))} cm more and stops ${metres(wornCost.short - freshCost.short)} shorter.`,
+      fixes: `Smooth ice draws a crowd: the door pays ${AT_THE_DOOR + crowdPays(0)}.`,
+      skipped: `Door pays only ${AT_THE_DOOR + crowdPays(winter.iceWear)}. With ${anyChips} chips you stop ${metres(now.short - good.short)} shorter${later === now ? '' : `, next time ${metres(later.short - good.short)}`}.`,
     },
     {
       name: 'REST SWEEPERS', price: REST_THE_SWEEPERS, isPaid: choice.rest, isNeeded: winter.legs < 1,

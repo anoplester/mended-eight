@@ -82,13 +82,13 @@ export function drawPathToRest(pen, path, color) {
   });
 }
 
-/** A name beside a place on the ice, wherever it hides the fewest stones and people. */
-export function nameAPlace(pen, { x: metresAlong, y: metresAcross }, name, color, hidden, size = 27) {
+/** A name beside a place on the ice, wherever it hides the fewest stones and people. A board may stand over the ice up to `boardTo`. */
+export function nameAPlace(pen, { x: metresAlong, y: metresAcross }, name, color, hidden, size = 27, boardTo = 0) {
   if (metresAlong < HOUSE.fromX + 1) return;
   const [x, y] = inHouse(metresAlong, metresAcross);
   pen.font = `900 ${size}px "Segoe UI", system-ui, sans-serif`;
   const half = pen.measureText(name).width / 2;
-  const covers = ([cx, cy]) => hidden.reduce((sum, [hx, hy, radius]) => sum + (Math.abs(hx - cx) < half + radius && Math.abs(hy - cy) < 14 + radius ? 1 : 0), 0);
+  const covers = ([cx, cy]) => hidden.reduce((sum, [hx, hy, radius]) => sum + (Math.abs(hx - cx) < half + radius && Math.abs(hy - cy) < 14 + radius ? 1 : 0), cx - half < boardTo ? 9 : 0);
   const spots = [[0, -36], [0, 40], [half + 28, 0], [half * 0.8, 48], [half * 0.8, -44], [-half * 0.8, 48], [-half * 0.8, -44], [-half - 28, 0], [half + 10, 74], [half + 10, -70]].map(([dx, dy]) => [x + dx, y + dy]);
   const [cx, cy] = spots.reduce((a, b) => (covers(b) < covers(a) ? b : a));
   inside(pen, HOUSE, () => nameOnIce(pen, name, cx, cy + 9, color, 'center', size));
@@ -105,7 +105,7 @@ export function drawChippedBesideFresh(pen, { track, fresh, touch }) {
     }
     const chippedIsLower = touch.gap > 0;
     const at = (path, x) => path.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
-    const beside = -4.6;
+    const beside = Math.min(-4.6, touch.x - 2.8);
     const [cx, cy] = inHouse(beside, at(track, beside).y);
     const [, fy] = inHouse(beside, at(near, beside).y);
     nameOnIce(pen, 'CHIPPED', cx, cy + (chippedIsLower ? 38 : -20), PATH_COLORS.chipped, 'center', 30);

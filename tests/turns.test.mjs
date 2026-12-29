@@ -9,7 +9,7 @@ import { startMatch, startNextEnd, finishThrow, throwStone, stonesLeftToPick, te
 import { slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { weighTakeOneOrBlank } from '../game/src/hammer/take-one-or-blank-for-the-hammer.js';
 import { gradeEnd, isPlanMade, plansOnOffer } from '../game/src/plans/each-end-is-graded-against-your-plan.js';
-import { callPlan, choose, goOn, isYourTurn, letGo, passTime, pickStone, setAim, startPlaying, whatAChipDoes } from '../game/src/turns/you-and-the-rival-take-turns.js';
+import { callPlan, choose, goOn, isYourTurn, letGo, passTime, pickStone, setAim, startPlaying, whatAChipDoes, firstTouch } from '../game/src/turns/you-and-the-rival-take-turns.js';
 
 /** Play on until it is the player's go again, or a card needs an answer. */
 function runUntilAsked(game, sweeping = false) {
@@ -131,4 +131,12 @@ test('how fast the page draws never changes where a stone stops', () => {
   });
   assert.deepEqual(rest[0], rest[1]);
   assert.deepEqual(rest[1], rest[2]);
+});
+
+test('the gap to a fresh stone is measured, even where the fresh stone never gets that far', () => {
+  const track = [{ x: -10, y: 0 }, { x: -1, y: 0.4 }, { x: 0, y: 0.5 }];
+  const stone = { x: 0, y: 0.5 };
+  const gapTo = (fresh) => firstTouch({ stone, fresh, track: [...track] }).gap;
+  assert.ok(Math.abs(gapTo([{ x: -10, y: 0 }, { x: -1, y: 0.3 }, { x: 1, y: 0.5 }]) - 0.1) < 1e-9);
+  assert.ok(Math.abs(gapTo([{ x: -10, y: 0 }, { x: -1, y: 0.3 }]) - 0.1) < 1e-9);
 });

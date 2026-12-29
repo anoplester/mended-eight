@@ -16,7 +16,7 @@ import { drawRuleLine, drawScoreboard } from './number-plates-on-the-railing.js'
 import { drawCallCard, drawEndCard, drawHammerChoice, drawPlanCard, drawRack } from './rack-plan-and-hammer-cards.js';
 import { drawWeightAndSweepers } from './called-weight-and-tired-sweepers.js';
 import { drawBigNews, endNews, hardHitNews } from './big-news-under-the-house.js';
-import { drawMatchResult } from './match-result-by-end-and-plan.js';
+import { BOARD, drawMatchResult } from './match-result-by-end-and-plan.js';
 import { COLORS, HOUSE, RIVAL_TEXT, inHouse } from './where-things-go-on-screen.js';
 
 export function drawMatch(pen, game) {
@@ -28,7 +28,7 @@ export function drawMatch(pen, game) {
   drawScoreboard(pen, match, game.rivalName, game.plan);
   if (phase === 'result') {
     drawStonesInPlay(pen, match.ice.stones, 0);
-    drawTape(pen, match.ice.stones, match.sheet);
+    drawTape(pen, match.ice.stones, match.sheet, BOARD.x + BOARD.width);
     return drawMatchResult(pen, game);
   }
   if (slide) drawPathsOfTheThrow(pen, slide);
