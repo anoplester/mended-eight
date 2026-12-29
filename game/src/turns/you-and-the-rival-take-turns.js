@@ -208,7 +208,7 @@ function noteEvents(game) {
     }
     if (event.stones.includes(slide.stone)) slide.hits += 1;
     if (event.chipped.length === 0) continue;
-    const chipped = event.chipped.map(({ team, number, chips }) => ({ team, number, chips }));
+    const chipped = event.chipped.map(({ team, number, chips }) => ({ team, number, chips })).sort((a, b) => a.team - b.team);
     game.hardHit = { speed: event.speed, x: event.x, y: event.y, chipped, effect: whatAChipDoes(chipped[0].chips) };
   }
 }
@@ -247,6 +247,7 @@ function afterLook(game) {
     game.swings.push({ endNumber: last.end.endNumber, throw: last.end.throws[i - 1], story: game.stories[i - 1], moved: game.winChance[i] - game.winChance[i - 1] });
   }
   game.hardHit = null;
+  game.slide = null;
   game.phase = 'end';
 }
 

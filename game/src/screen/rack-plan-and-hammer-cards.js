@@ -19,7 +19,9 @@ export function drawRack(pen, match, selected, isMyTurn) {
   const middle = LEFT_PANEL.x + LEFT_PANEL.width / 2;
   write(pen, 'YOUR STONES', middle, LEFT_PANEL.y + 30, { size: 24, align: 'center', weight: 800 });
   write(pen, `${STONES_PER_SIDE} OF ${STONES_IN_A_SET} THIS END`, middle, LEFT_PANEL.y + 58, { size: 21, align: 'center', color: COLORS.warm });
-  for (const stone of match.sets[0]) {
+  // A stone on the ice shows its chips as they are now, before the throw is over.
+  const now = match.sets[0].map((stone) => ({ ...stone, chips: match.ice.stones.find((each) => each.team === 0 && each.number === stone.number)?.chips ?? stone.chips }));
+  for (const stone of now) {
     const { x, y, radius } = rackSpot(stone.number);
     if (stone.number === selected && isMyTurn) {
       pen.strokeStyle = COLORS.text;
@@ -30,7 +32,7 @@ export function drawRack(pen, match, selected, isMyTurn) {
     }
     drawStone(pen, x, y, radius, { ...stone, team: 0 }, { behind: COLORS.panel, faded: stone.thrown });
   }
-  const held = match.sets[0].find((stone) => stone.number === selected);
+  const held = now.find((stone) => stone.number === selected);
   const chips = held?.chips ?? 0;
   write(pen, chips === 0 ? `STONE ${selected}: FRESH` : `STONE ${selected}: ${chips} CHIP${chips === 1 ? '' : 'S'}`, middle, LEFT_PANEL.y + LEFT_PANEL.height - 12, { size: 20, align: 'center', color: chips === 0 ? COLORS.text : COLORS.bad });
 }
@@ -54,19 +56,19 @@ export const planButton = (i) => ({ x: RIGHT_PANEL.x + 6, y: RIGHT_PANEL.y + 82 
 export function drawHammerChoice(pen, choice, chosen) {
   panel(pen, RIGHT_PANEL, COLORS.panel, COLORS.warm);
   write(pen, 'LAST STONE', inner.x, RIGHT_PANEL.y + 33, { size: 27, weight: 800, color: COLORS.warm });
-  [['one', ['TAKE ONE', 'POINT']], ['blank', ['BLANK, KEEP', 'THE HAMMER']]].forEach(([name, title], i) => {
+  [['one', ['TAKE ONE', 'POINT']], ['blank', ['BLANK, KEEP', 'HAMMER']]].forEach(([name, title], i) => {
     const box = choiceButton(i);
     const lit = chosen === name;
     panel(pen, box, lit ? COLORS.warm : '#3c3358', lit ? '#fff' : COLORS.panelEdge);
     const color = lit ? COLORS.ink : COLORS.text;
     write(pen, String(i + 1), box.x + 9, box.y + 47, { size: 46, weight: 800, color });
-    title.forEach((row, r) => write(pen, row, box.x + 41, box.y + 27 + r * 23, { size: 20, weight: 800, color }));
-    write(pen, percent(choice[name].shotWorks), box.x + 9, box.y + 100, { size: 41, weight: 800, color });
+    title.forEach((row, r) => write(pen, row, box.x + 41, box.y + 27 + r * 23, { size: 19, weight: 800, color }));
+    write(pen, percent(choice[name].shotWorks), box.x + 8, box.y + 100, { size: 40, weight: 800, color });
     write(pen, 'shot', box.x + 100, box.y + 84, { size: 21, color });
     write(pen, 'works', box.x + 100, box.y + 104, { size: 21, color });
-    write(pen, percent(choice[name].winsAfter), box.x + 9, box.y + 156, { size: 41, weight: 800, color });
-    write(pen, 'then win', box.x + 92, box.y + 140, { size: 20, color });
-    write(pen, 'match', box.x + 92, box.y + 160, { size: 20, color });
+    write(pen, percent(choice[name].winsAfter), box.x + 8, box.y + 156, { size: 40, weight: 800, color });
+    write(pen, 'then', box.x + 100, box.y + 140, { size: 20, color });
+    write(pen, 'wins', box.x + 100, box.y + 160, { size: 20, color });
   });
   writeWrapped(pen, chosen === null ? 'Press 1 or 2' : 'Your call', inner.x, RIGHT_PANEL.y + RIGHT_PANEL.height - 12, inner.width, { size: 22, color: COLORS.quiet });
 }

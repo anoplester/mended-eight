@@ -22,7 +22,7 @@ export function drawMatchResult(pen, match, grades, decided) {
     write(pen, end.endNumber > 4 ? 'EXTRA' : `END ${end.endNumber}`, x, board.y + 34, { size: 26, align: 'center', color: COLORS.quiet });
     for (const team of [0, 1]) {
       const points = end.team === team ? end.points : 0;
-      write(pen, String(points), x, board.y + 92 + team * 58, { size: 50, weight: 800, align: 'center', color: points > 0 ? TEAM_COLORS[0] : COLORS.quiet });
+      write(pen, String(points), x, board.y + 92 + team * 58, { size: 50, weight: 800, align: 'center', color: points > 0 ? (team === 0 ? TEAM_COLORS[0] : '#d2a8ff') : COLORS.quiet });
       if (end.hammer === team) write(pen, 'H', x + 36, board.y + 88 + team * 58, { size: 24, align: 'center', color: COLORS.warm });
     }
     write(pen, grade.plan, x, board.y + 204, { size: 24, align: 'center' });
@@ -52,6 +52,11 @@ export function drawMatchResult(pen, match, grades, decided) {
   panel(pen, why, COLORS.panel, COLORS.warm);
   write(pen, 'WHAT DECIDED IT', why.x + 18, why.y + 40, { size: 30, weight: 800, color: COLORS.warm });
   writeWrapped(pen, decided, why.x + 18, why.y + 88, why.width - 36, { size: 37, line: 44 });
+  const [closest] = grades.at(-1).measured;
+  const measured = { x: 984, y: 604, width: 264, height: 100 };
+  panel(pen, measured);
+  write(pen, 'LAST END, CLOSEST', measured.x + 14, measured.y + 32, { size: 23, color: COLORS.quiet });
+  write(pen, closest ? `${closest.team === 0 ? 'YOU' : 'RIVAL'} ${closest.metres.toFixed(2)} m` : 'NOBODY', measured.x + 14, measured.y + 80, { size: 40, weight: 800 });
   const again = playAgainButton();
   panel(pen, again, COLORS.warm, '#fff');
   write(pen, 'PLAY AGAIN', again.x + again.width / 2, again.y + 43, { size: 34, weight: 800, align: 'center', color: COLORS.ink });

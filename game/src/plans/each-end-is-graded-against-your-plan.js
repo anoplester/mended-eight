@@ -4,11 +4,14 @@
 export const PLANS = {
   'SCORE TWO': 'two points or more',
   STEAL: 'score without the hammer',
-  BLANK: 'nobody scores',
+  BLANK: 'nobody scores: hit everything',
 };
 
 /** How often a skip that plays only for a plan makes it, with and without the hammer (tests/measure-plans.mjs). */
-export const HOW_OFTEN_MADE = { with: {}, without: {} };
+export const HOW_OFTEN_MADE = {
+  with: { 'SCORE TWO': 0.51, BLANK: 0.15 },
+  without: { 'SCORE TWO': 0.06, STEAL: 0.2, BLANK: 0.5 },
+};
 
 /** Steal only means something without the hammer. */
 export const plansOnOffer = (hasHammer) => Object.keys(PLANS).filter((plan) => plan !== 'STEAL' || !hasHammer);

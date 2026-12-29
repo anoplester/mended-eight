@@ -11,14 +11,15 @@ export function drawBigNews(pen, { headline, below, color = COLORS.warm }) {
   const wide = pen.measureText(headline).width;
   if (wide > BAND.width - 40) size = Math.floor((size * (BAND.width - 40)) / wide);
   write(pen, headline, BAND.x + BAND.width / 2, BAND.y + 92, { size, weight: 800, align: 'center', color });
-  write(pen, below, BAND.x + BAND.width / 2, BAND.y + 140, { size: 30, align: 'center' });
+  write(pen, below, BAND.x + BAND.width / 2, BAND.y + 138, { size: 29, align: 'center' });
 }
 
 export function hardHitNews({ speed, chipped, effect }, { called, thrown }) {
+  const [first] = chipped;
   const names = chipped.map(({ team, number }) => `${team === 0 ? 'YOUR' : 'RIVAL'} ${number}`);
   return {
     headline: `HARD HIT: ${names.join(' AND ')} CHIPPED`,
-    below: `Called ${called.toFixed(2)}, thrown ${thrown.toFixed(2)}, hit at ${speed.toFixed(1)} m/s. It now curls ${Math.round(100 * effect.curlsMore)} cm more and stops ${Math.round(100 * effect.stopsShorter)} cm shorter.`,
+    below: `Called ${called.toFixed(2)}, thrown ${thrown.toFixed(2)}, hit at ${speed.toFixed(1)} m/s. ${first.team === 0 ? 'Your' : 'Rival'} ${first.number} curls ${Math.round(100 * effect.curlsMore)} cm more, stops ${Math.round(100 * effect.stopsShorter)} cm short.`,
     color: COLORS.bad,
   };
 }

@@ -71,14 +71,17 @@ export function drawFaintPath(pen, path, name, color, below) {
     pen.beginPath();
     pen.arc(x, y, STONE_RADIUS * HOUSE.scale, 0, 7);
     pen.stroke();
-    // The name sits off the path, on a pale tab so it reads on any ring.
-    pen.font = '800 21px "Segoe UI", system-ui, sans-serif';
-    const width = pen.measureText(name).width + 12;
-    const left = Math.max(HOUSE.x + 4, Math.min(HOUSE.x + HOUSE.width - width - 4, x - width / 2));
-    const top = Math.max(HOUSE.y + 4, Math.min(HOUSE.y + HOUSE.height - 30, y + (below ? 22 : -48)));
-    pen.fillStyle = 'rgba(255,255,255,.88)';
-    pen.fillRect(left, top, width, 27);
-    write(pen, name, left + 6, top + 21, { size: 21, color, weight: 800 });
+    // The name has a pale outline and no box. Above, it sits past the path's end; below, before it.
+    pen.font = '800 23px "Segoe UI", system-ui, sans-serif';
+    const align = below ? 'right' : 'left';
+    pen.textAlign = align;
+    pen.lineJoin = 'round';
+    pen.strokeStyle = 'rgba(255,255,255,.92)';
+    pen.lineWidth = 6;
+    const side = below ? Math.max(HOUSE.x + 190, x - 24) : Math.min(HOUSE.x + HOUSE.width - 170, x + 20);
+    const top = Math.max(HOUSE.y + 26, Math.min(HOUSE.y + HOUSE.height - 10, y + (below ? 40 : -22)));
+    pen.strokeText(name, side, top);
+    write(pen, name, side, top, { size: 23, color, weight: 800, align });
   });
 }
 

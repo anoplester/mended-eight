@@ -32,8 +32,8 @@ export function drawMatch(pen, game) {
 
 function drawPathsOfTheThrow(pen, slide) {
   const isBeside = slide.gained !== null;
-  if (isBeside) drawFaintPath(pen, slide.unswept, 'UNSWEPT', '#5d6b86', slide.unswept.at(-1).y > slide.stone.y);
-  if (slide.fresh) drawFaintPath(pen, slide.fresh, 'FRESH STONE', '#1f7a4d', slide.fresh.at(-1).y > 0);
+  if (isBeside) drawFaintPath(pen, slide.unswept, 'UNSWEPT', '#5d6b86', slide.fresh !== null || slide.unswept.at(-1).y > slide.stone.y);
+  if (slide.fresh) drawFaintPath(pen, slide.fresh, 'FRESH STONE', '#1f7a4d', slide.gained === null && slide.fresh.at(-1).y > slide.stone.y);
   drawBroomTrail(pen, slide.trail);
 }
 
@@ -48,7 +48,7 @@ function drawRightCard(pen, game, yours) {
   const plan = game.plan;
   if (phase === 'look') return drawCallCard(pen, { title: last.team === YOU ? 'YOU' : 'RIVAL', color: last.team === YOU ? COLORS.you : '#d2a8ff', words: `Stone ${last.number} ${last.story}`, plan });
   if (yours) {
-    if (slide) return drawCallCard(pen, { title: slide.zone, color: COLORS.you, words: 'Hold SPACE to sweep: further and straighter', plan });
+    if (slide) return drawCallCard(pen, { title: slide.zone, color: COLORS.you, words: slide.stone.hasTouched ? 'Contact!' : 'Hold SPACE to sweep: further and straighter', plan });
     if (phase === 'weighing') return drawCallCard(pen, { title: 'LAST STONE', color: COLORS.you, words: 'Weighing it up', plan });
     const weight = weightFromPull(game.pull);
     return drawCallCard(pen, { title: 'YOUR STONE', color: COLORS.you, words: weight ? `${weight.zone.name}: let go to throw` : 'Pull back on the ice, then let go', hints: ['Up or down sets the line', 'Pick a stone: 1 to 8'], plan });

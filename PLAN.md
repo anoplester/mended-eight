@@ -2,7 +2,7 @@
 
 > Every hard hit chips a stone, and your eight must last the winter.
 
-Status: approved by the entrant on Dec 29. Step 1 (physics and tests) is built.
+Status: approved by the entrant on Dec 29. Step 1 (physics) and step 2 (one full match against the rival) are built.
 
 ## What wins
 The judge never plays. It sees one sheet (cover fitted in 768 x 480, the other shots about 253 x 158 each) and a short
@@ -26,7 +26,7 @@ place gets a human look, and the top 10 are hosted for anyone to play, so the ga
 | 5. One clear job per file | (source outline) | - | all |
 
 ## Physics
-One function, `stepStones(state, inputs)`, fixed at 1/120 s, no randomness inside, used by play, preview and AI alike.
+One function, `slideOneStep(ice, isSweeping)`, fixed at 1/120 s, no randomness inside, used by play, preview and AI alike.
 - Friction: steady slowdown of about 0.080 m/s2. A draw leaves the hog line at 2.12 m/s, takes 14.0 s hog to hog and stops on
   the tee 28.35 m later. Measured with tests/measure-slides.mjs.
 - Curl: a sideways pull that grows as the stone slows, set by the turn. A fresh draw curls 1.18 m, two thirds of it in the last
@@ -34,9 +34,9 @@ One function, `stepStones(state, inputs)`, fixed at 1/120 s, no randomness insid
 - Full sweeping: friction x 0.9 at full strength gives +2.9 m on a draw. It also scales curl down. Tired sweepers get only part of both.
 - Chips (0-6 per stone): each adds friction and more curl. The curl gain must always beat the curl lost to the shorter run.
 - Collisions: equal and opposite impulse along the line of centres, restitution below 1, a little spin transfer, then overlap
-  removal. Chips come from the impulse: over a threshold the thrown stone chips, over a higher one the struck stone does too.
+  removal. Chips come from the closing speed: from 1.5 m/s the thrown stone chips, from 1.7 m/s the struck stone does too.
 - Lighter reground stones slide the same distance (true of real ice friction) but hit softer and get knocked further.
-- Playback runs the same steps at 2x, easing to 1x near the house. Speed never changes a result.
+- Playback runs the same steps at 4x, easing to 1x by the far hog line. Speed never changes a result.
 
 Tests (`node --test`, no library): hog-to-hog time, draw curl, growth of curl as the stone slows, sweep gain and curl loss, energy never rising in a
 collision, no overlaps after any step, curl strictly rising with chips, same inputs giving identical results, scoring,
@@ -54,10 +54,10 @@ until a grade. The first 11, under game/src/:
 5. stones/heavy-stones-slide-and-curl.js (built)
 6. shots/drag-sets-line-and-weight.js (built)
 7. rules/closest-stones-score-and-pass-the-hammer.js (built)
-8. rivals/rival-skip-draws-or-takes-out.js
-9. hammer/take-one-or-blank-for-the-hammer.js
-10. plans/each-end-is-graded-against-your-plan.js
-11. club/purse-never-pays-for-everything.js
+8. rivals/rival-skip-draws-or-takes-out.js (built)
+9. hammer/take-one-or-blank-for-the-hammer.js (built, listed fourth)
+10. plans/each-end-is-graded-against-your-plan.js (built)
+11. club/purse-never-pays-for-everything.js (step 3)
 
 Then sheet/sheet-dimensions.js (built; the core receives the sheet as a value, so it never pulls this file up the list), the
 season, drawing, sound, match flow, screenshot scenes and main.
@@ -65,7 +65,7 @@ season, drawing, sound, match flow, screenshot scenes and main.
 Drawing is plain 2D canvas and sound is made in code, so no library or asset is needed.
 
 ## Shots
-Real renders of real simulated scenes from fixed seeds, by a script that drives installed Chrome with Node alone. JPEG, 1280 x 800,
+Real renders of the real page playing fixed seeds (tests/photograph-the-match.js, run through Playwright). JPEG, 1280 x 800,
 under 256 KiB, never edited.
 1. LAST STONE: hammer stone sliding, broom trail behind it, chipped path against FRESH STONE, called choice lit.
 2. Take-out at impact: STONE 5 CHIPPED, called against thrown, and what the chip does to curl and run.
@@ -76,6 +76,8 @@ under 256 KiB, never edited.
 1. FIVE STONES A SIDE EACH END, not eight. The screen says 5 OF 8 THIS END. If all eight are thrown every end, nothing can be saved and the core choice is only
    the order. Throw five of eight and three rest. Five a side is a real format (mixed doubles). Free guard zone scales: no
    opposing guard may be removed until the fourth stone of the end (the real rule for sixteen stones is the sixth).
+   Tried in step 2: every stone safe until the sixth made blanks impossible (0 of 67 tries), so only guards are safe, until
+   the fourth.
 2. FOUR-END MATCHES. At about 20 s a slide plus aiming, eight ends of sixteen stones is near an hour, times twelve matches.
    Four ends of ten is roughly 15 minutes. The first throw comes within seconds of loading.
 3. SMALL, VISIBLE WEIGHT ERROR, from the hand: letting go while still pulling throws up to 1.8% heavy or light. Luck adds at

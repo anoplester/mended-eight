@@ -1,15 +1,29 @@
 # Progress
 
 ## Now
-Step 1 (physics and tests) is built: 17 of 17 tests pass. The entrant is trying the throwing page. Wait for their ok before
-step 2 (one full match against the rival skip).
+Step 2 (one full match against the rival skip) is built. The entrant has not play-tested anything; play tests are optional.
+Wait for their ok before step 3 (between matches). Nothing has been submitted.
 
-## Balance numbers, Dec 29 (tests/never-hits-trial.mjs, 200 matches each, stand-in skips)
-- never hits v normal: won 4 with both sets fresh, won 2 when the normal skip started with 15 chips and never-hits had none.
-- always hits v normal: won 170. Hits are too strong, or the stand-in normal skip is too weak at choosing draws.
-- The normal skip took 15 chips in one match. The cap for a set is 48, so a set would wear out in about 3 of 12 matches.
-- Hammer side 1.44 points an end, other side 0.49. No blank ends in the never-hits trials.
-To fix in step 2, against the real rival: hits too strong, chips too fast, blanks too rare.
+## Balance, Dec 29, real rival, 200 matches a comparison, sides swapped (tests/balance.mjs and friends)
+Before = stand-in skips, chips from 0.9 / 1.7 m/s, guards safe until the 4th.
+| | Before | Now |
+|---|---|---|
+| Full skip beats never hits | 196 of 200 | 149 of 200 |
+| Full skip beats always hits | 30 of 200 | 138 of 200 |
+| Draw first beats take-out first | - | 94 of 200 |
+| Chips a side a match | 15.4 | 2.6 (100 self-play matches), target was 3 to 5 |
+| Hammer scores / steals / blanks | - | 74.0% / 20.7% / 5.3% (another 100 matches: blanks 2.4%) |
+| Points an end, hammer / other | 1.44 / 0.49 | 1.28 / 0.26 |
+| Freshest stone picked, when there was a choice | - | 923 of 1442 |
+| Fresh set beats 2 chips on every stone | - | 102 of 200: two chips do not hurt yet |
+| Fresh set beats 4 chips on every stone | - | 147 of 200 |
+| TAKE ONE or BLANK is a real choice | - | 19 of 100 matches; blanking wins more often after all 20 |
+| Plan made when played for, with hammer | - | SCORE TWO 108 of 211, BLANK 38 of 251 |
+| Plan made when played for, without | - | SCORE TWO 14 of 216, STEAL 43 of 211, BLANK 44 of 88 |
+- Rules tried and dropped: all stones safe until the 6th (no blanks possible), all safe until the 4th (blanks 1.0%).
+- Sweepers: a full sweep costs about 30%; they get 12% back after each stone and 35% between ends.
+- Slowest stone for the rival: 0.93 s with 8 lanes running in Node, 0.27 s of thinking in the page.
+- The autopilot with the same hand as the rival won 17 of 32 seeded matches through the page's own turn flow.
 
 ## Standing instructions
 - The entrant states they typed the first message themselves, so the prompt origin is "typed".
@@ -27,7 +41,11 @@ To fix in step 2, against the real rival: hits too strong, chips too fast, blank
   Transcript checks pass (authorship 100%) except thinking_revised. The two failures are expected before a game exists:
   screenshot_caps (no screenshots yet) and thinking_revised (no file improved in a second step yet).
 
+- Whole match played on the real page with mouse and keys at 768 x 480: 20 throws, no console errors, no stuck turns.
+
 ## Facts to remember
+- MCP server used in this build: `playwright`, a local one. In every bundle add `--mcp playwright=stdio:npx @playwright/mcp@latest`
+  and check that the run record lists it.
 - Sessions include one page-reading subagent, started before the no-subagents rule and stopped by the entrant. It stays in.
 - The session log records effort `medium`, so bundle with `--effort medium`.
 - The bundler also takes the entrant's global CLAUDE.md, settings.json and skill files. The rules require instruction files.
@@ -43,4 +61,6 @@ To fix in step 2, against the real rival: hits too strong, chips too fast, blank
     MAKEFUN_OUTPUT_DIR=out node main.ts
     node --test tests/*.test.mjs
     node tests/measure-slides.mjs
-    node tests/serve-throw-test.mjs     (throwing page on http://localhost:8090)
+    node tests/serve.mjs                (the game on http://localhost:8090, the throwing page at /tests/throw-test.html)
+    node tests/balance.mjs self 60      (also never, always, lean, worn)
+    tests/photograph-the-match.js and tests/play-the-page.js run as Playwright page functions while serve.mjs is up
