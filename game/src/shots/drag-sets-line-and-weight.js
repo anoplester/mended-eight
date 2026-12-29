@@ -21,7 +21,7 @@ export const MOST_RELEASE_SLIP = 0.018;
 export const MOST_ICE_LUCK = 0.0025;
 /** Pull per second, at the moment of letting go, that counts as fully careless. Under the first, it is clean. */
 const STEADY_HAND = 0.03;
-const CARELESS_HAND = 0.6;
+export const CARELESS_HAND = 0.6;
 
 /** The weight a pull calls: its zone and speed. Null while the pull is too short to throw. */
 export function weightFromPull(pull) {
@@ -61,4 +61,15 @@ export function previewPath(ice, { chips = 0, mass, speed, angle, turn }, every 
   }
   points.push({ x: stone.x, y: stone.y });
   return points;
+}
+
+/** The nearest weight that can be called to `speed`, with its zone. */
+export function weightForSpeed(speed) {
+  const zone = WEIGHT_ZONES.findLast((each) => speed >= each.slowest) ?? WEIGHT_ZONES[0];
+  return { zone, speed: Math.max(zone.slowest, Math.min(zone.fastest, speed)) };
+}
+
+/** The pull that calls `weight`. */
+export function pullForWeight({ zone, speed }) {
+  return zone.fromPull + ((speed - zone.slowest) / (zone.fastest - zone.slowest)) * (zone.toPull - zone.fromPull) * 0.9999;
 }

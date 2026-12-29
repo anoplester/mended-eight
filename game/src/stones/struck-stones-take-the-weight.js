@@ -13,16 +13,34 @@ const HIT_ROUNDS = 12;
 const SEPARATE_ROUNDS = 200;
 const HAIR = 1e-7;
 
-/** Resolve every contact among the stones in play. Adds one hit event per clack to `events`. */
+/** Resolve every contact among the stones in play. Adds one hit event per clack to `events`. Answers whether any touched. */
 export function collideStones(stones, events) {
+  if (!anyMovingStoneTouches(stones)) return false;
   const pairs = touchingPairs(stones);
-  if (pairs.length === 0) return;
   for (let round = 0; round < HIT_ROUNDS; round += 1) {
     let anyHit = false;
     for (const [a, b] of pairs) anyHit = hitStones(a, b, events) || anyHit;
     if (!anyHit) break;
   }
   separateStones(stones);
+  return true;
+}
+
+const NEAR = (TOUCHING + 2 * HAIR) ** 2;
+
+/** Quick look before the full one: stones at rest cannot start touching by themselves. */
+function anyMovingStoneTouches(stones) {
+  for (const a of stones) {
+    if (!a.inPlay || (a.vx === 0 && a.vy === 0)) continue;
+    for (const b of stones) {
+      if (b === a || !b.inPlay) continue;
+      const dx = b.x - a.x;
+      if (dx > TOUCHING + HAIR * 9 || dx < -TOUCHING - HAIR * 9) continue;
+      const dy = b.y - a.y;
+      if (dx * dx + dy * dy <= NEAR) return true;
+    }
+  }
+  return false;
 }
 
 function touchingPairs(stones) {
@@ -35,7 +53,7 @@ function touchingPairs(stones) {
       if (!b.inPlay) continue;
       const dx = b.x - a.x;
       const dy = b.y - a.y;
-      if (dx * dx + dy * dy <= (TOUCHING + 2 * HAIR) ** 2) pairs.push([a, b]);
+      if (dx * dx + dy * dy <= NEAR) pairs.push([a, b]);
     }
   }
   return pairs;

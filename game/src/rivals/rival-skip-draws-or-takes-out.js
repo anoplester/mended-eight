@@ -1,0 +1,185 @@
+// The rival skip. It tries its ideas on the real ice simulation, keeps the best few, throws those again
+// with an ordinary hand's errors, looks at the answer each leaves the other side, and picks the one with
+// the best chance to win the match. It knows only what lies on the ice, never where the player aims.
+import { CHIPPING_STARTS_AT } from '../shots/drag-sets-line-and-weight.js';
+import { copyIce, createStone, releaseStone, slideUntilRest } from '../stones/heavy-stones-slide-and-curl.js';
+import { isGuard, removedSafeStone, scoreEnd, touchesHouse } from '../rules/closest-stones-score-and-pass-the-hammer.js';
+import { STONES_PER_END, stonesLeftToPick, teamUp } from '../match/four-ends-five-of-eight-stones.js';
+import { bellLuck, throwByHand } from '../luck/same-seed-same-luck.js';
+import { chanceAfterEnd } from '../hammer/chance-to-win-from-score-ends-and-hammer.js';
+import { isPlanMade } from '../plans/each-end-is-graded-against-your-plan.js';
+import { MOST_POINTS, isInFrontOf, worthOfIce } from './read-the-ice-before-the-end-is-over.js';
+import { shotsWorthTrying } from './shots-worth-trying.js';
+
+/** What the skip pays, in chance to win: a new chip on its own stone, and using its best stone early. */
+const A_CHIP_COSTS = 0.012;
+const BEST_STONE_EARLY_COSTS = 0.004;
+const TIRED_SWEEPERS_COST = 0.03;
+const KEEP_AFTER_CLEAN_TRIES = 8;
+const HANDS_TRIED = 5;
+const KEEP_FOR_ANSWERS = 5;
+const ANSWERS_TRIED = 4;
+/** How well a skip reads a stone already moving, when calling the sweepers. */
+const READS_SPEED_WITHIN = 0.003;
+const READS_LINE_WITHIN = 0.001;
+
+/** Other tempers, used by the balance tests: what each adds to a take-out's worth, or rules out. */
+export const TEMPERS = {
+  full: {},
+  'never hits': { bans: (idea) => idea.kind === 'take-out' },
+  'always hits': { bans: (idea, ideas) => idea.kind !== 'take-out' && ideas.some((each) => each.kind === 'take-out') },
+  'draw first': { likes: (idea) => (idea.kind === 'take-out' ? -0.03 : 0) },
+  'take-out first': { likes: (idea) => (idea.kind === 'take-out' ? 0.03 : 0) },
+};
+
+/** The worth of every final score of this end: chance to win the match, or simply the plan being made. */
+function worthOfScores(match, team, plan) {
+  return Array.from({ length: 2 * MOST_POINTS + 1 }, (_, i) => {
+    const points = i - MOST_POINTS;
+    if (plan === null) return chanceAfterEnd(match, team, points);
+    return isPlanMade(plan, team, { hammer: match.hammer, points }) ? 1 : 0;
+  });
+}
+
+/** Throw on a copy of the ice, by the rules. Answers how the stones lie and the chips the throw cost. */
+export function tryShot(ice, stones, team, nth, chips, shot) {
+  const trial = copyIce({ ...ice, stones });
+  const thrown = releaseStone(trial, createStone({ team, chips }), shot);
+  slideUntilRest(trial);
+  let chipsTaken = thrown.chips - chips;
+  if (removedSafeStone(stones, trial.stones, team, nth)) return { stones, chipsTaken, wasPutBack: true };
+  stones.forEach((stone, i) => {
+    if (stone.team === team) chipsTaken += trial.stones[i].chips - stone.chips;
+  });
+  return { stones: trial.stones, chipsTaken, wasPutBack: false };
+}
+
+const exactly = (idea) => ({ speed: idea.weight.speed, angle: idea.angle, turn: idea.turn });
+const best = (list, score) => list.reduce((top, each) => (score(each) > score(top) ? each : top));
+
+/** The freshest and the most chipped stone still in the rack. */
+function stonesToConsider(match, team) {
+  const left = stonesLeftToPick(match, team).sort((a, b) => a.chips - b.chips);
+  return left.at(-1).chips > left[0].chips ? [left[0], left.at(-1)] : [left[0]];
+}
+
+/**
+ * Think over the shot for the side whose turn it is. A generator: it stops after every few simulated
+ * throws, so a page can draw between them. Returns the call: { number, weight, angle, turn, words, ... }.
+ */
+export function* thinkOverShot(match, luck, { temper = 'full', plan = null } = {}) {
+  const team = teamUp(match);
+  const { nth, hammer, sheet, ice } = match;
+  const { bans, likes = () => 0 } = TEMPERS[temper];
+  const worth = worthOfScores(match, team, plan);
+  const lying = ice.stones.filter((stone) => stone.inPlay);
+  const picks = stonesToConsider(match, team);
+  const read = (after) => worthOfIce(after.stones, nth, hammer, sheet, worth) - A_CHIP_COSTS * after.chipsTaken;
+  const price = (idea) => (nth < STONES_PER_END - 1 && picks.length > 1 && idea.number === picks[0].number ? -BEST_STONE_EARLY_COSTS : 0) + likes(idea);
+
+  let ideas = shotsWorthTrying(lying, sheet, team, nth, picks);
+  if (bans) ideas = ideas.filter((idea) => !bans(idea, ideas));
+
+  let tries = 0;
+  for (const idea of ideas) {
+    idea.clean = tryShot(ice, lying, team, nth, idea.chips, exactly(idea));
+    idea.value = read(idea.clean) + price(idea);
+    if ((tries += 1) % 8 === 0) yield;
+  }
+  let kept = ideas.sort((a, b) => b.value - a.value).slice(0, KEEP_AFTER_CLEAN_TRIES);
+
+  for (const idea of kept) {
+    idea.thrown = [];
+    for (let hand = 0; hand < HANDS_TRIED; hand += 1) idea.thrown.push(tryShot(ice, lying, team, nth, idea.chips, throwByHand(idea, luck)));
+    idea.value = idea.thrown.reduce((sum, after) => sum + read(after), 0) / HANDS_TRIED + price(idea);
+    yield;
+  }
+
+  if (nth < STONES_PER_END) {
+    kept = kept.sort((a, b) => b.value - a.value).slice(0, KEEP_FOR_ANSWERS);
+    for (const idea of kept) {
+      let sum = 0;
+      for (const after of idea.thrown.slice(0, ANSWERS_TRIED)) {
+        sum += worthAfterAnswer(match, team, after.stones, worth, luck) - A_CHIP_COSTS * after.chipsTaken;
+        yield;
+      }
+      idea.value = sum / ANSWERS_TRIED + price(idea);
+    }
+  }
+  const call = best(kept, (idea) => idea.value);
+  return { ...call, words: sayCall(call, lying, match, team) };
+}
+
+/** What the end is worth to `team` once the other side has thrown its best answer, by an ordinary hand. */
+function worthAfterAnswer(match, team, stones, worth, luck) {
+  const { nth, hammer, sheet, ice } = match;
+  const other = 1 - team;
+  const lying = stones.filter((stone) => stone.inPlay);
+  const pick = stonesLeftToPick(match, other).reduce((a, b) => (b.chips < a.chips ? b : a));
+  const mine = scoreEnd(lying, sheet).counting.filter((stone) => stone.team === team).slice(0, 2);
+  const answers = shotsWorthTrying(lying, sheet, other, nth + 1, [pick]).filter(
+    (idea) =>
+      (idea.kind === 'draw' && Math.abs(idea.target?.y ?? 0) < 0.6) ||
+      (idea.kind === 'take-out' && (mine.includes(idea.target) || (mine.length === 0 && idea.target.x > -2))),
+  );
+  const read = (after) => worthOfIce(after.stones, nth + 1, hammer, sheet, worth);
+  // Every other idea is plenty to find a good answer.
+  const tried = answers.filter((_, i) => i % 2 === 0).map((idea) => ({ idea, value: read(tryShot(ice, lying, other, nth + 1, idea.chips, exactly(idea))) }));
+  const { idea } = best(tried, (each) => -each.value);
+  let sum = 0;
+  for (let hand = 0; hand < 3; hand += 1) sum += read(tryShot(ice, lying, other, nth + 1, idea.chips, throwByHand(idea, luck)));
+  return sum / 3;
+}
+
+/** Run a thinker to its answer without stopping. */
+export function finishThinking(thinker) {
+  let step = thinker.next();
+  while (!step.done) step = thinker.next();
+  return step.value;
+}
+
+/**
+ * Call the sweepers for a stone just released: from which second to which. The skip judges the moving
+ * stone by eye, so it can be a little wrong, and it weighs how tired the sweepers will be.
+ */
+export function callSweepers(match, luck, { plan = null } = {}) {
+  const team = teamUp(match);
+  const { nth, hammer, sheet, ice, before } = match;
+  const worth = worthOfScores(match, team, plan);
+  const speedSeen = 1 + READS_SPEED_WITHIN * bellLuck(luck);
+  const lineSeen = READS_LINE_WITHIN * bellLuck(luck);
+  const orders = [[0, 0], [0, 4], [0, 8], [0, 13], [0, 40], [8, 40], [14, 40]].map(([from, to]) => {
+    const trial = copyIce(ice);
+    const stone = trial.stones.find((each) => each.isThrown);
+    const { vx, vy } = stone;
+    Object.assign(stone, { vx: speedSeen * (vx - vy * lineSeen), vy: speedSeen * (vy + vx * lineSeen) });
+    slideUntilRest(trial, (now) => now.seconds >= from && now.seconds < to);
+    const stones = removedSafeStone(before, trial.stones, team, nth) ? before : trial.stones;
+    const tired = ice.sweeperEnergy - trial.sweeperEnergy;
+    return { from, to, value: worthOfIce(stones, nth, hammer, sheet, worth) - TIRED_SWEEPERS_COST * tired };
+  });
+  return best(orders, (order) => order.value);
+}
+
+/** The call in a few plain words, said to the player. */
+function sayCall(call, lying, match, team) {
+  const { sheet, nth, hammer } = match;
+  const now = scoreEnd(lying, sheet);
+  if (nth === STONES_PER_END) {
+    const end = scoreEnd(call.clean.stones, sheet);
+    if (end.team === null) return 'Blanking to keep the hammer';
+    if (end.team === hammer && end.points === 1) return 'Taking the one point';
+  }
+  if (call.kind === 'take-out') {
+    const how = call.weight.speed >= CHIPPING_STARTS_AT ? 'hard' : 'softly';
+    if (isGuard(call.target, sheet)) return `Clearing your guard, ${how}`;
+    if (now.team !== team && call.target === now.counting[0]) return `Taking out your best stone, ${how}`;
+    return `Taking out your stone, ${how}`;
+  }
+  if (call.kind === 'freeze') return 'Freezing to your stone';
+  if (call.kind === 'through') return 'Throwing this one away';
+  if (call.kind === 'guard') return call.target !== null ? 'Guarding our stone' : 'Putting up a guard';
+  const lands = call.clean.stones.at(-1);
+  if (lands.inPlay && lying.some((stone) => isGuard(stone, sheet) && isInFrontOf(stone, lands))) return 'Drawing around the guard';
+  return lands.inPlay && touchesHouse(lands, sheet) ? 'Drawing into the house' : 'Coming up short, in front';
+}

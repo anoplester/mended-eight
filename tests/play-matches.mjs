@@ -1,0 +1,90 @@
+// Plays whole matches skip against skip, split over worker threads. Used by the balance runs.
+import { availableParallelism } from 'node:os';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
+import { slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
+import { luckFromSeed, throwByHand } from '../game/src/luck/same-seed-same-luck.js';
+import { finishThrow, startMatch, startNextEnd, stonesLeftToPick, teamUp, throwStone } from '../game/src/match/four-ends-five-of-eight-stones.js';
+import { callSweepers, finishThinking, thinkOverShot } from '../game/src/rivals/rival-skip-draws-or-takes-out.js';
+import { shotsWorthTrying } from '../game/src/rivals/shots-worth-trying.js';
+import { isPlanMade, plansOnOffer } from '../game/src/plans/each-end-is-graded-against-your-plan.js';
+import { signsOnTheIce } from '../game/src/rivals/read-the-ice-before-the-end-is-over.js';
+
+const sum = (list) => list.reduce((a, b) => a + b, 0);
+
+function randomIdea(match, team, luck) {
+  const pick = stonesLeftToPick(match, team)[0];
+  const ideas = shotsWorthTrying(match.ice.stones, SHEET, team, match.nth, [pick]);
+  const kinds = [...new Set(ideas.map((idea) => idea.kind))].filter((kind) => kind !== 'through');
+  const kind = kinds[Math.floor(luck() * kinds.length)];
+  const some = ideas.filter((idea) => idea.kind === kind);
+  return some[Math.floor(luck() * some.length)];
+}
+
+/** One seeded match. `tempers`, `chips` and `plans` are per side. */
+export function playMatch(seed, { tempers = ['full', 'full'], chips, plans = [null, null], hammer = seed % 2, explores = 0 } = {}) {
+  const luck = luckFromSeed(seed * 7919 + 13);
+  const match = startMatch(SHEET, { hammer, chips });
+  const kinds = [{}, {}];
+  const picks = { fresh: 0, chipped: 0 };
+  const signs = [];
+  let slowest = 0;
+  while (true) {
+    const team = teamUp(match);
+    const plan = plansOnOffer(match.hammer === team).includes(plans[team]) ? plans[team] : null;
+    const side = { temper: tempers[team], plan };
+    const began = performance.now();
+    // An exploring skip throws a random idea now and then, so the tables learn what its habits would hide.
+    const call = luck() < explores ? randomIdea(match, team, luck) : finishThinking(thinkOverShot(match, luck, side));
+    slowest = Math.max(slowest, performance.now() - began);
+    kinds[team][call.kind] = (kinds[team][call.kind] ?? 0) + 1;
+    const left = stonesLeftToPick(match, team).map((stone) => stone.chips);
+    if (Math.max(...left) > Math.min(...left)) picks[call.chips > Math.min(...left) ? 'chipped' : 'fresh'] += 1;
+    throwStone(match, call.number, throwByHand(call, luck));
+    const order = callSweepers(match, luck, side);
+    slideUntilRest(match.ice, (now) => now.seconds >= order.from && now.seconds < order.to);
+    const { hammer: withHammer, nth, endNumber } = match;
+    const done = finishThrow(match);
+    if (nth < 10) signs.push({ endNumber, nth, signs: signsOnTheIce(match.ice.stones, withHammer, SHEET) });
+    if (done.end !== null) {
+      if (match.isOver || match.endNumber >= 12) break;
+      startNextEnd(match);
+    }
+  }
+  // How each end came out against every plan side 0 could have called.
+  const planned = match.ends.map((end) => {
+    const points = end.team === null ? 0 : end.team === end.hammer ? end.points : -end.points;
+    return { withHammer: end.hammer === 0, made: Object.fromEntries(plansOnOffer(end.hammer === 0).map((plan) => [plan, isPlanMade(plan, 0, { hammer: end.hammer, points })])) };
+  });
+  return {
+    planned,
+    winner: match.score[0] === match.score[1] ? null : match.score[0] > match.score[1] ? 0 : 1,
+    score: match.score,
+    ends: match.ends.map((end) => ({ hammer: end.hammer, points: end.team === null ? 0 : end.team === end.hammer ? end.points : -end.points })),
+    chipsTaken: match.sets.map((set) => sum(set.map((stone) => stone.chips - stone.chipsBefore))),
+    kinds,
+    picks,
+    signs,
+    slowest,
+  };
+}
+
+/** Play seeds `first` to `first + count - 1` side by side, leaving a third of the processor free. */
+export async function playMatches(count, setup = {}, first = 1) {
+  const lanes = Math.max(1, Math.min(count, Math.floor((availableParallelism() * 2) / 3)));
+  const lots = await Promise.all(
+    Array.from({ length: lanes }, (_, lane) => {
+      const seeds = Array.from({ length: count }, (_, i) => first + i).filter((_, i) => i % lanes === lane);
+      return new Promise((resolve, reject) => {
+        const worker = new Worker(new URL(import.meta.url), { workerData: { seeds, setup } });
+        worker.once('message', resolve);
+        worker.once('error', reject);
+      });
+    }),
+  );
+  return lots.flat();
+}
+
+if (!isMainThread && workerData?.seeds) {
+  parentPort.postMessage(workerData.seeds.map((seed) => playMatch(seed, workerData.setup)));
+}

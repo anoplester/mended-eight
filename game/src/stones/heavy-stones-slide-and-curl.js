@@ -19,12 +19,12 @@ const LONGEST_SLIDE_SECONDS = 60;
 
 /** A stone at rest. Its number, team, chips and mass are its own; the rest is where it is now. */
 export function createStone({ number = 1, team = 0, x = 0, y = 0, chips = 0, mass = FRESH_STONE_MASS } = {}) {
-  return { number, team, chips, mass, x, y, vx: 0, vy: 0, spin: 0, inPlay: true, isThrown: false, hasTouched: false };
+  return { number, team, chips, mass, x, y, vx: 0, vy: 0, spin: 0, inPlay: true, movedNow: false, isThrown: false, hasTouched: false };
 }
 
 /** The ice during one slide. `sheet` holds the lines (sheet/sheet-dimensions.js). */
 export function createIce(sheet, stones = [], sweeperEnergy = FRESH_ENERGY) {
-  return { sheet, stones, sweeperEnergy, sweepStrength: 0, seconds: 0, events: [] };
+  return { sheet, stones, sweeperEnergy, sweepStrength: 0, seconds: 0, events: [], thrownIndex: -1, aloneUntil: -Infinity };
 }
 
 /** A copy that can slide on without touching the original. */
@@ -50,34 +50,47 @@ export function releaseStone(ice, stone, { speed, angle, turn }) {
   });
   if (!ice.stones.includes(stone)) ice.stones.push(stone);
   ice.seconds = 0;
+  ice.thrownIndex = ice.stones.indexOf(stone);
+  // Up to here the thrown stone has the ice to itself: no other stone is near enough to touch, even a step later.
+  ice.aloneUntil = ice.stones.reduce((x, other) => (other.inPlay && other !== stone ? Math.min(x, other.x) : x), Infinity) - 2.6 * STONE_RADIUS;
   return stone;
 }
 
-/** Move everything on by one fixed step. Answers whether any stone is still moving. */
+/** Move everything on by one fixed step. Answers whether any stone was still moving. */
 export function slideOneStep(ice, isSweeping = false) {
   let moving = false;
   ice.sweepStrength = 0;
-  for (const stone of ice.stones) {
-    if (!stone.inPlay || (stone.vx === 0 && stone.vy === 0)) continue;
-    let strength = 0;
-    if (stone.isThrown && isSweeping) {
-      strength = sweepStrength(true, ice.sweeperEnergy);
-      ice.sweeperEnergy = tireSweepers(ice.sweeperEnergy, STEP_SECONDS);
-      ice.sweepStrength = strength;
+  const alone = ice.stones[ice.thrownIndex];
+  if (alone !== undefined && alone.x < ice.aloneUntil) {
+    moving = moveOn(ice, alone, isSweeping);
+    if (moving) takeOffIfLost(ice, alone);
+  } else {
+    ice.aloneUntil = -Infinity;
+    for (const stone of ice.stones) moving = moveOn(ice, stone, isSweeping) || moving;
+    if (moving) {
+      const touched = collideStones(ice.stones, ice.events);
+      for (const stone of ice.stones) if (stone.inPlay && (touched || stone.movedNow)) takeOffIfLost(ice, stone);
     }
-    slideStone(stone, strength);
-    moving = true;
-  }
-  if (moving) {
-    collideStones(ice.stones, ice.events);
-    takeOffLostStones(ice);
   }
   ice.seconds += STEP_SECONDS;
   return moving;
 }
 
+function moveOn(ice, stone, isSweeping) {
+  stone.movedNow = stone.inPlay && (stone.vx !== 0 || stone.vy !== 0);
+  if (!stone.movedNow) return false;
+  let strength = 0;
+  if (stone.isThrown && isSweeping) {
+    strength = sweepStrength(true, ice.sweeperEnergy);
+    ice.sweeperEnergy = tireSweepers(ice.sweeperEnergy, STEP_SECONDS);
+    ice.sweepStrength = strength;
+  }
+  slideStone(stone, strength);
+  return true;
+}
+
 function slideStone(stone, strength) {
-  const speed = Math.hypot(stone.vx, stone.vy);
+  const speed = Math.sqrt(stone.vx * stone.vx + stone.vy * stone.vy);
   const drag = ICE_DRAG * dragFromChips(stone.chips) * dragWhenSwept(strength);
   const slower = Math.max(0, speed - drag * STEP_SECONDS);
 
@@ -85,8 +98,9 @@ function slideStone(stone, strength) {
   const pull = (CURL_PULL / (1 + speed / CURL_HALF_SPEED)) * curlFromChips(stone.chips) * curlWhenSwept(strength) * handle;
   // Curl only turns the direction of travel, so it can never add speed.
   const turned = Math.max(-0.05, Math.min(0.05, (pull * STEP_SECONDS) / speed));
-  const cos = Math.cos(turned);
-  const sin = Math.sin(turned);
+  // Short forms of cosine and sine: exact to a billionth for turns this small, and never above length 1.
+  const cos = 1 - (turned * turned) / 2;
+  const sin = turned - (turned * turned * turned) / 6;
   const ux = (stone.vx * cos - stone.vy * sin) / speed;
   const uy = (stone.vx * sin + stone.vy * cos) / speed;
 
@@ -99,20 +113,17 @@ function slideStone(stone, strength) {
 }
 
 /** Side: touching is out. Back line: out once wholly past. Far hog line: a stone that stops short is out. */
-function takeOffLostStones(ice) {
+function takeOffIfLost(ice, stone) {
   const { halfWidth, backLine, farHogLine } = ice.sheet;
-  for (const stone of ice.stones) {
-    if (!stone.inPlay) continue;
-    const stopped = stone.vx === 0 && stone.vy === 0;
-    const reason =
-      Math.abs(stone.y) + STONE_RADIUS >= halfWidth ? 'side'
-      : stone.x - STONE_RADIUS > backLine ? 'back'
-      : stopped && !stone.hasTouched && stone.x - STONE_RADIUS <= farHogLine ? 'hogged'
-      : null;
-    if (reason === null) continue;
-    Object.assign(stone, { inPlay: false, vx: 0, vy: 0, spin: 0 });
-    ice.events.push({ type: 'out', reason, stone });
-  }
+  const stopped = stone.vx === 0 && stone.vy === 0;
+  const reason =
+    Math.abs(stone.y) + STONE_RADIUS >= halfWidth ? 'side'
+    : stone.x - STONE_RADIUS > backLine ? 'back'
+    : stopped && !stone.hasTouched && stone.x - STONE_RADIUS <= farHogLine ? 'hogged'
+    : null;
+  if (reason === null) return;
+  Object.assign(stone, { inPlay: false, vx: 0, vy: 0, spin: 0 });
+  ice.events.push({ type: 'out', reason, stone });
 }
 
 /** Run a slide to its end. `sweepAt(ice)` says, step by step, whether the sweepers work. */
