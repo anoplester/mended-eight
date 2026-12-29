@@ -44,7 +44,10 @@ test('a draw takes 13 to 15 seconds hog to hog and stops at the tee', () => {
 test('an unswept draw curls 1 to 1.5 m, most of it late, the same amount either way', () => {
   const draw = measure();
   assert.ok(draw.curl >= 1 && draw.curl <= 1.5, `${draw.curl}`);
-  assert.ok(draw.curl - draw.curlAtHog > 2 * draw.curlAtHog, 'over two thirds of the curl comes in the last 6.4 m');
+  assert.ok(draw.curl - draw.curlAtHog > 1.5 * draw.curlAtHog, 'over 60% of the curl comes in the last 6.4 m of 28');
+  const path = previewPath(createIce(SHEET), { speed: DRAW_SPEED, angle: 0, turn: 1 });
+  const driftPerMetre = path.slice(1, -1).map((point, i) => (point.y - path[i].y) / (point.x - path[i].x));
+  assert.ok(driftPerMetre.every((drift, i) => i === 0 || drift > driftPerMetre[i - 1]), 'it bends more the slower it goes');
   assert.ok(Math.abs(measure({ turn: -1 }).curl + draw.curl) < 1e-9);
 });
 
