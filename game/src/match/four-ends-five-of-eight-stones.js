@@ -1,7 +1,7 @@
 // One match from the first stone to the last: whose turn it is, which of its eight stones a side still has
 // this end, and what each finished throw and end changes. It knows nothing of screens or skips.
 import { createIce, createStone, releaseStone } from '../stones/heavy-stones-slide-and-curl.js';
-import { STONES_PER_SIDE, isMatchOver, nextHammer, removedSafeStone, scoreEnd, teamToThrow } from '../rules/closest-stones-score-and-pass-the-hammer.js';
+import { STONES_PER_SIDE, isMatchOver, nextHammer, removedSafeGuard, scoreEnd, teamToThrow } from '../rules/closest-stones-score-and-pass-the-hammer.js';
 import { FRESH_ENERGY, restSweepers } from '../sweeping/sweeping-bends-the-line.js';
 
 export const STONES_PER_END = 2 * STONES_PER_SIDE;
@@ -46,12 +46,12 @@ export function throwStone(match, number, shot) {
   return releaseStone(match.ice, createStone({ number, team, chips: mine.chips }), shot);
 }
 
-/** Once everything has stopped: put back safe stones, keep the chips, count the end after its last stone. */
+/** Once everything has stopped: put back safe guards, keep the chips, count the end after its last stone. */
 export function finishThrow(match) {
   const team = teamUp(match);
   const { ice, before, nth } = match;
   const thrown = ice.stones.find((stone) => stone.isThrown);
-  const wasPutBack = removedSafeStone(before, ice.stones, team, nth);
+  const wasPutBack = removedSafeGuard(before, ice.stones, team, nth, match.sheet);
   if (wasPutBack) ice.stones = [...before, Object.assign(thrown, { inPlay: false })];
   for (const stone of ice.stones) match.sets[stone.team][stone.number - 1].chips = stone.chips;
 

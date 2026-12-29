@@ -4,10 +4,10 @@ import { dragFromChips } from '../stones/chipped-stones-curl-more.js';
 import { ICE_DRAG, createIce } from '../stones/heavy-stones-slide-and-curl.js';
 import { STONE_RADIUS } from '../stones/struck-stones-take-the-weight.js';
 import { previewPath, weightForSpeed } from '../shots/drag-sets-line-and-weight.js';
-import { FIRST_STONE_THAT_MAY_REMOVE, isGuard, touchesHouse } from '../rules/closest-stones-score-and-pass-the-hammer.js';
+import { FIRST_STONE_THAT_MAY_REMOVE_A_GUARD, isGuard, touchesHouse } from '../rules/closest-stones-score-and-pass-the-hammer.js';
 
-const SOFT_TAKE_OUT = 2.6;
-const HEAVY_TAKE_OUT = 3;
+const SOFT_TAKE_OUT = 2.5;
+const HEAVY_TAKE_OUT = 2.9;
 const TOUCH = 2 * STONE_RADIUS;
 const cleanPaths = new Map();
 
@@ -52,12 +52,12 @@ export function shotsWorthTrying(stones, sheet, team, nth, picks) {
       for (const stone of mineInHouse) drawTo('guard', -2.75, stone.y, stone);
       for (const stone of theirs) {
         if (touchesHouse(stone, sheet)) for (const past of [0, 0.12]) drawTo('freeze', stone.x - TOUCH + past, stone.y, stone);
-        if (nth < FIRST_STONE_THAT_MAY_REMOVE) continue;
-        for (const [speed, offsets] of [[SOFT_TAKE_OUT, [-0.16, -0.07, 0, 0.07, 0.16]], [HEAVY_TAKE_OUT, [-0.1, 0, 0.1]]]) {
+        if (nth < FIRST_STONE_THAT_MAY_REMOVE_A_GUARD && isGuard(stone, sheet)) continue;
+        for (const [speed, offsets] of [[SOFT_TAKE_OUT, [-0.16, -0.07, 0, 0.07, 0.16]], [HEAVY_TAKE_OUT, [-0.18, -0.09, 0, 0.09, 0.18]]]) {
           for (const off of offsets) add('take-out', weightForSpeed(speed), stone.x - TOUCH, stone.y + off, stone);
         }
       }
-      if (nth >= FIRST_STONE_THAT_MAY_REMOVE) for (const y of [1.4, -1.4]) add('through', weightForSpeed(HEAVY_TAKE_OUT), 0, y);
+      for (const y of [1.4, -1.4]) add('through', weightForSpeed(HEAVY_TAKE_OUT), 0, y);
     }
   }
   return ideas;

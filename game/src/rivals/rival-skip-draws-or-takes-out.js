@@ -3,22 +3,26 @@
 // the best chance to win the match. It knows only what lies on the ice, never where the player aims.
 import { CHIPPING_STARTS_AT } from '../shots/drag-sets-line-and-weight.js';
 import { copyIce, createStone, releaseStone, slideUntilRest } from '../stones/heavy-stones-slide-and-curl.js';
-import { isGuard, removedSafeStone, scoreEnd, touchesHouse } from '../rules/closest-stones-score-and-pass-the-hammer.js';
+import { isGuard, removedSafeGuard, scoreEnd, touchesHouse } from '../rules/closest-stones-score-and-pass-the-hammer.js';
 import { STONES_PER_END, stonesLeftToPick, teamUp } from '../match/four-ends-five-of-eight-stones.js';
-import { bellLuck, throwByHand } from '../luck/same-seed-same-luck.js';
+import { bellLuck, luckFromSeed, throwByHand } from '../luck/same-seed-same-luck.js';
 import { chanceAfterEnd } from '../hammer/chance-to-win-from-score-ends-and-hammer.js';
 import { isPlanMade } from '../plans/each-end-is-graded-against-your-plan.js';
 import { MOST_POINTS, isInFrontOf, worthOfIce } from './read-the-ice-before-the-end-is-over.js';
 import { shotsWorthTrying } from './shots-worth-trying.js';
 
 /** What the skip pays, in chance to win: a new chip on its own stone, and using its best stone early. */
-const A_CHIP_COSTS = 0.012;
-const BEST_STONE_EARLY_COSTS = 0.004;
+const A_CHIP_COSTS = 0.002;
+const BEST_STONE_EARLY_COSTS = 0.001;
 const TIRED_SWEEPERS_COST = 0.03;
-const KEEP_AFTER_CLEAN_TRIES = 8;
-const HANDS_TRIED = 5;
-const KEEP_FOR_ANSWERS = 5;
-const ANSWERS_TRIED = 4;
+const KEEP_AFTER_CLEAN_TRIES = 14;
+const KEEP_ALIKE = 2;
+/** A perfect throw hides how hard a chipped stone is to judge, so the first look marks it down. */
+const FIRST_LOOK_CHIP_COSTS = 0.004;
+const HANDS_TRIED = 6;
+const HANDS_TRIED_WITH_THE_LAST_STONE = 24;
+const KEEP_FOR_ANSWERS = 6;
+const ANSWERS_TRIED = 5;
 /** How well a skip reads a stone already moving, when calling the sweepers. */
 const READS_SPEED_WITHIN = 0.003;
 const READS_LINE_WITHIN = 0.001;
@@ -47,7 +51,7 @@ export function tryShot(ice, stones, team, nth, chips, shot) {
   const thrown = releaseStone(trial, createStone({ team, chips }), shot);
   slideUntilRest(trial);
   let chipsTaken = thrown.chips - chips;
-  if (removedSafeStone(stones, trial.stones, team, nth)) return { stones, chipsTaken, wasPutBack: true };
+  if (removedSafeGuard(stones, trial.stones, team, nth, ice.sheet)) return { stones, chipsTaken, wasPutBack: true };
   stones.forEach((stone, i) => {
     if (stone.team === team) chipsTaken += trial.stones[i].chips - stone.chips;
   });
@@ -83,24 +87,28 @@ export function* thinkOverShot(match, luck, { temper = 'full', plan = null } = {
   let tries = 0;
   for (const idea of ideas) {
     idea.clean = tryShot(ice, lying, team, nth, idea.chips, exactly(idea));
-    idea.value = read(idea.clean) + price(idea);
+    idea.value = read(idea.clean) + price(idea) - FIRST_LOOK_CHIP_COSTS * idea.chips;
     if ((tries += 1) % 8 === 0) yield;
   }
-  let kept = ideas.sort((a, b) => b.value - a.value).slice(0, KEEP_AFTER_CLEAN_TRIES);
+  let kept = theBestFewOfEachKind(ideas.sort((a, b) => b.value - a.value));
 
+  // Every idea meets the same hands, so a lucky one is never mistaken for a good one.
+  const hands = Array.from({ length: nth === STONES_PER_END ? HANDS_TRIED_WITH_THE_LAST_STONE : HANDS_TRIED }, () => Math.floor(luck() * 2 ** 31));
   for (const idea of kept) {
     idea.thrown = [];
-    for (let hand = 0; hand < HANDS_TRIED; hand += 1) idea.thrown.push(tryShot(ice, lying, team, nth, idea.chips, throwByHand(idea, luck)));
-    idea.value = idea.thrown.reduce((sum, after) => sum + read(after), 0) / HANDS_TRIED + price(idea);
-    yield;
+    for (const hand of hands) {
+      idea.thrown.push(tryShot(ice, lying, team, nth, idea.chips, throwByHand(idea, luckFromSeed(hand))));
+      if (idea.thrown.length % 6 === 0) yield;
+    }
+    idea.value = idea.thrown.reduce((sum, after) => sum + read(after), 0) / hands.length + price(idea);
   }
 
   if (nth < STONES_PER_END) {
     kept = kept.sort((a, b) => b.value - a.value).slice(0, KEEP_FOR_ANSWERS);
     for (const idea of kept) {
       let sum = 0;
-      for (const after of idea.thrown.slice(0, ANSWERS_TRIED)) {
-        sum += worthAfterAnswer(match, team, after.stones, worth, luck) - A_CHIP_COSTS * after.chipsTaken;
+      for (const [i, after] of idea.thrown.slice(0, ANSWERS_TRIED).entries()) {
+        sum += worthAfterAnswer(match, team, after.stones, worth, luckFromSeed(hands[i] + 1)) - A_CHIP_COSTS * after.chipsTaken;
         yield;
       }
       idea.value = sum / ANSWERS_TRIED + price(idea);
@@ -108,6 +116,20 @@ export function* thinkOverShot(match, luck, { temper = 'full', plan = null } = {
   }
   const call = best(kept, (idea) => idea.value);
   return { ...call, words: sayCall(call, lying, match, team) };
+}
+
+/** The top of the list, but never more than a few versions of the same idea. */
+function theBestFewOfEachKind(ranked) {
+  const kept = [];
+  const alike = new Map();
+  for (const idea of ranked) {
+    const key = `${idea.kind} ${idea.target?.team} ${idea.target?.number} ${idea.number}`;
+    if ((alike.get(key) ?? 0) >= KEEP_ALIKE) continue;
+    alike.set(key, (alike.get(key) ?? 0) + 1);
+    kept.push(idea);
+    if (kept.length === KEEP_AFTER_CLEAN_TRIES) break;
+  }
+  return kept;
 }
 
 /** What the end is worth to `team` once the other side has thrown its best answer, by an ordinary hand. */
@@ -154,7 +176,7 @@ export function callSweepers(match, luck, { plan = null } = {}) {
     const { vx, vy } = stone;
     Object.assign(stone, { vx: speedSeen * (vx - vy * lineSeen), vy: speedSeen * (vy + vx * lineSeen) });
     slideUntilRest(trial, (now) => now.seconds >= from && now.seconds < to);
-    const stones = removedSafeStone(before, trial.stones, team, nth) ? before : trial.stones;
+    const stones = removedSafeGuard(before, trial.stones, team, nth, sheet) ? before : trial.stones;
     const tired = ice.sweeperEnergy - trial.sweeperEnergy;
     return { from, to, value: worthOfIce(stones, nth, hammer, sheet, worth) - TIRED_SWEEPERS_COST * tired };
   });

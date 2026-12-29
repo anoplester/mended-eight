@@ -18,12 +18,23 @@ console.log(`export const ENDS_BY_HAMMER_SCORE = { ${ordered.map((k) => `${k < 0
 
 console.log('export const READING = [');
 for (let nth = 1; nth <= 9; nth += 1) {
-  const rows = matches.flatMap((match) => match.signs.filter((each) => each.nth === nth).map((each) => ({ x: each.signs, y: match.ends[each.endNumber - 1].points })));
-  const row = leastSquares(rows);
+  const rows = matches.flatMap((match) => match.signs.filter((each) => each.nth === nth).map((each) => ({ x: each.signs, inHouse: each.inHouse, y: match.ends[each.endNumber - 1].points })));
+  const row = leastSquares(rows.filter(({ y }) => y !== 0));
   const spread = Math.sqrt(rows.reduce((sum, { x, y }) => sum + (y - x.reduce((s, v, i) => s + v * row[i], 0)) ** 2, 0) / rows.length);
   console.log(`  [${[...row, spread].map((v) => Number(v.toFixed(3))).join(', ')}],`);
 }
 console.log('];');
+console.log('export const BLANKS = [');
+for (let nth = 1; nth <= 9; nth += 1) {
+  const seen = [0, 1, 2, 3].map(() => [0.3, 6]);
+  for (const match of matches) for (const each of match.signs) if (each.nth === nth) {
+    seen[each.inHouse][1] += 1;
+    if (match.ends[each.endNumber - 1].points === 0) seen[each.inHouse][0] += 1;
+  }
+  console.log(`  [${seen.map(([blanks, all]) => Number((blanks / all).toFixed(3))).join(', ')}],`);
+}
+console.log('];');
+console.log(`chips taken a side a match ${(matches.reduce((sum, match) => sum + match.chipsTaken[0] + match.chipsTaken[1], 0) / count / 2).toFixed(1)}`);
 const slowest = Math.max(...matches.map((match) => match.slowest));
 console.log(`slowest stone ${slowest.toFixed(0)} ms; shots called:`, JSON.stringify(matches.reduce((all, match) => {
   for (const side of match.kinds) for (const [kind, n] of Object.entries(side)) all[kind] = (all[kind] ?? 0) + n;

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { createStone } from '../game/src/stones/heavy-stones-slide-and-curl.js';
-import { isGuard, isMatchOver, nextHammer, removedSafeStone, scoreEnd, teamToThrow } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
+import { isGuard, isMatchOver, nextHammer, removedSafeGuard, scoreEnd, teamToThrow } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
 
 const at = (team, x, y = 0) => createStone({ team, x, y });
 
@@ -35,15 +35,16 @@ test('the hammer throws last and each side throws five', () => {
   assert.equal(order.filter((team) => team === 0).length, 5);
 });
 
-test('no opposing stone may be knocked out until the sixth stone, in the house or in front of it', () => {
-  for (const stone of [at(1, -3), at(1, 0), at(1, 1, 1)]) {
-    const gone = { ...stone, inPlay: false };
-    for (let nth = 1; nth <= 5; nth += 1) assert.equal(removedSafeStone([stone], [gone], 0, nth), true);
-    assert.equal(removedSafeStone([stone], [gone], 0, 6), false);
-    assert.equal(removedSafeStone([stone], [gone], 1, 3), false, 'your own stone is yours to lose');
-    assert.equal(removedSafeStone([stone], [{ ...stone, x: 1.2 }], 0, 3), false, 'moving it is fine');
-    assert.equal(removedSafeStone([gone], [gone], 0, 3), false, 'it was already gone');
-  }
+test('an opposing guard may not be knocked out until the fourth stone; stones in the house always may', () => {
+  const guard = at(1, -3);
+  const gone = { ...guard, inPlay: false };
+  for (let nth = 1; nth <= 3; nth += 1) assert.equal(removedSafeGuard([guard], [gone], 0, nth, SHEET), true);
+  assert.equal(removedSafeGuard([guard], [gone], 0, 4, SHEET), false);
+  assert.equal(removedSafeGuard([guard], [gone], 1, 3, SHEET), false, 'your own guard is yours to lose');
+  assert.equal(removedSafeGuard([guard], [{ ...guard, x: 1.2 }], 0, 3, SHEET), false, 'moving it is fine');
+  assert.equal(removedSafeGuard([gone], [gone], 0, 3, SHEET), false, 'it was already gone');
+  const inHouse = at(1, 0);
+  assert.equal(removedSafeGuard([inHouse], [{ ...inHouse, inPlay: false }], 0, 2, SHEET), false);
 });
 
 test('a guard lies between the hog line and the tee line, clear of the house', () => {

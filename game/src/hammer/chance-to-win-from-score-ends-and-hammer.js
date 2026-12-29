@@ -3,7 +3,7 @@
 import { ENDS_PER_MATCH } from '../rules/closest-stones-score-and-pass-the-hammer.js';
 
 /** Out of the ends played skip against skip, how many gave the hammer side each score. Minus is a steal. */
-export const ENDS_BY_HAMMER_SCORE = { '-4': 1, '-3': 7, '-2': 21, '-1': 89, 0: 4, 1: 165, 2: 104, 3: 52, 4: 13, 5: 1 };
+export const ENDS_BY_HAMMER_SCORE = { '-3': 1, '-2': 11, '-1': 47, 0: 12, 1: 160, 2: 115, 3: 27, 4: 4 };
 
 const outcomes = Object.entries(ENDS_BY_HAMMER_SCORE).map(([points, count]) => [Number(points), count]);
 const played = outcomes.reduce((sum, [, count]) => sum + count, 0);

@@ -4,7 +4,7 @@
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { ICE_DRAG, copyIce, createIce, createStone, releaseStone, slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { previewPath } from '../game/src/shots/drag-sets-line-and-weight.js';
-import { distanceToButton, isGuard, isMatchOver, nextHammer, removedSafeStone, scoreEnd, teamToThrow } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
+import { distanceToButton, isGuard, isMatchOver, nextHammer, removedSafeGuard, scoreEnd, teamToThrow } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
 
 const MATCHES = Number(process.argv[2] ?? 100);
 const LINE_ERROR = 0.0025;
@@ -55,7 +55,7 @@ function throwIt(ice, team, nth, chips, shot) {
   const before = copyIce(ice);
   const stone = releaseStone(ice, createStone({ team, chips }), shot);
   slideUntilRest(ice);
-  if (!removedSafeStone(before.stones, ice.stones, team, nth)) return { ice, stone };
+  if (!removedSafeGuard(before.stones, ice.stones, team, nth, ice.sheet)) return { ice, stone };
   stone.inPlay = false;
   before.stones.push(stone);
   return { ice: before, stone };
