@@ -15,7 +15,9 @@ Preparation done. Waiting for the entrant's ok on PLAN.md. No game code written.
 ## Done
 - Kit downloaded; all 24 files match the published sha256 list. It is in `.local/kit` (not committed).
 - vendor/makefun-game.ts is byte for byte the kit's copy. MIT LICENSE, main.ts and a placeholder page are in place.
-- Trial bundle made and scanned. Nothing uploaded.
+- Trial bundle made and scanned. Nothing uploaded. Kit check on commit 6958ec4: 15 passed, 2 failed, 8 skipped.
+  Transcript checks pass (authorship 100%) except thinking_revised. The two failures are expected before a game exists:
+  screenshot_caps (no screenshots yet) and thinking_revised (no file improved in a second step yet).
 
 ## Facts to remember
 - Sessions include one page-reading subagent, started before the no-subagents rule and stopped by the entrant. It stays in.
@@ -24,6 +26,8 @@ Preparation done. Waiting for the entrant's ok on PLAN.md. No game code written.
 - A GitHub entry needs the README badges, the About website and topic, and .makefun/owner.json unless the repository's owner
   is the GitHub login linked to the make.fun account.
 - A source-bundle entry would need the kit's `init` as the first commit of a new repository. This one is set up for GitHub.
+
+- Bundle in a separate command after writing files: the session log records a write only once its command ends.
 
 ## Commands
     node .local/kit/cli/makefun.mjs bundle --repo . --only claude --effort medium --out .local/trial.tar.gz --notes "..."
