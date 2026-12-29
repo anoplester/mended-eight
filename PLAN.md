@@ -2,7 +2,7 @@
 
 > Every hard hit chips a stone, and your eight must last the winter.
 
-Status: approved by the entrant on Dec 29. Step 1 (physics) and step 2 (one full match against the rival) are built.
+Status: approved by the entrant on Dec 29. Steps 1 (physics), 2 (one full match) and 3 (the look, chips that matter, the winter between matches) are built. Next: eight rivals, sound, polish.
 
 ## What wins
 The judge never plays. It sees one sheet (cover fitted in 768 x 480, the other shots about 253 x 158 each) and a short
@@ -12,9 +12,9 @@ place gets a human look, and the top 10 are hosted for anyone to play, so the ga
 | Judging clause | Label on screen | Shot | File |
 |---|---|---|---|
 | 1. House from above, both teams' stones | (the picture itself) | 1, 2 | drawing files |
-| 1. Brush trail | SWEEPING + metres gained | 1 | sweeping-bends-the-line.js |
+| 1. Brush trail | two sweepers, SWEPT and UNSWEPT, metres gained | 1 | sweeping-bends-the-line.js |
 | 1. End, hammer, score | END 4 OF 4, HAMMER, number plates | 1, 4 | scoreboard drawing file |
-| 2. Believable slide and curl | FRESH STONE path against chipped path | 1 | heavy-stones-slide-and-curl.js, chipped-stones-curl-more.js |
+| 2. Believable slide and curl | CHIPPED path against FRESH STONE path, gap in cm | 2 | heavy-stones-slide-and-curl.js, chipped-stones-curl-more.js |
 | 2. Take-outs and draws both worth playing | TAKE-OUT, STONE 5 CHIPPED | 2 | hard-hits-chip-the-stone.js, rival-skip-draws-or-takes-out.js |
 | 2. Hammer and last-stone advantage | 1 TAKE ONE / 2 BLANK, KEEP HAMMER, with chances | 1 | take-one-or-blank-for-the-hammer.js |
 | 2. An end that rewards a plan | PLAN: SCORE TWO, graded, with the cause | 1, 4 | each-end-is-graded-against-your-plan.js |
@@ -22,7 +22,7 @@ place gets a human look, and the top 10 are hosted for anyone to play, so the ga
 | 3. Sweeping visibly bends the line | trail beside the unswept path | 1 | sweeping-bends-the-line.js |
 | 3. Stones rest where physics says | measured distance to the button | 4 | closest-stones-score-and-pass-the-hammer.js |
 | 4. Scoreboard in the sport's spirit, character | number plates on the roof railing, dusk city | 1, 4 | scoreboard and rink drawing files |
-| 4. Original idea | THE WINTER TAKES ITS TOLL: eight stones, three bills | 3 | purse-never-pays-for-everything.js, season file |
+| 4. Original idea | UNPAID: STONES AND ICE, eight stones, three bills, one purse | 3 | purse-never-pays-for-everything.js, twelve-matches-with-the-same-eight-stones.js |
 | 5. One clear job per file | (source outline) | - | all |
 
 ## Physics
@@ -32,7 +32,7 @@ One function, `slideOneStep(ice, isSweeping)`, fixed at 1/120 s, no randomness i
 - Curl: a sideways pull that grows as the stone slows, set by the turn. A fresh draw curls 1.18 m, two thirds of it in the last
   6.4 m.
 - Full sweeping: friction x 0.9 at full strength gives +2.9 m on a draw. It also scales curl down. Tired sweepers get only part of both.
-- Chips (0-6 per stone): each adds friction and more curl. The curl gain must always beat the curl lost to the shorter run.
+- Chips (0-6 per stone): damage compounds, chips x (0.6 + 0.2 x chips), and worn ice makes it bite harder, for both sides. The curl gain must always beat the curl lost to the shorter run.
 - Collisions: equal and opposite impulse along the line of centres, restitution below 1, a little spin transfer, then overlap
   removal. Chips come from the closing speed: from 1.5 m/s the thrown stone chips, from 1.7 m/s the struck stone does too.
 - Lighter reground stones slide the same distance (true of real ice friction) but hit softer and get knocked further.
@@ -57,7 +57,7 @@ until a grade. The first 11, under game/src/:
 8. rivals/rival-skip-draws-or-takes-out.js (built)
 9. hammer/take-one-or-blank-for-the-hammer.js (built, listed fourth)
 10. plans/each-end-is-graded-against-your-plan.js (built)
-11. club/purse-never-pays-for-everything.js (step 3)
+11. club/purse-never-pays-for-everything.js (built, listed fifth, with club/twelve-matches-with-the-same-eight-stones.js after it)
 
 Then sheet/sheet-dimensions.js (built; the core receives the sheet as a value, so it never pulls this file up the list), the
 season, drawing, sound, match flow, screenshot scenes and main.
@@ -67,10 +67,19 @@ Drawing is plain 2D canvas and sound is made in code, so no library or asset is 
 ## Shots
 Real renders of the real page playing fixed seeds (tests/photograph-the-match.js, run through Playwright). JPEG, 1280 x 800,
 under 256 KiB, never edited.
-1. LAST STONE: hammer stone sliding, broom trail behind it, chipped path against FRESH STONE, called choice lit.
-2. Take-out at impact: STONE 5 CHIPPED, called against thrown, and what the chip does to curl and run.
+1. LAST STONE: hammer stone being swept, both paths named SWEPT and UNSWEPT, called choice lit, match 9 of 12.
+2. Take-out at impact: granite flying, CHIPPED path beside FRESH STONE with the gap in cm, called against thrown.
 3. Between matches: eight stones, three bills, purse, season board.
 4. End result: PLAN MADE or PLAN FAILED with the cause, measured stones, score by end.
+
+## The winter (step 3)
+- Twelve matches, the same eight stones. Purse holds 64 at most; regrind 10 a stone, flood 25, rest 30: all three never fit.
+- A match pays 10 at the door whatever happens (one regrind), a crowd of 12 / 8 / 3 / 0 more by how worn the ice is, 10 for a
+  win, 2 a point, and 2 to 15 for each plan made, more for the rarer ones.
+- Regrind: every chip off, 0.9 kg lighter for good, never under 13 kg. Unflooded ice: chips bite 1.1, 1.4, 1.9 times as hard.
+- Unrested sweepers start 30% weaker each match, down to 10%. The same four throw, so a careless release strays up to twice
+  as far; a steady one is untouched, so the error still comes from the hand.
+- Tannery Row hits, Lantern Steps guards, Old Ferry freezes, Bell Tower blanks. Their hands are less sure early in the winter.
 
 ## Agreed changes to the spec
 1. FIVE STONES A SIDE EACH END, not eight. The screen says 5 OF 8 THIS END. If all eight are thrown every end, nothing can be saved and the core choice is only

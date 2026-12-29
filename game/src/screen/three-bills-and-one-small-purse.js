@@ -169,7 +169,7 @@ function drawWinter(pen, winter, asksAgain) {
     writeWrapped(pen, club.line, 664, 754, 330, { size: 20, line: 24 });
   }
   button(pen, newWinterButton, asksAgain ? 'SURE?' : 'NEW WINTER', { size: 17, slate: '#3a3350', color: asksAgain ? COLORS.bad : COLORS.quiet });
-  button(pen, playButton, isWinterOver(winter) ? 'PLAY AGAIN' : `MATCH ${winter.played + 1}`, { size: 36, slate: COLORS.warm, color: COLORS.ink });
+  button(pen, playButton, isWinterOver(winter) ? 'PLAY AGAIN' : `MATCH ${winter.played + 1}`, { size: 33, slate: COLORS.warm, color: COLORS.ink });
 }
 
 function button(pen, box, words, { size, slate, color }) {

@@ -40,7 +40,7 @@ export function drawPlanCard(pen, offered, shares, pays) {
     sign(pen, box, { slate: '#3b3150', frame: COLORS.warm, snow: false });
     write(pen, `${i + 1} ${plan}`, box.x + 11, box.y + 34, { size: 21, weight: 800, color: COLORS.warm });
     const below = writeWrapped(pen, PLANS[plan], box.x + 11, box.y + 57, box.width - 18, { size: 18, weight: 600 });
-    if (shares[plan] !== undefined) write(pen, `${percent(shares[plan])} make it, pays ${pays(plan)}`, box.x + 11, below + 1, { size: 16, weight: 700, color: COLORS.good });
+    if (shares[plan] !== undefined) write(pen, `${percent(shares[plan])} made, pays ${pays(plan)}`, box.x + 11, below + 1, { size: 16, weight: 700, color: COLORS.good });
   });
 }
 export const planButton = (i) => ({ x: SIGN.x + 9, y: SIGN.y + 80 + i * 121, width: SIGN.width - 18, height: 114 });

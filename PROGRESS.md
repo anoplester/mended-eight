@@ -1,29 +1,39 @@
 # Progress
 
 ## Now
-Step 2 (one full match against the rival skip) is built. The entrant has not play-tested anything; play tests are optional.
-Wait for their ok before step 3 (between matches). Nothing has been submitted.
+Step 3 (the look, chips that matter, the winter between matches) is built. The entrant has not play-tested anything; play tests
+are optional. Nothing has been submitted or pushed. Next, only after their ok: Round 1 submit by SUBMIT-BY-HAND.md, then eight
+rivals, sound (there is none yet), polish.
 
-## Balance, Dec 29, real rival, 200 matches a comparison, sides swapped (tests/balance.mjs and friends)
-Before = stand-in skips, chips from 0.9 / 1.7 m/s, guards safe until the 4th.
-| | Before | Now |
+## Balance, Dec 29, final step 3 rules (chips compound; 200 matches a comparison, sides swapped)
+| | good-1 | good-3 |
 |---|---|---|
-| Full skip beats never hits | 196 of 200 | 149 of 200 |
-| Full skip beats always hits | 30 of 200 | 138 of 200 |
-| Draw first beats take-out first | - | 94 of 200 |
-| Chips a side a match | 15.4 | 2.6 (100 self-play matches), target was 3 to 5 |
-| Hammer scores / steals / blanks | - | 74.0% / 20.7% / 5.3% (another 100 matches: blanks 2.4%) |
-| Points an end, hammer / other | 1.44 / 0.49 | 1.28 / 0.26 |
-| Freshest stone picked, when there was a choice | - | 923 of 1442 |
-| Fresh set beats 2 chips on every stone | - | 102 of 200: two chips do not hurt yet |
-| Fresh set beats 4 chips on every stone | - | 147 of 200 |
-| TAKE ONE or BLANK is a real choice | - | 19 of 100 matches; blanking wins more often after all 20 |
-| Plan made when played for, with hammer | - | SCORE TWO 108 of 211, BLANK 38 of 251 |
-| Plan made when played for, without | - | SCORE TWO 14 of 216, STEAL 43 of 211, BLANK 44 of 88 |
-- Rules tried and dropped: all stones safe until the 6th (no blanks possible), all safe until the 4th (blanks 1.0%).
-- Sweepers: a full sweep costs about 30%; they get 12% back after each stone and 35% between ends.
-- Slowest stone for the rival: 0.93 s with 8 lanes running in Node, 0.27 s of thinking in the page.
-- The autopilot with the same hand as the rival won 17 of 32 seeded matches through the page's own turn flow.
+| Fresh set beats 2 chips on every stone | 102 of 200 | 127 of 200 (target 115 to 130) |
+| Fresh set beats 4 chips on every stone | 147 of 200 | 158 of 200 |
+| Full skip beats never hits / always hits | 149 / 138 | 156 / 132 |
+| Draw first beats take-out first | 94 | 109 |
+| Chips a side a match, self play | 2.6 | 2.9 (50 matches) |
+| TAKE ONE or BLANK is a real choice | 19 of 100 matches | 24 of 120; blanking better in 17 of 24 with misses counted |
+
+One worn part at a time, 160 matches, before damage compounded: hand 1.6 times as unsteady won 66, 2.4 times 42; stones at
+14 kg won 49; weak brooms alone cost the skip nothing (84), which is why tired arms also widen a careless release.
+
+Clubs against the full skip, 80 matches each: Tannery Row won 36 (58% take-outs, 4.7 chips), Lantern Steps 22 (36% guards, 57%
+draws), Old Ferry 26 (40% freezes), Bell Tower 36 (27% thrown through, 48 blank ends of 345).
+
+Whole winters, the autopilot skip as player (tests/play-winters.mjs, seeds from 201):
+| Habit | Matches won | Won of 4 in the last third |
+|---|---|---|
+| By need | 314 of 480 (65%) | 2.55 |
+| Only rests | 286 of 480 (60%) | 1.82 |
+| Only regrinds | 104 of 240 (43%) | 1.25 |
+| Only floods | 95 of 240 (40%) | 0.70 |
+| Pays nothing | 87 of 240 (36%) | 0.80 |
+
+By need against only rests is likely, not certain, over a whole winter; in the last third it is clear.
+
+Tried and dropped: a skip that throws light and sweeps (78 and 87 of 160, no gain); ice wear with no crowd money (flooding was
+worth nothing, and only resting tied with choosing by need, 117 against 124 of 204).
 
 ## Standing instructions
 - The entrant states they typed the first message themselves, so the prompt origin is "typed".
@@ -53,11 +63,15 @@ Before = stand-in skips, chips from 0.9 / 1.7 m/s, guards safe until the 4th.
 - The bundler also takes the entrant's global CLAUDE.md, settings.json and skill files. The rules require instruction files.
 - A GitHub entry needs the README badges, the About website and topic, and .makefun/owner.json unless the repository's owner
   is the GitHub login linked to the make.fun account.
-- A source-bundle entry would need the kit's `init` as the first commit of a new repository. This one is set up for GitHub.
+- A source-bundle entry is not possible for this build: its anchor line had to be in the session before any code. Enter by GitHub.
+- The reward is locked in an escrow, so every entry must be signed with the entrant's own Solana wallet file.
+- Close every headless browser a page script opens, even on an error: three left open made each match eight times slower.
 
 - Bundle in a separate command after writing files: the session log records a write only once its command ends.
 
 ## Commands
+    node tests/play-winters.mjs 9 "only rests,by need"      node tests/how-the-clubs-differ.mjs 80
+    node tests/what-wear-costs.mjs 160 "legs at 0.4"
     node .local/kit/cli/makefun.mjs bundle --repo . --only claude --effort medium --mcp "playwright=stdio:npx @playwright/mcp@latest" --out .local/trial.tar.gz --notes "..."
     node .local/kit/cli/makefun.mjs check --kit .local/kit --repo . --transcripts .local/trial.tar.gz
     MAKEFUN_OUTPUT_DIR=out node main.ts
