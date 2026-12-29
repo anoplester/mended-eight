@@ -1,6 +1,6 @@
 // Plays full skip against full skip and prints the two measured tables the skip and the hammer choice use:
 //   node tests/measure-ends.mjs [matches] [share of random exploring shots]
-// Take ENDS_BY_HAMMER_SCORE from a run with 0 exploring, READING from one with 0.35.
+// Take ENDS_BY_HAMMER_SCORE from a run with 0 exploring, READING from one with 0.5 and 260 matches.
 // ENDS_BY_HAMMER_SCORE goes in chance-to-win-from-score-ends-and-hammer.js, READING in
 // read-the-ice-before-the-end-is-over.js. The skip's play depends on both, so run it again until they settle.
 import { playMatches } from './play-matches.mjs';
