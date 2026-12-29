@@ -1,6 +1,7 @@
 // From a drag to a throw. How far you pull calls the weight, through three zones: guard, draw and take-out.
 // Where you point sets the line. If the hand is still moving when it lets go, the stone leaves a little
 // heavier or lighter than called, but never in another zone.
+import { HARD_HIT_SPEED } from '../stones/hard-hits-chip-the-stone.js';
 import { ICE_DRAG, copyIce, createStone, releaseStone, slideOneStep } from '../stones/heavy-stones-slide-and-curl.js';
 
 const speedToRun = (metres) => Math.sqrt(2 * ICE_DRAG * metres);
@@ -8,9 +9,12 @@ const speedToRun = (metres) => Math.sqrt(2 * ICE_DRAG * metres);
 /** Pull is 0 to 1. Speeds are m/s at the near hog line, for a fresh stone's stopping place. */
 export const WEIGHT_ZONES = [
   { name: 'GUARD', fromPull: 0.08, toPull: 0.35, slowest: speedToRun(22.4), fastest: speedToRun(26.2) },
-  { name: 'DRAW', fromPull: 0.35, toPull: 0.72, slowest: speedToRun(26.2), fastest: speedToRun(30) },
+  { name: 'DRAW', fromPull: 0.35, toPull: 0.72, slowest: speedToRun(26.2), fastest: speedToRun(31.6) },
   { name: 'TAKE-OUT', fromPull: 0.72, toPull: 1, slowest: 2.45, fastest: 3.2 },
 ];
+
+/** Thrown from here up, a fresh stone still reaches the tee fast enough to chip on a full hit. */
+export const CHIPPING_STARTS_AT = Math.sqrt(HARD_HIT_SPEED ** 2 + 2 * ICE_DRAG * 28.35);
 
 /** The most a careless release changes the speed, and the much smaller part that is the ice's own. */
 export const MOST_RELEASE_SLIP = 0.018;

@@ -4,7 +4,7 @@ import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { copyIce, createIce, createStone, releaseStone, slideOneStep, slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { STONE_RADIUS } from '../game/src/stones/struck-stones-take-the-weight.js';
 import { HARD_HIT_SPEED, MOST_CHIPS, STRUCK_STONE_CHIPS_SPEED } from '../game/src/stones/hard-hits-chip-the-stone.js';
-import { WEIGHT_ZONES, previewPath, thrownSpeed, weightFromPull } from '../game/src/shots/drag-sets-line-and-weight.js';
+import { CHIPPING_STARTS_AT, WEIGHT_ZONES, previewPath, thrownSpeed, weightFromPull } from '../game/src/shots/drag-sets-line-and-weight.js';
 
 const DRAW_SPEED = Math.sqrt(2 * 0.0797 * 28.35);
 
@@ -148,6 +148,20 @@ test('the same throw always ends in the same place, and the aim line is the real
   slideUntilRest(quiet);
   assert.deepEqual(path.at(-1), { x: thrown.x, y: thrown.y });
   assert.notEqual(copyIce(quiet).stones[0], thrown);
+});
+
+test('a controlled take-out is free and a heavy one chips, just where the scale says', () => {
+  const chipsAfter = (speed) => {
+    const ice = createIce(SHEET, [createStone({ team: 1, y: 0 })]);
+    const path = previewPath(createIce(SHEET), { speed, angle: 0, turn: 1 }, 1);
+    const y = path.find((point) => point.x >= -0.29).y;
+    const thrown = releaseStone(ice, createStone(), { speed, angle: Math.atan2(-y, 28.06), turn: 1 });
+    slideUntilRest(ice);
+    assert.ok(thrown.hasTouched);
+    return thrown.chips;
+  };
+  assert.equal(chipsAfter(CHIPPING_STARTS_AT - 0.05), 0);
+  assert.equal(chipsAfter(CHIPPING_STARTS_AT + 0.05), 1);
 });
 
 test('side, back line and hog line take stones out', () => {

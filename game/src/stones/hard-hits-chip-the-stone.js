@@ -1,10 +1,10 @@
-// A hard hit knocks a chip out of the stone that was thrown. The stone it strikes needs a much harder
-// hit to chip. Chips stay on a stone from end to end and match to match.
+// A hard hit knocks a chip out of the stone that was thrown. The stone it strikes needs an even harder
+// hit to chip. A controlled take-out costs nothing. Chips stay on a stone from end to end and match to match.
 
 /** Closing speed, in m/s, from which a hit is hard enough to chip the thrown stone. */
-export const HARD_HIT_SPEED = 0.9;
+export const HARD_HIT_SPEED = 1.8;
 /** Closing speed, in m/s, from which the stone that was struck chips too. */
-export const STRUCK_STONE_CHIPS_SPEED = 1.7;
+export const STRUCK_STONE_CHIPS_SPEED = 2.2;
 /** A stone never carries more chips than this, so it can always still be thrown. */
 export const MOST_CHIPS = 6;
 

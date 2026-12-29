@@ -1,10 +1,10 @@
-// The rules of an end: who scores, who throws last next time, which guards are safe, and when it is over.
+// The rules of an end: who scores, who throws last next time, which stones are safe, and when it is over.
 import { STONE_RADIUS } from '../stones/struck-stones-take-the-weight.js';
 
 export const STONES_PER_SIDE = 5;
 export const ENDS_PER_MATCH = 4;
-/** Opposing guards are safe until this stone of the end (a full ten-stone end's share of the real rule). */
-export const FIRST_STONE_THAT_MAY_REMOVE_A_GUARD = 4;
+/** No opposing stone may be knocked out of play before this stone of the end. */
+export const FIRST_STONE_THAT_MAY_REMOVE = 6;
 
 export const distanceToButton = (stone) => Math.hypot(stone.x, stone.y);
 export const touchesHouse = (stone, sheet) => stone.inPlay && distanceToButton(stone) <= sheet.houseRadius + STONE_RADIUS;
@@ -34,10 +34,10 @@ export function isGuard(stone, sheet) {
   return stone.inPlay && stone.x < 0 && stone.x - STONE_RADIUS > sheet.farHogLine && !touchesHouse(stone, sheet);
 }
 
-/** Whether stone `nth`, thrown by `team`, took an opposing guard out of play too early. */
-export function removedSafeGuard(before, after, team, nth, sheet) {
-  if (nth >= FIRST_STONE_THAT_MAY_REMOVE_A_GUARD) return false;
-  return before.some((stone, i) => stone.team !== team && isGuard(stone, sheet) && !after[i].inPlay);
+/** Whether stone `nth`, thrown by `team`, knocked an opposing stone out of play while all were still safe. */
+export function removedSafeStone(before, after, team, nth) {
+  if (nth >= FIRST_STONE_THAT_MAY_REMOVE) return false;
+  return before.some((stone, i) => stone.team !== team && stone.inPlay && !after[i].inPlay);
 }
 
 /** After `endsPlayed` ends: over once the ends are done and the score is not level. Level means an extra end. */
