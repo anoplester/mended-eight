@@ -11,20 +11,22 @@ import { autopilot, runOn } from './autopilot.mjs';
 
 /**
  * Play `game` on to the wanted moment. Answers what is on the ice then, or null if this match never gets there.
- * `changesMind` { end, nth, seed }: from that stone on, your side throws with another hand and other ideas. The match is
- * still played stone by stone, and comes out the same every time.
+ * `changesMind` { end, nth, seed, style }: from that stone on, your side throws with another hand and other ideas; a list
+ * changes hands more than once. The match is still played stone by stone, and comes out the same every time.
+ * `closeScore` is the most points a side may lead by.
  */
-export function playTo(game, { seed, moment, keepsChipped, gap = 0, fromEnd = 2, stones = 0, playsFor = null, style = 'full', apart = 0.15, near = [], giveUp = () => false, changesMind = null }) {
+export function playTo(game, { seed, moment, keepsChipped, gap = 0, fromEnd = 2, stones = 0, playsFor = null, style = 'full', apart = 0.15, needsOtherHardness = true, closeScore = Infinity, near = [], giveUp = () => false, changesMind = null }) {
   let pilot = autopilot(seed, { keepsChipped, playsFor, style });
   const { match } = game;
+  const changes = [changesMind ?? []].flat();
   while (game.phase !== 'result') {
     if (giveUp(game)) return null;
-    if (changesMind && match.endNumber === changesMind.end && match.nth === changesMind.nth) {
-      pilot = autopilot(changesMind.seed, { keepsChipped, playsFor, style });
-      changesMind = null;
+    if (match.endNumber === changes[0]?.end && match.nth === changes[0].nth) {
+      const { seed: other, style: otherStyle = style } = changes.shift();
+      pilot = autopilot(other, { keepsChipped, playsFor, style: otherStyle });
     }
-    if (moment === 'cover' && game.phase === 'choice' && match.endNumber >= fromEnd) {
-      const found = takeTheClearlyBetterPoint(game, { stones, apart });
+    if (moment === 'cover' && game.phase === 'choice' && match.endNumber >= fromEnd && Math.abs(match.score[0] - match.score[1]) <= closeScore) {
+      const found = takeTheClearlyBetterPoint(game, { stones, apart, needsOtherHardness });
       if (found?.isTaken) return found;
       if (found) near.push(found);
     }
@@ -51,14 +53,14 @@ const CLEARLY = 0.2;
  * At TAKE ONE or BLANK: is taking one clearly better and easier or harder than the blank, and is there a draw that
  * scores only because it is swept? Then throw it, up to the picture. Answers null when the moment is nothing special.
  */
-function takeTheClearlyBetterPoint(game, { stones, apart }) {
+function takeTheClearlyBetterPoint(game, { stones, apart, needsOtherHardness }) {
   const { match, choice } = game;
   const lying = match.ice.stones.filter((stone) => stone.inPlay);
   const by = choice.one.winsCountingMisses - choice.blank.winsCountingMisses;
   const [one, blank] = [howHard(choice.one.shotWorks), howHard(choice.blank.shotWorks)];
   const moment = { end: match.endNumber, score: [...match.score], one: choice.one.winsCountingMisses, blank: choice.blank.winsCountingMisses, hard: [one, blank], inPlay: lying.length + 1, yours: lying.filter((stone) => stone.team === 0).length + 1 };
   // The stone about to be thrown counts too.
-  if (by < apart || one === blank || lying.length + 1 < stones || moment.yours < 2 || moment.yours > lying.length) return moment;
+  if (by < apart || (needsOtherHardness && one === blank) || lying.length + 1 < stones || moment.yours < 2 || moment.yours > lying.length) return moment;
   const throws = drawsThatNeedTheBrooms(match, lying);
   moment.draws = throws.length;
   if (throws.length === 0) return moment;
