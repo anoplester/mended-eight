@@ -17,8 +17,9 @@ const MOVES_IN = 0.35;
 /** Where the camera wants to be for what the match shows now: { scale, toX }. */
 export function viewFor({ phase, match, slide }) {
   if (phase === 'result') return BESIDE_THE_BOARD;
-  if (phase === 'aim') return FAR_VIEW;
-  const { toX } = FAR_VIEW;
+  // A stone right behind the house must not be cut off by the edge of the ice.
+  const toX = Math.max(FAR_VIEW.toX, ...match.ice.stones.filter((stone) => stone.inPlay).map((stone) => stone.x + ROOM_ROUND_A_STONE));
+  if (phase === 'aim') return { scale: FAR_VIEW.scale, toX };
   let scale = CLOSEST;
   for (const stone of match.ice.stones) {
     if (!stone.inPlay) continue;

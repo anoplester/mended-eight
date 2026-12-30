@@ -77,7 +77,7 @@ function drawBothPaths(pen, { ifSwept, ifUnswept }) {
 function whatMustShow({ match, slide }) {
   const paths = [slide.ifSwept, slide.ifUnswept].filter(Boolean);
   return [
-    [0, 0, 0.2],
+    [0, 0, 0.4],
     ...match.ice.stones.filter((stone) => stone.inPlay && stone !== slide.stone).map((stone) => [stone.x, stone.y, DRAWN_RADIUS]),
     ...paths.flatMap(({ points, stop }) => [...points.filter((point) => point.x > slide.stone.x - 1).map((point) => [point.x, point.y, 0.03]), ...(stop ? [[stop.x, stop.y, DRAWN_RADIUS]] : [])]),
   ];

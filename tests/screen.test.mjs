@@ -2,6 +2,7 @@
 // and when the roof cheers.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { STONE_RADIUS } from '../game/src/stones/struck-stones-take-the-weight.js';
 import { DRAWN_RADIUS, placeStones } from '../game/src/screen/bigger-stones-that-touch-truly.js';
 import { FAR_VIEW, viewFor } from '../game/src/screen/camera-closes-in-on-the-house.js';
@@ -66,6 +67,9 @@ test('the camera keeps every stone in view, close on the house and far back for 
     assert.ok(HOUSE.width - (toX - x) * scale > STONE_RADIUS * scale, `stone at ${x} along`);
     assert.ok(HOUSE.height / 2 - Math.abs(y) * scale > STONE_RADIUS * scale, `stone at ${y} across`);
   }
+  // As far back as a stone can lie and still be in play, it shows whole at the right edge too.
+  const farBack = SHEET.houseRadius + STONE_RADIUS - 0.01;
+  for (const phase of ['look', 'aim']) assert.ok(see(lying([farBack, 0.4]), phase).toX - farBack > DRAWN_RADIUS, phase);
 });
 
 test('the roof cheers what helps you, groans at what hurts, and gasps at a hard hit', () => {
