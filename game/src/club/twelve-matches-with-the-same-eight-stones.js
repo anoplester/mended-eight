@@ -6,6 +6,8 @@ import { TIN_HOLDS, earnings, priceOf, putInTheTin } from './purse-never-pays-fo
 
 export const MATCHES_IN_A_WINTER = 12;
 const STONES = 8;
+/** Matches grow as the winter closes in: four ends, six from the ninth match, and eight in the final. */
+export const endsOfMatch = (played) => (played >= MATCHES_IN_A_WINTER - 1 ? 8 : played >= 8 ? 6 : 4);
 /** A regrind takes every chip off a stone, and this much granite with them, for good. */
 export const REGRIND_TAKES_KG = 0.9;
 export const LIGHTEST_STONE = 13;
@@ -48,6 +50,7 @@ export function nextMatch(winter) {
   // One more chip in the rival's set for every match of the winter gone by.
   const theirs = Array.from({ length: STONES }, (_, i) => Math.floor((winter.played + STONES - 1 - i) / STONES));
   return {
+    endsToPlay: endsOfMatch(winter.played),
     hammer: winter.played % 2,
     chips: [winter.stones.map((stone) => stone.chips), theirs],
     masses: [winter.stones.map((stone) => stone.mass), []],

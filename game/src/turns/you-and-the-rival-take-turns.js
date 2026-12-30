@@ -4,7 +4,7 @@ import { SHEET } from '../sheet/sheet-dimensions.js';
 import { ICE_DRAG, STEP_SECONDS, copyIce, slideOneStep, slideUntilRest } from '../stones/heavy-stones-slide-and-curl.js';
 import { angleToTee, previewPath, thrownSpeed, weightFromPull } from '../shots/drag-sets-line-and-weight.js';
 import { distanceToButton, scoreEnd, touchesHouse } from '../rules/closest-stones-score-and-pass-the-hammer.js';
-import { STONES_PER_END, finishThrow, startMatch, startNextEnd, stonesLeftToPick, teamUp, throwStone } from '../match/four-ends-five-of-eight-stones.js';
+import { STONES_PER_END, finishThrow, startMatch, startNextEnd, stonesLeftToPick, teamUp, throwStone } from '../match/five-of-eight-stones-each-end.js';
 import { throwByHand } from '../luck/same-seed-same-luck.js';
 import { callSweepers, thinkOverShot } from '../rivals/rival-skip-draws-or-takes-out.js';
 import { MOST_POINTS, worthOfIce } from '../rivals/read-the-ice-before-the-end-is-over.js';
@@ -29,8 +29,8 @@ const TRACK_EVERY_STEPS = 12;
 const BROOMS_DOWN_IN = 0.25;
 
 /** Phases: plan, weighing, choice, aim, thinking, call, slide, look, end, result. */
-export function startPlaying({ hammer = YOU, chips, masses, legs, chipBite, luck, rivalName = 'The Neighbours', temper = 'full', shaky = [1, 1], onward = 'PLAY AGAIN', opening = null, now = () => performance.now() }) {
-  const game = { match: startMatch(SHEET, { hammer, chips, masses, legs, chipBite }), luck, now, rivalName, temper, shaky, onward, opening, clock: 0, phase: 'plan', wait: 0, grades: [], swings: [], turn: 1, held: 1 };
+export function startPlaying({ endsToPlay, hammer = YOU, chips, masses, legs, chipBite, luck, rivalName = 'The Neighbours', temper = 'full', shaky = [1, 1], onward = 'PLAY AGAIN', opening = null, fillsThePurse = true, now = () => performance.now() }) {
+  const game = { match: startMatch(SHEET, { endsToPlay, hammer, chips, masses, legs, chipBite }), luck, now, rivalName, temper, shaky, onward, opening, fillsThePurse, clock: 0, phase: 'plan', wait: 0, grades: [], swings: [], turn: 1, held: 1 };
   startEnd(game);
   return game;
 }
@@ -318,7 +318,7 @@ export function goOn(game) {
 function whatDecidedIt({ match, swings }) {
   const won = match.score[YOU] > match.score[RIVAL] ? 1 : -1;
   const top = swings.reduce((a, b) => (b.moved * won > a.moved * won ? b : a));
-  return `${top.endNumber > 4 ? 'Extra end' : `End ${top.endNumber}`}: ${nameThrow(top.throw).toLowerCase()} ${top.story}.`;
+  return `${top.endNumber > match.endsToPlay ? 'Extra end' : `End ${top.endNumber}`}: ${nameThrow(top.throw).toLowerCase()} ${top.story}.`;
 }
 
 const everyScore = Array.from({ length: 2 * MOST_POINTS + 1 }, (_, i) => i - MOST_POINTS);

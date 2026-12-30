@@ -1,6 +1,6 @@
 // Puts one frame together from what the match holds. Reads the game, never changes it.
 import { FRESH_ENERGY } from '../sweeping/sweeping-bends-the-line.js';
-import { teamUp } from '../match/four-ends-five-of-eight-stones.js';
+import { teamUp } from '../match/five-of-eight-stones-each-end.js';
 import { weightFromPull } from '../shots/drag-sets-line-and-weight.js';
 import { plansOnOffer } from '../plans/each-end-is-graded-against-your-plan.js';
 import { payForPlan } from '../club/purse-never-pays-for-everything.js';
@@ -86,7 +86,7 @@ export const isSeenAtOnce = ({ wasPutBack }, { lostTo }) => !wasPutBack && lostT
 /** One sign at most, and none while you throw. */
 function drawTheSign(pen, game, yours) {
   const { match, phase, slide, last } = game;
-  if (phase === 'plan') return drawPlanCard(pen, plansOnOffer(match.hammer === YOU), (plan) => payForPlan(plan, match.hammer === YOU));
+  if (phase === 'plan') return drawPlanCard(pen, plansOnOffer(match.hammer === YOU), game.fillsThePurse && ((plan) => payForPlan(plan, match.hammer === YOU)));
   if (phase === 'end') return drawEndCard(pen, match.ends.at(-1), game.grades.at(-1).cause, match.isOver);
   if (game.choice !== null && match.ends.length < match.endNumber) return drawHammerChoice(pen, game.choice, game.chosen);
   if (phase === 'look') return isSeenAtOnce(last, slide) ? undefined : drawCallCard(pen, { title: last.team === YOU ? `YOUR ${last.number}` : `RIVAL ${last.number}`, color: last.team === YOU ? COLORS.you : RIVAL_TEXT, words: last.story });

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { createStone } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { luckFromSeed } from '../game/src/luck/same-seed-same-luck.js';
-import { startMatch, teamUp } from '../game/src/match/four-ends-five-of-eight-stones.js';
+import { startMatch, teamUp } from '../game/src/match/five-of-eight-stones-each-end.js';
 import { finishThinking, thinkOverShot } from '../game/src/rivals/rival-skip-draws-or-takes-out.js';
 import { scoreEnd } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
 

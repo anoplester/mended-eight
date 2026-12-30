@@ -4,7 +4,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { luckFromSeed, throwByHand } from '../game/src/luck/same-seed-same-luck.js';
-import { finishThrow, startMatch, startNextEnd, stonesLeftToPick, teamUp, throwStone } from '../game/src/match/four-ends-five-of-eight-stones.js';
+import { finishThrow, startMatch, startNextEnd, stonesLeftToPick, teamUp, throwStone } from '../game/src/match/five-of-eight-stones-each-end.js';
 import { callSweepers, finishThinking, thinkOverShot } from '../game/src/rivals/rival-skip-draws-or-takes-out.js';
 import { weighTakeOneOrBlank } from '../game/src/hammer/take-one-or-blank-for-the-hammer.js';
 import { CLUBS } from '../game/src/rivals/eight-clubs-play-eight-ways.js';
@@ -24,9 +24,9 @@ function randomIdea(match, team, luck) {
 }
 
 /** One seeded match. `tempers`, `chips` and `plans` are per side. */
-export function playMatch(seed, { tempers = ['full', 'full'], chips, plans = [null, null], hammer = seed % 2, explores = 0, weighsHammer = false, masses, legs, chipBite, shaky = [1, 1] } = {}) {
+export function playMatch(seed, { tempers = ['full', 'full'], chips, plans = [null, null], hammer = seed % 2, explores = 0, weighsHammer = false, masses, legs, chipBite, endsToPlay, shaky = [1, 1] } = {}) {
   const luck = luckFromSeed(seed * 7919 + 13);
-  const match = startMatch(SHEET, { hammer, chips, masses, legs, chipBite });
+  const match = startMatch(SHEET, { endsToPlay, hammer, chips, masses, legs, chipBite });
   const temperOf = (temper) => CLUBS.find((club) => club.name === temper)?.temper ?? temper;
   const kinds = [{}, {}];
   const picks = { fresh: 0, chipped: 0 };
@@ -55,7 +55,7 @@ export function playMatch(seed, { tempers = ['full', 'full'], chips, plans = [nu
     const done = finishThrow(match);
     if (nth < 10) signs.push({ endNumber, nth, signs: signsOnTheIce(match.ice.stones, withHammer, SHEET), inHouse: Math.min(3, stonesInHouse(match.ice.stones, SHEET)) });
     if (done.end !== null) {
-      if (match.isOver || match.endNumber >= 12) break;
+      if (match.isOver || match.endNumber >= match.endsToPlay + 8) break;
       startNextEnd(match);
     }
   }

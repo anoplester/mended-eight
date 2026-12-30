@@ -4,7 +4,7 @@ import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { bellLuck, luckFromSeed, throwByHand } from '../game/src/luck/same-seed-same-luck.js';
 import { CARELESS_HAND, pullForWeight } from '../game/src/shots/drag-sets-line-and-weight.js';
 import { callSweepers, finishThinking, thinkOverShot } from '../game/src/rivals/rival-skip-draws-or-takes-out.js';
-import { stonesLeftToPick } from '../game/src/match/four-ends-five-of-eight-stones.js';
+import { stonesLeftToPick } from '../game/src/match/five-of-eight-stones-each-end.js';
 import { plansOnOffer } from '../game/src/plans/each-end-is-graded-against-your-plan.js';
 import { callPlan, choose, flipTurn, goOn, letGo, passTime, pickStone, setAim } from '../game/src/turns/you-and-the-rival-take-turns.js';
 

@@ -2,7 +2,8 @@
 import { STONE_RADIUS } from '../stones/struck-stones-take-the-weight.js';
 
 export const STONES_PER_SIDE = 5;
-export const ENDS_PER_MATCH = 4;
+/** A match says how many ends it has; this is how many if nobody does. */
+export const ENDS_IN_A_SHORT_MATCH = 4;
 /** No opposing guard may be knocked out of play before this stone of the end. In the house, all is fair. */
 export const FIRST_STONE_THAT_MAY_REMOVE_A_GUARD = 4;
 
@@ -40,7 +41,7 @@ export function removedSafeGuard(before, after, team, nth, sheet) {
   return before.some((stone, i) => stone.team !== team && isGuard(stone, sheet) && !after[i].inPlay);
 }
 
-/** After `endsPlayed` ends: over once the ends are done and the score is not level. Level means an extra end. */
-export function isMatchOver(score, endsPlayed) {
-  return endsPlayed >= ENDS_PER_MATCH && score[0] !== score[1];
+/** After `endsPlayed` of `endsToPlay`: over once the ends are done and the score is not level. Level means an extra end. */
+export function isMatchOver(score, endsPlayed, endsToPlay) {
+  return endsPlayed >= endsToPlay && score[0] !== score[1];
 }

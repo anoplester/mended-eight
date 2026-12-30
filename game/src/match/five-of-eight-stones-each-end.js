@@ -1,7 +1,7 @@
 // One match from the first stone to the last: whose turn it is, which of its eight stones a side still has
 // this end, and what each finished throw and end changes. It knows nothing of screens or skips.
 import { createIce, createStone, releaseStone } from '../stones/heavy-stones-slide-and-curl.js';
-import { STONES_PER_SIDE, isMatchOver, nextHammer, removedSafeGuard, scoreEnd, teamToThrow } from '../rules/closest-stones-score-and-pass-the-hammer.js';
+import { ENDS_IN_A_SHORT_MATCH, STONES_PER_SIDE, isMatchOver, nextHammer, removedSafeGuard, scoreEnd, teamToThrow } from '../rules/closest-stones-score-and-pass-the-hammer.js';
 import { FRESH_STONE_MASS } from '../stones/struck-stones-take-the-weight.js';
 import { FRESH_ENERGY, restSweepers } from '../sweeping/sweeping-bends-the-line.js';
 
@@ -14,12 +14,13 @@ export const REST_BETWEEN_ENDS = 0.35;
 const freshSet = () => Array.from({ length: STONES_IN_A_SET }, () => 0);
 
 /**
- * `chips` and `masses` are each side's, by stone number. `legs` is how much strength each pair of sweepers
+ * `endsToPlay` is how long this match is. `chips` and `masses` are each side's, by stone number. `legs` is how much strength each pair of sweepers
  * brings, and never gets past this match. Side 0 is the player, side 1 the rival.
  */
-export function startMatch(sheet, { hammer = 1, chips = [freshSet(), freshSet()], masses = [[], []], legs = [FRESH_ENERGY, FRESH_ENERGY], chipBite = 1 } = {}) {
+export function startMatch(sheet, { hammer = 1, chips = [freshSet(), freshSet()], masses = [[], []], legs = [FRESH_ENERGY, FRESH_ENERGY], chipBite = 1, endsToPlay = ENDS_IN_A_SHORT_MATCH } = {}) {
   return {
     sheet,
+    endsToPlay,
     sets: chips.map((set, team) => set.map((each, i) => ({ number: i + 1, mass: masses[team][i] ?? FRESH_STONE_MASS, chips: each, chipsBefore: each, thrown: false }))),
     score: [0, 0],
     hammer,
@@ -75,7 +76,7 @@ function finishEnd(match) {
   if (result.team !== null) match.score[result.team] += result.points;
   const end = { ...result, endNumber: match.endNumber, hammer: match.hammer, score: [...match.score], throws: match.throws };
   match.ends.push(end);
-  match.isOver = isMatchOver(match.score, match.endNumber);
+  match.isOver = isMatchOver(match.score, match.endNumber, match.endsToPlay);
   return end;
 }
 

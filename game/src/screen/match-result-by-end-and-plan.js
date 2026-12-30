@@ -6,6 +6,7 @@ import { drawStone } from './stones-show-their-number-and-chips.js';
 export const BOARD = { x: 18, y: 116, width: 640, height: 670 };
 const LEFT = BOARD.x + 26;
 const RIGHT = BOARD.x + BOARD.width - 26;
+const MARKS_BESIDE = 5;
 export const playAgainButton = () => ({ x: BOARD.x + 130, y: 706, width: BOARD.width - 260, height: 62 });
 
 export function drawMatchResult(pen, { match, grades, decided, onward }) {
@@ -28,8 +29,11 @@ export function drawMatchResult(pen, { match, grades, decided, onward }) {
 
   rule(pen, 570);
   const made = grades.filter((grade) => grade.made).length;
-  write(pen, `${made} OF ${grades.length} PLANS MADE`, LEFT, 648, { size: 36, weight: 900, color: made > 0 ? COLORS.warm : COLORS.quiet });
-  grades.forEach((grade, i) => drawMark(pen, RIGHT - 22 - (grades.length - 1 - i) * 46, 636, grade.made));
+  // A long match has more marks than fit beside the words, so they stand in a row below.
+  const isLong = grades.length > MARKS_BESIDE;
+  write(pen, `${made} OF ${grades.length} PLANS MADE`, LEFT, isLong ? 612 : 648, { size: 36, weight: 900, color: made > 0 ? COLORS.warm : COLORS.quiet });
+  const apart = Math.min(46, (RIGHT - LEFT - 38) / (grades.length - 1));
+  grades.forEach((grade, i) => (isLong ? drawMark(pen, LEFT + 19 + i * apart, 654, grade.made) : drawMark(pen, RIGHT - 22 - (grades.length - 1 - i) * 46, 636, grade.made)));
 
   const again = playAgainButton();
   sign(pen, again, { slate: COLORS.warm, frame: '#ffffff', snow: false });

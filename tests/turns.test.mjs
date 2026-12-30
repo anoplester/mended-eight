@@ -5,7 +5,7 @@ import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { luckFromSeed } from '../game/src/luck/same-seed-same-luck.js';
 import { createStone } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { finishThinking } from '../game/src/rivals/rival-skip-draws-or-takes-out.js';
-import { startMatch, startNextEnd, finishThrow, throwStone, stonesLeftToPick, teamUp } from '../game/src/match/four-ends-five-of-eight-stones.js';
+import { startMatch, startNextEnd, finishThrow, throwStone, stonesLeftToPick, teamUp } from '../game/src/match/five-of-eight-stones-each-end.js';
 import { slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { weighTakeOneOrBlank } from '../game/src/hammer/take-one-or-blank-for-the-hammer.js';
 import { gradeEnd, isPlanMade, plansOnOffer } from '../game/src/plans/each-end-is-graded-against-your-plan.js';

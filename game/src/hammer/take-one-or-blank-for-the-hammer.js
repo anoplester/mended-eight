@@ -2,7 +2,7 @@
 // keep it. Both chances come from simulated throws by an ordinary hand, and the chance to win afterwards
 // from the measured table of ends. The choice is only offered when both can really be done.
 import { throwByHand, luckFromSeed } from '../luck/same-seed-same-luck.js';
-import { STONES_PER_END, stonesLeftToPick, teamUp } from '../match/four-ends-five-of-eight-stones.js';
+import { STONES_PER_END, stonesLeftToPick, teamUp } from '../match/five-of-eight-stones-each-end.js';
 import { scoreEnd } from '../rules/closest-stones-score-and-pass-the-hammer.js';
 import { shotsWorthTrying } from '../rivals/shots-worth-trying.js';
 import { tryShot } from '../rivals/rival-skip-draws-or-takes-out.js';

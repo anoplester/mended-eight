@@ -90,7 +90,7 @@ function playMatch(styles, startChips, firstHammer, tally) {
   const sets = startChips.map((make) => Array.from({ length: 8 }, (_, i) => make(i)));
   const score = [0, 0];
   let hammer = firstHammer;
-  for (let ends = 0; !isMatchOver(score, ends) && ends < 9; ends += 1) {
+  for (let ends = 0; !isMatchOver(score, ends, 4) && ends < 9; ends += 1) {
     let ice = createIce(SHEET);
     // Each side brings its five least chipped stones.
     const picks = sets.map((set) => set.map((chips, i) => ({ chips, i })).sort((a, b) => a.chips - b.chips).slice(0, 5));

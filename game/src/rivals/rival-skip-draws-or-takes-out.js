@@ -4,7 +4,7 @@
 import { CHIPPING_STARTS_AT } from '../shots/drag-sets-line-and-weight.js';
 import { copyIce, createStone, releaseStone, slideUntilRest } from '../stones/heavy-stones-slide-and-curl.js';
 import { isGuard, removedSafeGuard, scoreEnd, touchesHouse } from '../rules/closest-stones-score-and-pass-the-hammer.js';
-import { STONES_PER_END, stonesLeftToPick, teamUp } from '../match/four-ends-five-of-eight-stones.js';
+import { STONES_PER_END, stonesLeftToPick, teamUp } from '../match/five-of-eight-stones-each-end.js';
 import { bellLuck, luckFromSeed, throwByHand } from '../luck/same-seed-same-luck.js';
 import { chanceAfterEnd } from '../hammer/chance-to-win-from-score-ends-and-hammer.js';
 import { isPlanMade } from '../plans/each-end-is-graded-against-your-plan.js';

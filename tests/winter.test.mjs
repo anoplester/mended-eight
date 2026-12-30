@@ -8,7 +8,7 @@ import { keepWinter, keptWinter } from '../game/src/club/winter-is-kept-in-this-
 import { shotsWorthTrying } from '../game/src/rivals/shots-worth-trying.js';
 import { slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
-import { startMatch, startNextEnd, throwStone } from '../game/src/match/four-ends-five-of-eight-stones.js';
+import { startMatch, startNextEnd, throwStone } from '../game/src/match/five-of-eight-stones-each-end.js';
 import { CARELESS_HAND, previewPath, thrownSpeed, weightForSpeed } from '../game/src/shots/drag-sets-line-and-weight.js';
 
 const played = (winter, score, chips = winter.stones.map((stone) => stone.chips)) => bookMatch(winter, { score, sets: [chips.map((each) => ({ chips: each })), []] }, []);

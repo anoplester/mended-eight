@@ -3,7 +3,7 @@
 import { betterOption, howHard } from '../hammer/say-which-option-is-better.js';
 import { PLANS } from '../plans/each-end-is-graded-against-your-plan.js';
 import { STONES_PER_SIDE } from '../rules/closest-stones-score-and-pass-the-hammer.js';
-import { STONES_IN_A_SET } from '../match/four-ends-five-of-eight-stones.js';
+import { STONES_IN_A_SET } from '../match/five-of-eight-stones-each-end.js';
 import { COLORS, PLANK, RIVAL_TEXT, SIGN, TEAM_COLORS, percent, sign, sizeToFit, write, writeWrapped } from './where-things-go-on-screen.js';
 import { drawStone } from './stones-show-their-number-and-chips.js';
 

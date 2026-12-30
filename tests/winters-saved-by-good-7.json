@@ -1,0 +1,702 @@
+{
+ "before match 9": {
+  "seed": 77,
+  "played": 8,
+  "purse": 34,
+  "legs": 1,
+  "iceWear": 1,
+  "stones": [
+   {
+    "number": 1,
+    "chips": 1,
+    "mass": 18.1
+   },
+   {
+    "number": 2,
+    "chips": 3,
+    "mass": 19
+   },
+   {
+    "number": 3,
+    "chips": 1,
+    "mass": 19
+   },
+   {
+    "number": 4,
+    "chips": 1,
+    "mass": 18.1
+   },
+   {
+    "number": 5,
+    "chips": 1,
+    "mass": 19
+   },
+   {
+    "number": 6,
+    "chips": 4,
+    "mass": 19
+   },
+   {
+    "number": 7,
+    "chips": 1,
+    "mass": 19
+   },
+   {
+    "number": 8,
+    "chips": 1,
+    "mass": 19
+   }
+  ],
+  "results": [
+   {
+    "rival": "Tannery Row",
+    "you": 2,
+    "them": 1,
+    "won": true,
+    "earned": {
+     "door": 22,
+     "win": 10,
+     "points": 4,
+     "plans": 0,
+     "total": 36
+    },
+    "plansMade": 0,
+    "paid": {
+     "regrind": [],
+     "flood": false,
+     "rest": false
+    }
+   },
+   {
+    "rival": "Lantern Steps",
+    "you": 2,
+    "them": 5,
+    "won": false,
+    "earned": {
+     "door": 18,
+     "win": 0,
+     "points": 4,
+     "plans": 10,
+     "total": 32
+    },
+    "plansMade": 1,
+    "paid": {
+     "regrind": [],
+     "flood": true,
+     "rest": true
+    }
+   },
+   {
+    "rival": "Old Ferry",
+    "you": 6,
+    "them": 0,
+    "won": true,
+    "earned": {
+     "door": 22,
+     "win": 10,
+     "points": 12,
+     "plans": 34,
+     "total": 78
+    },
+    "plansMade": 4,
+    "paid": {
+     "regrind": [],
+     "flood": false,
+     "rest": false
+    }
+   },
+   {
+    "rival": "Bell Tower",
+    "you": 3,
+    "them": 5,
+    "won": false,
+    "earned": {
+     "door": 18,
+     "win": 0,
+     "points": 6,
+     "plans": 20,
+     "total": 44
+    },
+    "plansMade": 2,
+    "paid": {
+     "regrind": [
+      1
+     ],
+     "flood": false,
+     "rest": true
+    }
+   },
+   {
+    "rival": "Copper Yard",
+    "you": 4,
+    "them": 1,
+    "won": true,
+    "earned": {
+     "door": 13,
+     "win": 10,
+     "points": 8,
+     "plans": 14,
+     "total": 45
+    },
+    "plansMade": 2,
+    "paid": {
+     "regrind": [
+      4
+     ],
+     "flood": true,
+     "rest": false
+    }
+   },
+   {
+    "rival": "Bakers Arch",
+    "you": 4,
+    "them": 3,
+    "won": true,
+    "earned": {
+     "door": 22,
+     "win": 10,
+     "points": 8,
+     "plans": 14,
+     "total": 54
+    },
+    "plansMade": 2,
+    "paid": {
+     "regrind": [],
+     "flood": false,
+     "rest": true
+    }
+   },
+   {
+    "rival": "Chapel Stairs",
+    "you": 9,
+    "them": 1,
+    "won": true,
+    "earned": {
+     "door": 18,
+     "win": 10,
+     "points": 18,
+     "plans": 18,
+     "total": 64
+    },
+    "plansMade": 3,
+    "paid": {
+     "regrind": [],
+     "flood": true,
+     "rest": false
+    }
+   },
+   {
+    "rival": "Fox Alley",
+    "you": 2,
+    "them": 4,
+    "won": false,
+    "earned": {
+     "door": 22,
+     "win": 0,
+     "points": 4,
+     "plans": 10,
+     "total": 36
+    },
+    "plansMade": 1,
+    "paid": {
+     "regrind": [],
+     "flood": false,
+     "rest": true
+    }
+   }
+  ],
+  "billsWait": false
+ },
+ "at the bills after match 10": {
+  "seed": 77,
+  "played": 10,
+  "purse": 64,
+  "legs": 0.4,
+  "iceWear": 1,
+  "stones": [
+   {
+    "number": 1,
+    "chips": 1,
+    "mass": 18.1
+   },
+   {
+    "number": 2,
+    "chips": 0,
+    "mass": 18.1
+   },
+   {
+    "number": 3,
+    "chips": 2,
+    "mass": 19
+   },
+   {
+    "number": 4,
+    "chips": 1,
+    "mass": 18.1
+   },
+   {
+    "number": 5,
+    "chips": 1,
+    "mass": 19
+   },
+   {
+    "number": 6,
+    "chips": 4,
+    "mass": 19
+   },
+   {
+    "number": 7,
+    "chips": 1,
+    "mass": 19
+   },
+   {
+    "number": 8,
+    "chips": 1,
+    "mass": 19
+   }
+  ],
+  "results": [
+   {
+    "rival": "Tannery Row",
+    "you": 2,
+    "them": 1,
+    "won": true,
+    "earned": {
+     "door": 22,
+     "win": 10,
+     "points": 4,
+     "plans": 0,
+     "total": 36
+    },
+    "plansMade": 0,
+    "paid": {
+     "regrind": [],
+     "flood": false,
+     "rest": false
+    }
+   },
+   {
+    "rival": "Lantern Steps",
+    "you": 2,
+    "them": 5,
+    "won": false,
+    "earned": {
+     "door": 18,
+     "win": 0,
+     "points": 4,
+     "plans": 10,
+     "total": 32
+    },
+    "plansMade": 1,
+    "paid": {
+     "regrind": [],
+     "flood": true,
+     "rest": true
+    }
+   },
+   {
+    "rival": "Old Ferry",
+    "you": 6,
+    "them": 0,
+    "won": true,
+    "earned": {
+     "door": 22,
+     "win": 10,
+     "points": 12,
+     "plans": 34,
+     "total": 78
+    },
+    "plansMade": 4,
+    "paid": {
+     "regrind": [],
+     "flood": false,
+     "rest": false
+    }
+   },
+   {
+    "rival": "Bell Tower",
+    "you": 3,
+    "them": 5,
+    "won": false,
+    "earned": {
+     "door": 18,
+     "win": 0,
+     "points": 6,
+     "plans": 20,
+     "total": 44
+    },
+    "plansMade": 2,
+    "paid": {
+     "regrind": [
+      1
+     ],
+     "flood": false,
+     "rest": true
+    }
+   },
+   {
+    "rival": "Copper Yard",
+    "you": 4,
+    "them": 1,
+    "won": true,
+    "earned": {
+     "door": 13,
+     "win": 10,
+     "points": 8,
+     "plans": 14,
+     "total": 45
+    },
+    "plansMade": 2,
+    "paid": {
+     "regrind": [
+      4
+     ],
+     "flood": true,
+     "rest": false
+    }
+   },
+   {
+    "rival": "Bakers Arch",
+    "you": 4,
+    "them": 3,
+    "won": true,
+    "earned": {
+     "door": 22,
+     "win": 10,
+     "points": 8,
+     "plans": 14,
+     "total": 54
+    },
+    "plansMade": 2,
+    "paid": {
+     "regrind": [],
+     "flood": false,
+     "rest": true
+    }
+   },
+   {
+    "rival": "Chapel Stairs",
+    "you": 9,
+    "them": 1,
+    "won": true,
+    "earned": {
+     "door": 18,
+     "win": 10,
+     "points": 18,
+     "plans": 18,
+     "total": 64
+    },
+    "plansMade": 3,
+    "paid": {
+     "regrind": [],
+     "flood": true,
+     "rest": false
+    }
+   },
+   {
+    "rival": "Fox Alley",
+    "you": 2,
+    "them": 4,
+    "won": false,
+    "earned": {
+     "door": 22,
+     "win": 0,
+     "points": 4,
+     "plans": 10,
+     "total": 36
+    },
+    "plansMade": 1,
+    "paid": {
+     "regrind": [],
+     "flood": false,
+     "rest": true
+    }
+   },
+   {
+    "rival": "Tannery Row",
+    "you": 2,
+    "them": 5,
+    "won": false,
+    "earned": {
+     "door": 18,
+     "win": 0,
+     "points": 4,
+     "plans": 0,
+     "total": 22
+    },
+    "plansMade": 0,
+    "paid": {
+     "regrind": [
+      2
+     ],
+     "flood": true,
+     "rest": false
+    }
+   },
+   {
+    "rival": "Lantern Steps",
+    "you": 4,
+    "them": 0,
+    "won": true,
+    "earned": {
+     "door": 22,
+     "win": 10,
+     "points": 8,
+     "plans": 40,
+     "total": 80
+    },
+    "plansMade": 4,
+    "paid": null
+   }
+  ],
+  "billsWait": true
+ },
+ "before match 11": {
+  "seed": 77,
+  "played": 10,
+  "purse": 34,
+  "legs": 1,
+  "iceWear": 1,
+  "stones": [
+   {
+    "number": 1,
+    "chips": 1,
+    "mass": 18.1
+   },
+   {
+    "number": 2,
+    "chips": 0,
+    "mass": 18.1
+   },
+   {
+    "number": 3,
+    "chips": 2,
+    "mass": 19
+   },
+   {
+    "number": 4,
+    "chips": 1,
+    "mass": 18.1
+   },
+   {
+    "number": 5,
+    "chips": 1,
+    "mass": 19
+   },
+   {
+    "number": 6,
+    "chips": 4,
+    "mass": 19
+   },
+   {
+    "number": 7,
+    "chips": 1,
+    "mass": 19
+   },
+   {
+    "number": 8,
+    "chips": 1,
+    "mass": 19
+   }
+  ],
+  "results": [
+   {
+    "rival": "Tannery Row",
+    "you": 2,
+    "them": 1,
+    "won": true,
+    "earned": {
+     "door": 22,
+     "win": 10,
+     "points": 4,
+     "plans": 0,
+     "total": 36
+    },
+    "plansMade": 0,
+    "paid": {
+     "regrind": [],
+     "flood": false,
+     "rest": false
+    }
+   },
+   {
+    "rival": "Lantern Steps",
+    "you": 2,
+    "them": 5,
+    "won": false,
+    "earned": {
+     "door": 18,
+     "win": 0,
+     "points": 4,
+     "plans": 10,
+     "total": 32
+    },
+    "plansMade": 1,
+    "paid": {
+     "regrind": [],
+     "flood": true,
+     "rest": true
+    }
+   },
+   {
+    "rival": "Old Ferry",
+    "you": 6,
+    "them": 0,
+    "won": true,
+    "earned": {
+     "door": 22,
+     "win": 10,
+     "points": 12,
+     "plans": 34,
+     "total": 78
+    },
+    "plansMade": 4,
+    "paid": {
+     "regrind": [],
+     "flood": false,
+     "rest": false
+    }
+   },
+   {
+    "rival": "Bell Tower",
+    "you": 3,
+    "them": 5,
+    "won": false,
+    "earned": {
+     "door": 18,
+     "win": 0,
+     "points": 6,
+     "plans": 20,
+     "total": 44
+    },
+    "plansMade": 2,
+    "paid": {
+     "regrind": [
+      1
+     ],
+     "flood": false,
+     "rest": true
+    }
+   },
+   {
+    "rival": "Copper Yard",
+    "you": 4,
+    "them": 1,
+    "won": true,
+    "earned": {
+     "door": 13,
+     "win": 10,
+     "points": 8,
+     "plans": 14,
+     "total": 45
+    },
+    "plansMade": 2,
+    "paid": {
+     "regrind": [
+      4
+     ],
+     "flood": true,
+     "rest": false
+    }
+   },
+   {
+    "rival": "Bakers Arch",
+    "you": 4,
+    "them": 3,
+    "won": true,
+    "earned": {
+     "door": 22,
+     "win": 10,
+     "points": 8,
+     "plans": 14,
+     "total": 54
+    },
+    "plansMade": 2,
+    "paid": {
+     "regrind": [],
+     "flood": false,
+     "rest": true
+    }
+   },
+   {
+    "rival": "Chapel Stairs",
+    "you": 9,
+    "them": 1,
+    "won": true,
+    "earned": {
+     "door": 18,
+     "win": 10,
+     "points": 18,
+     "plans": 18,
+     "total": 64
+    },
+    "plansMade": 3,
+    "paid": {
+     "regrind": [],
+     "flood": true,
+     "rest": false
+    }
+   },
+   {
+    "rival": "Fox Alley",
+    "you": 2,
+    "them": 4,
+    "won": false,
+    "earned": {
+     "door": 22,
+     "win": 0,
+     "points": 4,
+     "plans": 10,
+     "total": 36
+    },
+    "plansMade": 1,
+    "paid": {
+     "regrind": [],
+     "flood": false,
+     "rest": true
+    }
+   },
+   {
+    "rival": "Tannery Row",
+    "you": 2,
+    "them": 5,
+    "won": false,
+    "earned": {
+     "door": 18,
+     "win": 0,
+     "points": 4,
+     "plans": 0,
+     "total": 22
+    },
+    "plansMade": 0,
+    "paid": {
+     "regrind": [
+      2
+     ],
+     "flood": true,
+     "rest": false
+    }
+   },
+   {
+    "rival": "Lantern Steps",
+    "you": 4,
+    "them": 0,
+    "won": true,
+    "earned": {
+     "door": 22,
+     "win": 10,
+     "points": 8,
+     "plans": 40,
+     "total": 80
+    },
+    "plansMade": 4,
+    "paid": {
+     "regrind": [],
+     "flood": false,
+     "rest": true
+    }
+   }
+  ],
+  "billsWait": false
+ }
+}

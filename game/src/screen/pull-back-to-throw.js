@@ -1,6 +1,6 @@
 // Mouse, touch and keys. Pull back from anywhere on the ice for weight, up or down for the line, let go to
 // throw. Every action also has a key.
-import { stonesLeftToPick } from '../match/four-ends-five-of-eight-stones.js';
+import { stonesLeftToPick } from '../match/five-of-eight-stones-each-end.js';
 import { plansOnOffer } from '../plans/each-end-is-graded-against-your-plan.js';
 import { YOU, callPlan, choose, flipTurn, goOn, letGo, pickStone, setAim } from '../turns/you-and-the-rival-take-turns.js';
 import { HOUSE, PICTURE, STRIP } from './where-things-go-on-screen.js';

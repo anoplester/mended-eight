@@ -1,6 +1,5 @@
 // The chance to win the match from the score, the ends left and who has the hammer. It is worked out from
 // how often real simulated ends finished each way: tests/measure-ends.mjs plays them and prints this table.
-import { ENDS_PER_MATCH } from '../rules/closest-stones-score-and-pass-the-hammer.js';
 
 /** Out of the ends played skip against skip, how many gave the hammer side each score. Minus is a steal. */
 export const ENDS_BY_HAMMER_SCORE = { '-5': 1, '-4': 1, '-3': 4, '-2': 4, '-1': 47, 0: 16, 1: 123, 2: 102, 3: 30, 4: 7 };
@@ -27,11 +26,12 @@ export function chanceToWin(lead, endsLeft, hasHammer) {
   return known.get(key);
 }
 
-export const endsLeftAfter = (endNumber) => Math.max(0, ENDS_PER_MATCH - endNumber);
+export const endsLeftAfter = ({ endNumber, endsToPlay }) => Math.max(0, endsToPlay - endNumber);
 
 /** The chance to win once this end finishes with `points` for the hammer side (minus for the other). */
-export function chanceAfterEnd({ score, endNumber, hammer }, team, points) {
+export function chanceAfterEnd(match, team, points) {
+  const { score, hammer } = match;
   const forTeam = team === hammer ? points : -points;
   const hammerNext = points === 0 ? team === hammer : points > 0 ? team !== hammer : team === hammer;
-  return chanceToWin(score[team] - score[1 - team] + forTeam, endsLeftAfter(endNumber), hammerNext);
+  return chanceToWin(score[team] - score[1 - team] + forTeam, endsLeftAfter(match), hammerNext);
 }

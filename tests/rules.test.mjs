@@ -55,10 +55,10 @@ test('a guard lies between the hog line and the tee line, clear of the house', (
 });
 
 test('a level match goes to an extra end', () => {
-  assert.equal(isMatchOver([3, 3], 4), false);
-  assert.equal(isMatchOver([3, 2], 3), false);
-  assert.equal(isMatchOver([3, 2], 4), true);
-  assert.equal(isMatchOver([4, 3], 5), true);
+  assert.equal(isMatchOver([3, 3], 4, 4), false);
+  assert.equal(isMatchOver([3, 2], 3, 4), false);
+  assert.equal(isMatchOver([3, 2], 4, 4), true);
+  assert.equal(isMatchOver([4, 3], 5, 4), true);
 });
 
 test('two options within 2 points of each other are too close to call; otherwise the better one is named', () => {
