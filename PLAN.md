@@ -2,7 +2,8 @@
 
 > Every hard hit chips a stone, and your eight must last the winter.
 
-Status: approved by the entrant on Dec 29. Steps 1 (physics), 2 (one full match) and 3 (the look, chips that matter, the winter between matches) are built. Next: eight rivals, sound, polish.
+Status: approved by the entrant on Dec 29. All five steps are built: physics, a full match, the winter between matches, eight rivals, sound and polish.
+Since good-8 matches grow through the winter. PROGRESS.md has the measurements and what was tried.
 
 ## What wins
 The judge never plays. It sees one sheet (cover fitted in 768 x 480, the other shots about 253 x 158 each) and a short
@@ -13,7 +14,7 @@ place gets a human look, and the top 10 are hosted for anyone to play, so the ga
 |---|---|---|---|
 | 1. House from above, both teams' stones | (the picture itself) | 1, 2 | drawing files |
 | 1. Brush trail | two sweepers, SWEPT and UNSWEPT, metres gained | 1 | sweeping-bends-the-line.js |
-| 1. End, hammer, score | END 4 OF 4, HAMMER, number plates | 1, 4 | scoreboard drawing file |
+| 1. End, hammer, score | END 2 OF 4, HAMMER, number plates | 1, 4 | scoreboard drawing file |
 | 2. Believable slide and curl | CHIPPED path against FRESH STONE path, gap in cm | 2 | heavy-stones-slide-and-curl.js, chipped-stones-curl-more.js |
 | 2. Take-outs and draws both worth playing | TAKE-OUT, STONE 5 CHIPPED | 2 | hard-hits-chip-the-stone.js, rival-skip-draws-or-takes-out.js |
 | 2. Hammer and last-stone advantage | 1 TAKE ONE / 2 BLANK, KEEP HAMMER, with chances | 1 | take-one-or-blank-for-the-hammer.js |
@@ -67,13 +68,15 @@ Drawing is plain 2D canvas and sound is made in code, so no library or asset is 
 ## Shots
 Real renders of the real page playing fixed seeds (tests/photograph-the-match.js, run through Playwright). JPEG, 1280 x 800,
 under 256 KiB, never edited.
-1. LAST STONE: hammer stone being swept, seven stones in play, both paths named SWEPT and UNSWEPT, called choice lit, match 10 of 12.
-2. Take-out at impact: granite flying, CHIPPED path beside FRESH STONE with the gap in cm.
-3. Between matches: eight stones, three bills with one line each, purse, the winter so far.
-4. Match result: who won, the throw that decided it, new chips, plans made, the last stones beside it.
+1. LAST STONE: hammer stone being swept, seven stones in play, both paths named SWEPT and UNSWEPT, called choice lit: TAKE ONE 63%, BLANK IT 44%. Match 3, end 2.
+2. Take-out at impact: granite flying, CHIPPED path beside FRESH STONE with the gap in cm. Match 8, end 4.
+3. Between matches: eight stones, three bills with one line each, purse, the winter so far. Before match 8.
+4. Match result: who won, the throw that decided it, new chips, plans made, the last stones beside it. Match 8, won 4-2.
 
 ## The winter (step 3)
-- Twelve matches, the same eight stones. Purse holds 64 at most; regrind 10 a stone, flood 25, rest 30: all three never fit.
+- Twelve matches, the same eight stones. Four ends each, six in matches 9 to 11, eight in the final.
+- A single match of eight ends can be played beside the winter and never touches it.
+- Purse holds 64 at most; regrind 10 a stone, flood 25, rest 30: all three never fit.
 - A match pays 10 at the door whatever happens (one regrind), a crowd of 12 / 8 / 3 / 0 more by how worn the ice is, 10 for a
   win, 2 a point, and 2 to 15 for each plan made, more for the rarer ones.
 - Regrind: every chip off, 0.9 kg lighter for good, never under 13 kg. Unflooded ice: chips bite 1.1, 1.4, 1.9 times as hard.
@@ -88,8 +91,9 @@ under 256 KiB, never edited.
    opposing guard may be removed until the fourth stone of the end (the real rule for sixteen stones is the sixth).
    Tried in step 2: every stone safe until the sixth made blanks impossible (0 of 67 tries), so only guards are safe, until
    the fourth.
-2. FOUR-END MATCHES. At about 20 s a slide plus aiming, eight ends of sixteen stones is near an hour, times twelve matches.
-   Four ends of ten is roughly 15 minutes. The first throw comes within seconds of loading.
+2. SHORT MATCHES FIRST. At about 20 s a slide plus aiming, eight ends of sixteen stones is near an hour, times twelve matches.
+   Four ends of ten is roughly 15 minutes. The first throw comes within seconds of loading. Since good-8 only the last four matches are
+   longer: six, six, six and eight ends, once the player knows the game.
 3. SMALL, VISIBLE WEIGHT ERROR, from the hand: letting go while still pulling throws up to 1.8% heavy or light. Luck adds at
    most 0.25%. Always shown as called against thrown, and never into another zone.
 4. PREVIEW STOPS SHORT. The aim line is solid to the far hog line and fades after it, or every shot is solved in advance.
@@ -104,6 +108,7 @@ under 256 KiB, never edited.
 A skip that never hits must lose most matches to the normal rival. If not, hits pay more or chips hurt less.
 Seeded AI-against-AI ends must show: a draw-first and a take-out-first skip each win a fair share; the hammer side scores more; a player who
 never hits and one who always hits both do worse than a mixed player over a season. Record the numbers in PROGRESS.md.
+All of it holds (Dec 30): over whole winters a mixed player wins 7.4 of 12, one who never hits 5.1, one who always hits 3.6.
 
 ## Build order
 1 physics and tests. 2 one full match against an AI skip. 3 between matches. 4 eight rivals, twelve matches. 5 polish.

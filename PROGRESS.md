@@ -40,14 +40,15 @@ is 0.47 ±0.26, clear. A mixed player beats never hitting by 2.2 ±1.0 and alway
 The same with longer matches (good-8):
 | Habit | Winters | Won of 12 | Won of 4 in the last third | Chips before a match, by third |
 |---|---|---|---|---|
-| By need | 40 | 7.90 ±0.55 | 2.65 ±0.24 | 3.3, 8.6, 8.4 |
-| Only rests | 40 | 7.20 ±0.56 | 2.20 ±0.38 | 3.7, 12.9, 21.8 |
+| By need | 96 | 7.92 ±0.32 | 2.74 ±0.16 | 3.6, 8.6, 8.6 |
+| Only rests | 96 | 7.07 ±0.35 | 1.97 ±0.23 | 3.7, 13.3, 22.3 |
 | Only regrinds | 40 | 4.97 ±0.52 | 1.25 ±0.31 | 0.1, 0.8, 0.8 |
 | Only floods | 40 | 4.13 ±0.37 | 0.65 ±0.21 | 3.8, 13.9, 22.5 |
 | Pays nothing | 40 | 3.92 ±0.45 | 0.47 ±0.20 | 3.5, 13.2, 21.2 |
 
-The last third is not hopeless, and no single bill does as well as choosing. A six-end match earns about 55 instead of 42 and the final 83, but
-the purse still holds 64, so there is 55 to 62 to spend, as before. Sweepers' strength is the same (0.85 by need). Nothing had to change.
+The last third is not hopeless, and no single bill does as well as choosing: by need is ahead of only rests by 0.84 ±0.43 matches, and by
+0.77 ±0.27 in the last third. A six-end match earns about 55 instead of 42 and the final 89, but the purse still holds 64, so there is
+57 to 62 to spend, against 52 to 57 before. Sweepers' strength is the same (0.85 by need). Nothing had to change.
 
 Clubs against the full skip on good-7, 200 matches each. None under 25% or over 55%:
 | Club | Won | Take-outs | Guards | Draws | Freezes | Thrown through | Chips on your stones | Blank ends |
@@ -83,6 +84,22 @@ Is the advice in the new clubs' lines true? You, by habit, 80 matches each (test
 - Fox Alley: hitting first won 48, ordinary play 42, drawing first 38.
 - Chapel Stairs won 30 of the 40 matches it led first; the other three won 41 to 66% of theirs.
 The chips are clear. The wins point the right way, but 80 matches can be off by about 9.
+
+## Trial, not merged: loose granite on the ice (branch `trial-loose-granite`, waiting for the entrant's decision)
+A hit that chips a stone leaves a patch where the two met. A stone crossing it loses 0.04 m/s (0.1 to 0.4 m of run) and turns 0.02 radians the way
+it curls; brooms clear it for both sides; every end starts clean. No luck in it, and the aim line and the skip both know.
+200 matches each way, same seeds, skip against skip:
+| | Without | With |
+|---|---|---|
+| Chips a side a match | 2.8 ±0.2 | 2.8 ±0.2 |
+| Take-outs / draws and freezes / guards | 27% / 49% / 25% | 27% / 48% / 25% |
+| Blanks / steals | 4% ±1 / 21% ±3 | 5% ±2 / 20% ±3 |
+| Full skip beats never hits / always hits | 153 / 126 of 200 | 153 / 128 of 200 |
+| Throws where the skip chose another shot because of it | - | 353 of 8440 (4.2% ±0.4); 5.4% counting only weight or line |
+| Thinking on one piece of ice, real code | 222 ms | 270 ms |
+
+Recommended: drop it. It had to change 1 throw in 10 and changes 1 in 24. Granite lies on the ice in only 21% of throws, so half
+of those would have to change. A patch strong enough for that would likely stop weight and line from deciding the shot.
 
 Tried and dropped: a skip that throws light and sweeps (78 and 87 of 160, no gain); ice wear with no crowd money (flooding was
 worth nothing, and only resting tied with choosing by need, 117 against 124 of 204).
