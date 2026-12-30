@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { CLUBS } from '../game/src/rivals/eight-clubs-play-eight-ways.js';
 import { MATCHES_IN_A_WINTER, clubFor, isWinterOver, matchesWon, nextMatch, payBills, startWinter } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
 import { keepWinter, keptWinter } from '../game/src/club/winter-is-kept-in-this-browser.js';
+import { crestColor, hasCrest } from '../game/src/screen/crests-of-the-eight-clubs.js';
+import { fixturesOf } from '../game/src/screen/twelve-fixtures-of-the-winter.js';
 import { weightForSpeed } from '../game/src/shots/drag-sets-line-and-weight.js';
 
 const club = (name) => CLUBS.find((each) => each.name === name);
@@ -56,4 +58,15 @@ test('a winter saved while there were four clubs still loads and goes on to its 
   keepWinter(paid, storage);
   assert.deepEqual(keptWinter(storage), paid);
   assert.ok(!isWinterOver(paid));
+});
+
+test('the fixture list shows every club, what was really played, and what is next', () => {
+  for (const { name } of CLUBS) assert.ok(hasCrest(name), name);
+  assert.equal(new Set(CLUBS.map(({ name }) => crestColor(name))).size, 8);
+  const fresh = fixturesOf({ ...startWinter(1), played: 0 });
+  assert.deepEqual(fresh.map(({ state }) => state), ['next', ...Array(11).fill('to come')]);
+  // An old winter met Tannery Row twice in its first five matches; it still says so.
+  const results = ['Tannery Row', 'Lantern Steps', 'Old Ferry', 'Bell Tower', 'Tannery Row'].map((rival, i) => ({ rival, won: i !== 1 }));
+  const old = fixturesOf({ ...startWinter(1), played: 5, results });
+  assert.deepEqual(old.slice(0, 7).map(({ club: name, state }) => `${name} ${state}`), ['Tannery Row won', 'Lantern Steps lost', 'Old Ferry won', 'Bell Tower won', 'Tannery Row won', 'Bakers Arch next', 'Chapel Stairs to come']);
 });

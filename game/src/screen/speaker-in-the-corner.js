@@ -1,9 +1,12 @@
-// A small speaker in the top left corner: M, or a click on it, turns the sound off and on.
-import { COLORS, PICTURE, write } from './where-things-go-on-screen.js';
+// A small sign with a speaker in the top left corner, clear of every heading: M, or a click on it, turns the sound off and on.
+import { COLORS, PICTURE, sign, write } from './where-things-go-on-screen.js';
 
-export const speakerButton = { x: 4, y: 0, width: 76, height: 27 };
+export const speakerButton = { x: 14, y: 10, width: 76, height: 38 };
 
 export function drawSpeaker(pen, isMuted) {
+  sign(pen, speakerButton, { snow: false });
+  pen.save();
+  pen.translate(speakerButton.x + 2, speakerButton.y + 5);
   pen.fillStyle = isMuted ? '#8f86a5' : COLORS.warm;
   pen.beginPath();
   for (const [x, y] of [[12, 10], [17, 10], [24, 4], [24, 23], [17, 17], [12, 17]]) pen.lineTo(x, y);
@@ -24,6 +27,7 @@ export function drawSpeaker(pen, isMuted) {
   }
   pen.stroke();
   write(pen, 'M', 46, 21, { size: 19, weight: 900, color: isMuted ? '#8f86a5' : COLORS.warm });
+  pen.restore();
 }
 
 /** Clicks on the speaker reach nothing else. */
@@ -31,7 +35,7 @@ export function listenForTheSpeaker(canvas, toggle) {
   canvas.addEventListener('pointerdown', (event) => {
     const box = canvas.getBoundingClientRect();
     const [x, y] = [((event.clientX - box.left) * PICTURE.width) / box.width, ((event.clientY - box.top) * PICTURE.height) / box.height];
-    if (x > speakerButton.x + speakerButton.width || y > speakerButton.height) return;
+    if (x < speakerButton.x || y < speakerButton.y || x > speakerButton.x + speakerButton.width || y > speakerButton.y + speakerButton.height) return;
     event.stopImmediatePropagation();
     toggle();
   });

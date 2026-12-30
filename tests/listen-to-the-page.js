@@ -50,7 +50,7 @@ async (page) => {
     await tab.keyboard.press('KeyM');
     await tab.reload();
     const remembered = await tab.evaluate(() => localStorage.getItem('the-mended-eight.muted'));
-    await tab.mouse.click(20, 12);
+    await tab.mouse.click(30, 28);
     const backOn = await tab.evaluate(() => localStorage.getItem('the-mended-eight.muted'));
     const { silence, slow, fast, scrub, tap, hardHit, cheer, groan, gasp, muted } = loudness;
     const wrong = [
