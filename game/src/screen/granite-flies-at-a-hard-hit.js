@@ -45,7 +45,7 @@ export function drawFlyingGranite(pen, { x, y, age, speed }) {
     const slid = 1 - Math.exp(-age * 5);
     for (let i = 0; i < 26; i += 1) {
       const around = luck() * 2 * Math.PI;
-      const out = 22 + (40 + luck() * 150) * slid;
+      const out = 30 + (62 + luck() * 150) * slid;
       const size = 4 + luck() * 8;
       const spin = luck() * 6 + slid * 9;
       pen.save();

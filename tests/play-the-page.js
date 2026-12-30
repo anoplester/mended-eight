@@ -1,6 +1,6 @@
-// Plays two whole matches in a row, with the bills between them, on the real page with a real mouse and keyboard,
-// for a Playwright page. Then loads the page again to see that the winter was kept. Fails on any
-// console error or if a turn gets stuck. Most of each slide is run ahead, or it would take 20 minutes.
+// Plays one whole match and pays the bills after it, on the real page with a real mouse and keyboard, for a
+// Playwright page. Then loads the page again to see that the winter was kept. Fails on any console error or if
+// a turn gets stuck. Most of each slide is run ahead, or it would take 20 minutes. It clicks where the page draws.
 async (page) => {
   const browser = await page.context().browser().browserType().launch({ headless: true });
   // Closed whatever happens: a browser left behind would slow every later run.
@@ -15,7 +15,7 @@ async (page) => {
       const { startWinter } = await import('/game/src/club/twelve-matches-with-the-same-eight-stones.js');
       (await import('/game/src/club/winter-is-kept-in-this-browser.js')).keepWinter(((winter) => ({ ...winter, purse: 45, stones: winter.stones.map((stone, i) => ({ ...stone, chips: i % 3 })) }))(startWinter(31)));
     });
-    await tab.goto('http://localhost:8090/game/index.html');
+    await tab.goto('http://localhost:8090/');
     const look = () => tab.evaluate(async () => {
       const start = await import('/game/src/start-the-match.js');
       const [game, page] = [start.running(), start.between()];
@@ -23,6 +23,15 @@ async (page) => {
       return { phase: game.phase, end: game.match.endNumber, nth: game.match.nth, score: game.match.score, thought: game.thoughtFor ?? 0, isOver: game.match.isOver };
     });
     const at = (x, y) => [x * 0.6, y * 0.6];
+    /** Click the middle of a button, found by the name of the function or value the page draws it from. */
+    const click = async (file, name, given) => {
+      const spot = await tab.evaluate(async ([from, called, with_]) => {
+        const it = (await import(`/game/src/screen/${from}.js`))[called];
+        const box = typeof it === 'function' ? it(with_) : it;
+        return [box.x + (box.width ?? 0) / 2, box.y + (box.height ?? 0) / 2];
+      }, [file, name, given]);
+      await tab.mouse.click(...at(...spot));
+    };
     const seen = {};
     const thoughts = [];
     let throws = 0;
@@ -32,7 +41,7 @@ async (page) => {
     let now = await look();
     const scores = [];
     const paid = [];
-    while (scores.length < 2 || now.phase !== 'bills') {
+    while (now.phase !== 'bills') {
       const key = `${scores.length} ${now.phase} ${now.end} ${now.nth}`;
       if (key !== before) {
         if (now.phase === 'call') thoughts.push(now.thought);
@@ -42,23 +51,12 @@ async (page) => {
         since = Date.now();
       }
       if (Date.now() - since > 45000) throw new Error(`stuck: ${key}`);
-      if (now.phase === 'plan') await tab.mouse.click(...at(1178, now.end % 2 ? 370 : 490));
+      if (now.phase === 'plan') await click('rack-plan-and-hammer-cards', 'planButton', now.end % 2 ? 0 : 1);
       else if (now.phase === 'result') {
         scores.push(now.score);
-        await tab.mouse.click(...at(630, 727));
-      } else if (now.phase === 'bills') {
-        // Grind the most chipped stone with the mouse, rest or flood with a key if the purse reaches, and go on.
-        const worst = now.winter.stones.reduce((a, b) => (b.chips > a.chips ? b : a));
-        await tab.mouse.click(...at(92 + (worst.number - 1) * 156.5, 186));
-        await tab.keyboard.press('KeyR');
-        await tab.keyboard.press('KeyF');
-        paid.push((await look()).choice);
-        if (paid.at(-1).regrind.length === 0) throw new Error('no stone could be reground');
-        await tab.waitForTimeout(150);
-        await tab.screenshot({ path: 'out/look/small-bills-chosen.png' });
-        await tab.mouse.click(...at(1132, 742));
+        await click('match-result-by-end-and-plan', 'playAgainButton');
       } else if (now.phase === 'choice') await tab.keyboard.press('1');
-      else if (now.phase === 'end') await (now.end % 2 ? tab.mouse.click(...at(1178, 649)) : tab.keyboard.press('Enter'));
+      else if (now.phase === 'end') await (now.end % 2 ? click('rack-plan-and-hammer-cards', 'continueButton') : tab.keyboard.press('Enter'));
       else if (now.phase === 'aim') {
         throws += 1;
         if (throws % 2) {
@@ -90,6 +88,20 @@ async (page) => {
     await tab.waitForTimeout(300);
     const kept = await look();
     if (JSON.stringify(kept.winter) !== JSON.stringify(now.winter)) throw new Error('the winter was not kept');
+    // Grind the most chipped stone with the mouse, rest or flood with a key if the purse reaches, and go on.
+    const worst = kept.winter.stones.reduce((a, b) => (b.chips > a.chips ? b : a));
+    await click('three-bills-and-one-small-purse', 'stoneSpot', worst.number);
+    await tab.keyboard.press('KeyR');
+    await tab.keyboard.press('KeyF');
+    paid.push((await look()).choice);
+    if (paid.at(-1).regrind.length === 0) throw new Error('no stone could be reground');
+    await tab.waitForTimeout(150);
+    await tab.screenshot({ path: 'out/look/small-bills-chosen.png' });
+    await click('three-bills-and-one-small-purse', 'playButton');
+    await tab.waitForTimeout(300);
+    const after = await look();
+    if (after.phase !== 'plan') throw new Error(`the next match did not start: ${after.phase}`);
+    if (errors.length > 0) throw new Error(errors.join('; '));
     return { errors, throws, scores, paid, kept: { played: kept.winter.played, purse: kept.winter.purse, stones: kept.winter.stones.map((stone) => `${stone.chips}/${stone.mass}`) }, seen, slowestThoughtMs: Math.max(...thoughts), meanThoughtMs: thoughts.reduce((a, b) => a + b, 0) / thoughts.length, seconds: (Date.now() - began) / 1000 };
   } finally {
     await browser.close();

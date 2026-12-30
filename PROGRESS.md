@@ -5,7 +5,10 @@
 Done: physics, a full match, the winter between matches, four rival clubs.
 Working towards Round 2 (submit target Jan 1 15:00 Jakarta, cutoff 16:25), in this order:
 - A. Small fixes: "/" opened a blank page because the page's scripts did not load from there. Fixed, with a test (tests/page.test.mjs).
-- B. A calmer, closer picture. Not started. Tag good-4.
+- B. A calmer, closer picture. Done, tag good-4. The camera closes in on the house and steps back for aiming. Stones are drawn 1.42
+  times life size and set a little apart so contacts still touch (at most a few cm; scoring never uses the drawn places). Called and
+  thrown show only while a stone runs, the rack only while choosing. The last-stone card has one number an option: the chance to win
+  if you try it, misses counted. Pictures 2, 3 and 4 come from match 9 of the kept winter, picture 1 from match 10 of the same winter.
 - C. Four more rival clubs, eight in all. Not started. Tag good-5.
 - D. Sound made in code. Not started. Tag good-6.
 Nothing is pushed, bundled for upload, signed or submitted without the entrant's ok.

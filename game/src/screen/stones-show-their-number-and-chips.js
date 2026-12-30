@@ -1,7 +1,7 @@
 // A granite stone from above: speckled rock with a shine and a shadow, a handle in its side's colour, its
 // number, and one clear bite out of the rim for every chip it carries.
-import { STONE_RADIUS } from '../stones/struck-stones-take-the-weight.js';
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
+import { DRAWN_RADIUS, placeStones } from './bigger-stones-that-touch-truly.js';
 import { COLORS, HOUSE, STRIP, inHouse, inStrip } from './where-things-go-on-screen.js';
 
 const HANDLES = [
@@ -90,9 +90,9 @@ export function drawStone(pen, x, y, radius, stone, { faded = false, turned = 0 
   cap.addColorStop(0.55, mid);
   cap.addColorStop(1, dark);
   pen.fillStyle = 'rgba(16,10,30,.75)';
-  disc(pen, radius * 0.03, radius * 0.05, radius * 0.66);
+  disc(pen, radius * 0.03, radius * 0.05, radius * 0.69);
   pen.fillStyle = cap;
-  disc(pen, 0, 0, radius * 0.59);
+  disc(pen, 0, 0, radius * 0.62);
   pen.strokeStyle = 'rgba(255,255,255,.85)';
   pen.lineWidth = Math.max(1, radius * 0.07);
   pen.lineCap = 'round';
@@ -100,7 +100,7 @@ export function drawStone(pen, x, y, radius, stone, { faded = false, turned = 0 
   pen.arc(0, 0, radius * 0.85, -2.6, -1.75);
   pen.stroke();
   pen.fillStyle = ink;
-  pen.font = `900 ${Math.round(radius * 0.98)}px "Segoe UI", system-ui, sans-serif`;
+  pen.font = `900 ${Math.round(radius * 1.04)}px "Segoe UI", system-ui, sans-serif`;
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
   pen.fillText(stone.number, 0, radius * 0.06);
@@ -116,7 +116,7 @@ function disc(pen, x, y, radius) {
 /** Every stone in play, on the ice and in small on the board. `turned` spins the one being thrown. */
 export function drawStonesInPlay(pen, stones, turned) {
   inside(pen, HOUSE, () => {
-    for (const stone of stones) if (stone.inPlay) drawStone(pen, ...inHouse(stone.x, stone.y), STONE_RADIUS * HOUSE.scale, stone, { turned: stone.isThrown ? turned : 0 });
+    for (const { stone, x, y } of placeStones(stones)) drawStone(pen, ...inHouse(x, y), DRAWN_RADIUS * HOUSE.scale, stone, { turned: stone.isThrown ? turned : 0 });
   });
   inside(pen, STRIP, () => {
     for (const stone of stones) {

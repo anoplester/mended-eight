@@ -1,57 +1,56 @@
-// The end of a match, on a board standing in front of the house, which stays in view with its last stones: who won,
-// the score by end, how each plan went, the chips taken, and the one throw that decided it.
-import { COLORS, RIVAL_TEXT, TEAM_COLORS, YOUR_CLUB, sign, write, writeWrapped } from './where-things-go-on-screen.js';
+// The end of a match, on a board standing in front of the ice, with the last stones still in view beside it: who
+// won, then three facts: the throw that decided it, the chips it cost, and how each end's plan went.
+import { COLORS, sign, sizeToFit, write, writeWrapped } from './where-things-go-on-screen.js';
 import { drawStone } from './stones-show-their-number-and-chips.js';
 
-export const BOARD = { x: 22, y: 120, width: 744, height: 652 };
-const LEFT = BOARD.x + 24;
-const RIGHT = BOARD.x + BOARD.width - 24;
-export const playAgainButton = () => ({ x: RIGHT - 226, y: 700, width: 226, height: 54 });
+export const BOARD = { x: 18, y: 116, width: 640, height: 670 };
+const LEFT = BOARD.x + 26;
+const RIGHT = BOARD.x + BOARD.width - 26;
+export const playAgainButton = () => ({ x: BOARD.x + 130, y: 706, width: BOARD.width - 260, height: 62 });
 
-export function drawMatchResult(pen, { match, grades, decided, rivalName, onward }) {
+export function drawMatchResult(pen, { match, grades, decided, onward }) {
   const won = match.score[0] > match.score[1];
-  sign(pen, BOARD, { frame: won ? COLORS.warm : COLORS.panelEdge });
-  write(pen, `${won ? 'YOU WIN' : 'YOU LOSE'} ${match.score[0]}-${match.score[1]}`, BOARD.x + BOARD.width / 2, 222, { size: 104, weight: 900, align: 'center', color: won ? COLORS.good : COLORS.bad });
+  const color = won ? COLORS.good : COLORS.bad;
+  sign(pen, BOARD, { frame: color });
+  const headline = `${won ? 'YOU WIN' : 'YOU LOSE'} ${match.score[0]}-${match.score[1]}`;
+  write(pen, headline, BOARD.x + BOARD.width / 2, 224, { size: sizeToFit(pen, headline, BOARD.width - 48, 112), weight: 900, align: 'center', color });
 
-  const step = 420 / match.ends.length;
-  match.ends.forEach((end, i) => {
-    const x = LEFT + 216 + step * (i + 0.5);
-    const grade = grades[i];
-    write(pen, end.endNumber > 4 ? 'EXTRA' : `END ${end.endNumber}`, x, 262, { size: 20, align: 'center', color: COLORS.quiet });
-    for (const team of [0, 1]) {
-      const points = end.team === team ? end.points : 0;
-      const y = 306 + team * 46;
-      write(pen, String(points), x, y, { size: 42, weight: 900, align: 'center', color: points > 0 ? [TEAM_COLORS[0], RIVAL_TEXT][team] : '#6f6685' });
-      if (end.hammer === team) write(pen, 'H', x + 26, y - 2, { size: 19, align: 'center', color: COLORS.warm });
-    }
-    write(pen, grade.plan, x, 390, { size: step > 100 ? 16 : 14, align: 'center' });
-    write(pen, grade.made ? 'MADE' : 'FAILED', x, 419, { size: step > 100 ? 26 : 21, weight: 900, align: 'center', color: grade.made ? COLORS.good : COLORS.bad });
-  });
-  for (const team of [0, 1]) {
-    pen.fillStyle = TEAM_COLORS[team];
-    pen.fillRect(LEFT, 276 + team * 46, 9, 34);
-    write(pen, team === 0 ? YOUR_CLUB : rivalName.toUpperCase(), LEFT + 17, 303 + team * 46, { size: 25, weight: 800 });
-    write(pen, String(match.score[team]), RIGHT, 308 + team * 46, { size: 48, weight: 900, align: 'right' });
-  }
-  write(pen, 'YOUR PLANS', LEFT + 17, 410, { size: 25, weight: 800 });
+  writeWrapped(pen, decided, LEFT, 288, RIGHT - LEFT, { size: 36, line: 43, weight: 800 });
 
-  rule(pen, 440);
+  rule(pen, 418);
   const taken = match.sets[0].map((stone) => stone.chips - stone.chipsBefore);
   const total = taken.reduce((a, b) => a + b, 0);
-  write(pen, 'NEW CHIPS', LEFT, 482, { size: 25, weight: 800 });
-  write(pen, String(total), LEFT, 532, { size: 50, weight: 900, color: total > 0 ? COLORS.bad : COLORS.good });
+  write(pen, total === 0 ? 'NO NEW CHIPS' : `${total} NEW CHIP${total > 1 ? 'S' : ''}`, LEFT, 462, { size: 36, weight: 900, color: total > 0 ? COLORS.bad : COLORS.good });
   match.sets[0].forEach((stone, i) => {
-    const x = LEFT + 188 + i * 69;
-    drawStone(pen, x, 488, 30, { ...stone, team: 0 });
-    if (taken[i] > 0) write(pen, `+${taken[i]}`, x, 546, { size: 25, weight: 900, align: 'center', color: COLORS.bad });
+    const x = LEFT + 34 + i * 74.3;
+    drawStone(pen, x, 516, 33, { ...stone, team: 0 }, { faded: total > 0 && taken[i] === 0 });
   });
 
-  rule(pen, 562);
-  write(pen, 'WHAT DECIDED IT', LEFT, 600, { size: 25, weight: 800, color: COLORS.warm });
-  writeWrapped(pen, decided, LEFT, 640, BOARD.width - 48, { size: 28, line: 36 });
+  rule(pen, 570);
+  const made = grades.filter((grade) => grade.made).length;
+  write(pen, `${made} OF ${grades.length} PLANS MADE`, LEFT, 648, { size: 36, weight: 900, color: made > 0 ? COLORS.warm : COLORS.quiet });
+  grades.forEach((grade, i) => drawMark(pen, RIGHT - 22 - (grades.length - 1 - i) * 46, 636, grade.made));
+
   const again = playAgainButton();
   sign(pen, again, { slate: COLORS.warm, frame: '#ffffff', snow: false });
-  write(pen, onward, again.x + again.width / 2, again.y + 37, { size: 26, weight: 800, align: 'center', color: COLORS.ink });
+  write(pen, onward, again.x + again.width / 2, again.y + 43, { size: 34, weight: 900, align: 'center', color: COLORS.ink });
+}
+
+/** A tick for a plan made, a cross for one that failed. */
+function drawMark(pen, x, y, isMade) {
+  pen.fillStyle = isMade ? '#2f8f5b' : '#8f3a38';
+  pen.beginPath();
+  pen.arc(x, y, 19, 0, 7);
+  pen.fill();
+  pen.strokeStyle = '#ffffff';
+  pen.lineWidth = 5.5;
+  pen.lineCap = 'round';
+  pen.beginPath();
+  for (const [[x0, y0], [x1, y1]] of isMade ? [[[-8, 1], [-2, 7]], [[-2, 7], [9, -7]]] : [[[-7, -7], [7, 7]], [[7, -7], [-7, 7]]]) {
+    pen.moveTo(x + x0, y + y0);
+    pen.lineTo(x + x1, y + y1);
+  }
+  pen.stroke();
 }
 
 function rule(pen, y) {

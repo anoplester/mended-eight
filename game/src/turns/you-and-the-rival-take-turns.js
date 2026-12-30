@@ -316,8 +316,7 @@ export function goOn(game) {
 function whatDecidedIt({ match, swings }) {
   const won = match.score[YOU] > match.score[RIVAL] ? 1 : -1;
   const top = swings.reduce((a, b) => (b.moved * won > a.moved * won ? b : a));
-  const change = Math.round(100 * Math.abs(top.moved));
-  return `${top.endNumber > 4 ? 'Extra end' : `End ${top.endNumber}`}: ${nameThrow(top.throw).toLowerCase()} ${top.story}. Your chance to win went ${top.moved > 0 ? 'up' : 'down'} ${change} points.`;
+  return `${top.endNumber > 4 ? 'Extra end' : `End ${top.endNumber}`}: ${nameThrow(top.throw).toLowerCase()} ${top.story}.`;
 }
 
 const everyScore = Array.from({ length: 2 * MOST_POINTS + 1 }, (_, i) => i - MOST_POINTS);

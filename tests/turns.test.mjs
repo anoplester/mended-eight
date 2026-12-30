@@ -46,7 +46,7 @@ test('a whole match plays through to a result, five stones a side in every end',
     assert.equal(thrown.length, 5);
     assert.equal(new Set(thrown.map((each) => each.number)).size, 5, 'five different stones');
   }
-  assert.match(game.decided, /stone \d .+chance to win/);
+  assert.match(game.decided, /^(End \d|Extra end): (your|rival) stone \d .+\.$/);
 });
 
 test('the same seed and the same throws play the same match', () => {

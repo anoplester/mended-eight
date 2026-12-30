@@ -67,10 +67,10 @@ Drawing is plain 2D canvas and sound is made in code, so no library or asset is 
 ## Shots
 Real renders of the real page playing fixed seeds (tests/photograph-the-match.js, run through Playwright). JPEG, 1280 x 800,
 under 256 KiB, never edited.
-1. LAST STONE: hammer stone being swept, both paths named SWEPT and UNSWEPT, called choice lit, match 9 of 12.
-2. Take-out at impact: granite flying, CHIPPED path beside FRESH STONE with the gap in cm, called against thrown.
-3. Between matches: eight stones, three bills, purse, season board.
-4. End result: PLAN MADE or PLAN FAILED with the cause, measured stones, score by end.
+1. LAST STONE: hammer stone being swept, seven stones in play, both paths named SWEPT and UNSWEPT, called choice lit, match 10 of 12.
+2. Take-out at impact: granite flying, CHIPPED path beside FRESH STONE with the gap in cm.
+3. Between matches: eight stones, three bills with one line each, purse, the winter so far.
+4. Match result: who won, the throw that decided it, new chips, plans made, the last stones beside it.
 
 ## The winter (step 3)
 - Twelve matches, the same eight stones. Purse holds 64 at most; regrind 10 a stone, flood 25, rest 30: all three never fit.

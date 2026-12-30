@@ -1,8 +1,8 @@
 // The club scoreboard: painted number plates on a board hung from the roof railing. It says everything that
 // must always be seen: the end, both scores, who has the hammer, and the plan you called.
-import { ENDS_PER_MATCH, FIRST_STONE_THAT_MAY_REMOVE_A_GUARD } from '../rules/closest-stones-score-and-pass-the-hammer.js';
+import { ENDS_PER_MATCH, FIRST_STONE_THAT_MAY_REMOVE_A_GUARD, teamToThrow } from '../rules/closest-stones-score-and-pass-the-hammer.js';
 import { STONES_PER_END } from '../match/four-ends-five-of-eight-stones.js';
-import { COLORS, RIVAL_TEXT, TEAM_COLORS, YOUR_CLUB, sign, write } from './where-things-go-on-screen.js';
+import { COLORS, RIVAL_TEXT, TEAM_COLORS, YOUR_CLUB, sign, sizeToFit, write } from './where-things-go-on-screen.js';
 
 const BOARD = { x: 132, y: 29, height: 76 };
 const WIDE = { end: 178, name: 200, hammer: 142, plate: 40, total: 58 };
@@ -22,9 +22,10 @@ export function drawScoreboard(pen, match, rivalName, plan) {
   sign(pen, { x: BOARD.x, y: BOARD.y, width, height: BOARD.height });
   const extra = match.endNumber > ENDS_PER_MATCH;
   const middle = BOARD.x + WIDE.end / 2 + 2;
-  write(pen, extra ? 'EXTRA END' : `END ${match.endNumber} OF ${ENDS_PER_MATCH}`, middle, BOARD.y + 38, { size: 28, weight: 800, align: 'center' });
+  write(pen, extra ? 'EXTRA END' : `END ${match.endNumber} OF ${ENDS_PER_MATCH}`, middle, BOARD.y + 38, { size: 30, weight: 900, align: 'center' });
   const safe = match.nth < FIRST_STONE_THAT_MAY_REMOVE_A_GUARD && !match.isOver;
-  write(pen, safe ? `GUARDS SAFE TO ${FIRST_STONE_THAT_MAY_REMOVE_A_GUARD}TH` : `STONE ${Math.min(match.nth, STONES_PER_END)} OF ${STONES_PER_END}`, middle, BOARD.y + 63, { size: safe ? 17 : 19, align: 'center', color: safe ? COLORS.good : COLORS.quiet });
+  if (safe) write(pen, 'GUARDS SAFE', middle, BOARD.y + 65, { size: 20, weight: 800, align: 'center', color: COLORS.good });
+  else drawStonesToCome(pen, match, middle, BOARD.y + 57);
 
   const names = BOARD.x + WIDE.end + 8;
   const plates = names + WIDE.name + WIDE.hammer;
@@ -45,8 +46,20 @@ export function drawScoreboard(pen, match, rivalName, plan) {
     const card = { x: BOARD.x + width + 10, y: BOARD.y + 6, width: 1072 - BOARD.x - width - 10, height: BOARD.height - 8 };
     if (card.width < 120) return;
     sign(pen, card);
-    write(pen, 'YOUR PLAN', card.x + card.width / 2, card.y + 28, { size: 18, align: 'center', color: COLORS.quiet });
-    write(pen, plan, card.x + card.width / 2, card.y + 54, { size: 21, weight: 800, align: 'center', color: COLORS.warm });
+    write(pen, 'YOUR PLAN', card.x + card.width / 2, card.y + 28, { size: 19, align: 'center', color: COLORS.quiet });
+    write(pen, plan, card.x + card.width / 2, card.y + 55, { size: sizeToFit(pen, plan, card.width - 20, 24), weight: 900, align: 'center', color: COLORS.warm });
+  }
+}
+
+/** One dot for each stone of the end, in its side's colour, small and grey once it is thrown. */
+function drawStonesToCome(pen, match, middle, y) {
+  for (let nth = 1; nth <= STONES_PER_END; nth += 1) {
+    const color = [TEAM_COLORS[0], RIVAL_TEXT][teamToThrow(match.hammer, nth)];
+    const isThrown = nth < match.nth || (match.before !== null && nth === match.nth);
+    pen.beginPath();
+    pen.arc(middle + (nth - (STONES_PER_END + 1) / 2) * 15, y, isThrown ? 3 : 5.5, 0, 7);
+    pen.fillStyle = isThrown ? '#6f6685' : color;
+    pen.fill();
   }
 }
 
@@ -85,6 +98,6 @@ function drawHammer(pen, x, y, team) {
 export function drawRuleLine(pen, whichMatch) {
   pen.fillStyle = 'rgba(18,14,40,.62)';
   pen.fillRect(0, 0, 1280, 26);
-  write(pen, 'EVERY HARD HIT CHIPS A STONE, AND YOUR EIGHT MUST LAST THE WINTER', 560, 20, { size: 22, align: 'center', color: '#ffdf9e', weight: 800 });
+  write(pen, 'EVERY HARD HIT CHIPS A STONE, AND YOUR EIGHT MUST LAST THE WINTER', 545, 20, { size: 22, align: 'center', color: '#ffdf9e', weight: 800 });
   if (whichMatch) write(pen, whichMatch, 1142, 20, { size: 19, align: 'right', color: '#ffffff', weight: 900 });
 }

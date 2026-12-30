@@ -4,15 +4,22 @@ import { SHEET } from '../sheet/sheet-dimensions.js';
 
 export const PICTURE = { width: 1280, height: 800 };
 
-export const HOUSE = { x: 0, y: 108, width: 1080, height: 560, scale: 560 / (2 * SHEET.halfWidth), fromX: -6.95 };
+/** The window on the ice. `scale` (pixels a metre) and `toX` (metres at its right edge) are moved by the camera. */
+export const HOUSE = {
+  x: 0, y: 108, width: 1080, height: 576, scale: 576 / (2 * SHEET.halfWidth), toX: 2.1,
+  /** Metres at its left edge. */
+  get fromX() {
+    return this.toX - this.width / this.scale;
+  },
+};
 /** The whole length of the sheet, let into the wooden board along the near side of the ice. */
-export const STRIP = { x: 10, y: 672, width: 1060, height: 17, fromX: SHEET.releaseLine - 0.5, toX: 2.2 };
+export const STRIP = { x: 10, y: 687, width: 1060, height: 15, fromX: SHEET.releaseLine - 0.5, toX: 2.2 };
 /** The plank along the bottom, where your stones stand, and the free roof behind the house, for signs. */
-export const PLANK = { x: 0, y: 692, width: 1280, height: 108 };
+export const PLANK = { x: 0, y: 706, width: 1280, height: 94 };
 export const SIGN = { x: 1086, y: 236, width: 186, height: 450 };
 
 /** From metres on the sheet to the big house view. */
-export const inHouse = (x, y) => [HOUSE.x + (x - HOUSE.fromX) * HOUSE.scale, HOUSE.y + HOUSE.height / 2 + y * HOUSE.scale];
+export const inHouse = (x, y) => [HOUSE.x + HOUSE.width - (HOUSE.toX - x) * HOUSE.scale, HOUSE.y + HOUSE.height / 2 + y * HOUSE.scale];
 
 const stripScale = STRIP.width / (STRIP.toX - STRIP.fromX);
 export const inStrip = (x, y) => [STRIP.x + (x - STRIP.fromX) * stripScale, STRIP.y + STRIP.height / 2 + (y * STRIP.height) / (2 * SHEET.halfWidth)];
@@ -92,6 +99,12 @@ export function snowAlong(pen, x, y, width, deep) {
     pen.quadraticCurveTo(x + width / 2, y + drop + 3, x, y + drop);
     pen.fill();
   }
+}
+
+/** The largest size, up to `biggest`, at which the words fit in `width`. */
+export function sizeToFit(pen, words, width, biggest) {
+  pen.font = `900 ${biggest}px "Segoe UI", system-ui, sans-serif`;
+  return Math.min(biggest, Math.floor((biggest * width) / pen.measureText(words).width));
 }
 
 export const percent = (share) => `${Math.round(100 * share)}%`;

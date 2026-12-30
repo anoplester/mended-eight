@@ -1,7 +1,7 @@
 // What a throw leaves on the ice: the aim line that fades past the hog line, the polished broom trail, where
 // the stone stops swept and unswept, and at a take-out the chipped path beside a fresh stone's.
 import { SHEET } from '../sheet/sheet-dimensions.js';
-import { STONE_RADIUS } from '../stones/struck-stones-take-the-weight.js';
+import { DRAWN_RADIUS } from './bigger-stones-that-touch-truly.js';
 import { COLORS, HOUSE, STRIP, inHouse, inStrip, write } from './where-things-go-on-screen.js';
 import { inside } from './stones-show-their-number-and-chips.js';
 
@@ -38,7 +38,7 @@ export function drawAimLine(pen, path, broom) {
 export function drawBroomTrail(pen, trail) {
   for (const [area, place] of VIEWS) {
     inside(pen, area, () => {
-      const wide = area === HOUSE ? 2 * STONE_RADIUS * HOUSE.scale : 6;
+      const wide = area === HOUSE ? 2 * DRAWN_RADIUS * HOUSE.scale : 6;
       for (const piece of trail) {
         if (piece.length < 2) continue;
         stroke(pen, piece, place, 'rgba(40,120,190,.38)', wide * 1.3);
@@ -76,22 +76,23 @@ export function drawPathToRest(pen, path, color) {
     pen.strokeStyle = color;
     pen.lineWidth = 4;
     pen.beginPath();
-    pen.arc(x, y, STONE_RADIUS * HOUSE.scale, 0, 7);
+    pen.arc(x, y, DRAWN_RADIUS * HOUSE.scale, 0, 7);
     pen.fill();
     pen.stroke();
   });
 }
 
-/** A name beside a place on the ice, wherever it hides the fewest stones and people. A board may stand over the ice up to `boardTo`. */
-export function nameAPlace(pen, { x: metresAlong, y: metresAcross }, name, color, hidden, size = 27, boardTo = 0) {
-  if (metresAlong < HOUSE.fromX + 1) return;
+/** A name beside a place on the ice, wherever it hides the fewest stones and people. Answers the places it covers. A board may stand over the ice up to `boardTo`. */
+export function nameAPlace(pen, { x: metresAlong, y: metresAcross }, name, color, hidden, size = 32, boardTo = 0) {
+  if (metresAlong < HOUSE.fromX + 1) return [];
   const [x, y] = inHouse(metresAlong, metresAcross);
   pen.font = `900 ${size}px "Segoe UI", system-ui, sans-serif`;
   const half = pen.measureText(name).width / 2;
   const covers = ([cx, cy]) => hidden.reduce((sum, [hx, hy, radius]) => sum + (Math.abs(hx - cx) < half + radius && Math.abs(hy - cy) < 14 + radius ? 1 : 0), cx - half < boardTo ? 9 : 0);
-  const spots = [[0, -36], [0, 40], [half + 28, 0], [half * 0.8, 48], [half * 0.8, -44], [-half * 0.8, 48], [-half * 0.8, -44], [-half - 28, 0], [half + 10, 74], [half + 10, -70]].map(([dx, dy]) => [x + dx, y + dy]);
+  const spots = [[0, -48], [0, 58], [half + 40, 0], [half * 0.8, 62], [half * 0.8, -56], [-half * 0.8, 62], [-half * 0.8, -56], [-half - 40, 0], [half + 14, 84], [half + 14, -80]].map(([dx, dy]) => [x + dx, y + dy]);
   const [cx, cy] = spots.reduce((a, b) => (covers(b) < covers(a) ? b : a));
   inside(pen, HOUSE, () => nameOnIce(pen, name, cx, cy + 9, color, 'center', size));
+  return [-0.8, 0, 0.8].map((share) => [cx + share * half, cy, 16]);
 }
 
 /** At a take-out: the line the chipped stone took, the line a fresh one would have, and the gap at the hit. */
@@ -100,16 +101,16 @@ export function drawChippedBesideFresh(pen, { track, fresh, touch }) {
   if (near.length < 2) return;
   inside(pen, HOUSE, () => {
     for (const [path, color, dash] of [[track, PATH_COLORS.chipped, []], [near, PATH_COLORS.fresh, [15, 9]]]) {
-      stroke(pen, path, inHouse, 'rgba(255,255,255,.75)', 9);
-      stroke(pen, path, inHouse, color, 5, dash);
+      stroke(pen, path, inHouse, 'rgba(255,255,255,.75)', 11);
+      stroke(pen, path, inHouse, color, 6.5, dash);
     }
     const chippedIsLower = touch.gap > 0;
     const at = (path, x) => path.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
-    const beside = Math.min(-4.6, touch.x - 2.8);
+    const beside = Math.min(HOUSE.fromX + 1.4, touch.x - 1.6);
     const [cx, cy] = inHouse(beside, at(track, beside).y);
     const [, fy] = inHouse(beside, at(near, beside).y);
-    nameOnIce(pen, 'CHIPPED', cx, cy + (chippedIsLower ? 38 : -20), PATH_COLORS.chipped, 'center', 30);
-    nameOnIce(pen, 'FRESH STONE', cx, fy + (chippedIsLower ? -20 : 38), PATH_COLORS.fresh, 'center', 30);
+    nameOnIce(pen, 'CHIPPED', cx, cy + (chippedIsLower ? 44 : -22), PATH_COLORS.chipped, 'center', 38);
+    nameOnIce(pen, 'FRESH STONE', cx, fy + (chippedIsLower ? -22 : 44), PATH_COLORS.fresh, 'center', 38);
     // The gap, measured where they reach the stone that was hit.
     const [gx, y0] = inHouse(touch.x - 0.42, at(track, touch.x - 0.42).y);
     const [, y1] = inHouse(touch.x, at(near, touch.x - 0.42).y);
@@ -123,7 +124,7 @@ export function drawChippedBesideFresh(pen, { track, fresh, touch }) {
     pen.moveTo(gx, y0);
     pen.lineTo(gx, y1);
     pen.stroke();
-    nameOnIce(pen, `${Math.round(100 * Math.abs(touch.gap))} cm`, gx - 52, Math.max(y0, y1) + 46, COLORS.ink, 'right', 36);
+    nameOnIce(pen, `${Math.round(100 * Math.abs(touch.gap))} cm`, gx - 52, Math.max(y0, y1) + 62, COLORS.ink, 'right', 46);
   });
 }
 

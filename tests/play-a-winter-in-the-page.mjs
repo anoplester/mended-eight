@@ -1,15 +1,14 @@
 // Runs inside the page: the autopilot plays the winter on screen up to match `played`, paying bills by need.
 import { between, openWinter, running } from '../game/src/start-the-match.js';
 import { payBills } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
-import { mark } from '../game/src/screen/pick-which-bills-to-pay.js';
+import { payByNeed } from './pay-by-need.mjs';
 import { autopilot, runOn } from './autopilot.mjs';
+import { playTo } from './moments.mjs';
+import { WINTER_FILES } from './photograph-winters.mjs';
 
-export function payByNeed(page) {
-  const { winter } = page;
-  if (winter.legs <= 0.4) mark(page, 'rest');
-  for (const stone of [...winter.stones].sort((a, b) => b.chips - a.chips)) if (stone.chips >= 3 && (page.choice.rest || winter.legs > 0.4)) mark(page, stone.number);
-  if (winter.iceWear >= 2) mark(page, 'flood');
-}
+export { payByNeed };
+/** The match on screen, played on to a moment worth a picture. */
+export const playOnTo = (wanted) => playTo(running(), wanted);
 
 /** Stops on the bills page after match `played`, or with match `played + 1` ready if `startsNext`. */
 export async function playWinterTo(played, { seed = 1, startsNext = false } = {}) {
@@ -36,9 +35,9 @@ export async function playWinterTo(played, { seed = 1, startsNext = false } = {}
   }
 }
 
-/** The kept photograph winter, reached by the autopilot's own play (winter 7, after eight matches), with its bills paid by need and its next match under `seed`. */
-export async function openPhotoWinter(seed, { paysFirst = true } = {}) {
-  const winter = await (await fetch('/tests/winter-for-the-photographs.json')).json();
+/** A kept photograph winter, with its bills paid by need and its next match (9 or 10) under `seed`. */
+export async function openPhotoWinter(seed, { paysFirst = true, match = 9 } = {}) {
+  const winter = await (await fetch(new URL(WINTER_FILES[match], import.meta.url))).json();
   openWinter(winter);
   if (!paysFirst) return;
   payByNeed(between());

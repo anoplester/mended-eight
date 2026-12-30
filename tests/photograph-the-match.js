@@ -5,7 +5,7 @@ async (page) => {
   // Closed whatever happens: a browser left behind would slow every later run.
   try {
     const shots = [
-      { file: '1-last-stone-of-the-end.jpg', seed: 18, moment: 'cover', keepsChipped: true },
+      { file: '1-last-stone-of-the-end.jpg', match: 10, seed: 4, moment: 'cover', stones: 6, playsFor: 'BLANK', keepsChipped: true },
       { file: '2-hard-hit-chips-a-stone.jpg', seed: 59, moment: 'hit', gap: 0.1 },
       { file: '3-three-bills-one-small-purse.jpg', moment: 'bills' },
       { file: '4-what-decided-the-match.jpg', seed: 28, moment: 'result', keepsChipped: true },
@@ -23,8 +23,8 @@ async (page) => {
       await tab.goto('http://localhost:8090/game/index.html?seed=1');
       told.push(shot.file, await tab.evaluate(async (wanted) => {
         const winters = await import('/tests/play-a-winter-in-the-page.mjs');
-        await winters.openPhotoWinter(wanted.seed, { paysFirst: wanted.moment !== 'bills' });
-        if (wanted.moment !== 'bills') return (await import('/tests/moments.mjs')).playTo(wanted);
+        await winters.openPhotoWinter(wanted.seed, { paysFirst: wanted.moment !== 'bills', match: wanted.match });
+        if (wanted.moment !== 'bills') return winters.playOnTo(wanted);
         const page = (await import('/game/src/start-the-match.js')).between();
         winters.payByNeed(page);
         return page.choice;

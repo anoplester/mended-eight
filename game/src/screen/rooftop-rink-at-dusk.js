@@ -1,39 +1,66 @@
 // The place: a curling sheet laid on a snowy roof at dusk. The city and a burning sky stand behind the
 // parapet, a mended water tower and a smoking chimney behind the house, and strings of lamps light the ice.
-// The still parts are painted once and kept; smoke, lamps and the neighbours move.
+// The still parts are painted once and kept: the roof as it stands on screen, the ice in metres, so the camera
+// can move over it, and the evening light that lies on whatever ice is in view.
 import { SHEET } from '../sheet/sheet-dimensions.js';
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
 import { HOUSE, PICTURE, PLANK, STRIP, inHouse, inStrip, snowAlong } from './where-things-go-on-screen.js';
+import { LAMPS, drawLamps, drawSmoke, drawSnow } from './lamps-swing-and-snow-falls.js';
+import { drawNeighbours } from './neighbours-watch-from-the-roof.js';
 
 const RING_COLORS = ['#2f67ad', '#f4f8fc', '#cf4436', '#f4f8fc'];
 const PARAPET = 84;
 /** Sharper than the page on most screens, so it stays crisp when the picture is scaled up. */
 const DETAIL = 1.5;
-const LAMPS = [
-  ...Array.from({ length: 12 }, (_, i) => ({ x: 34 + i * 96, y: 101 + 7 * Math.sin(i * 2.1) })),
-  ...Array.from({ length: 5 }, (_, i) => ({ x: 1083 + 4 * Math.sin(i * 1.7), y: 186 + i * 116 })),
-];
+/** The painted ice, in metres round the button, and the pixels it has for each. */
+const ICE = { fromX: -7.3, toX: 2.3, halfWidth: SHEET.halfWidth + 0.05, sharp: 210 };
 let still = null;
 
-export function drawRooftop(pen, clock = 0, isCheering = false) {
-  if (still === null) {
-    still = new OffscreenCanvas(PICTURE.width * DETAIL, PICTURE.height * DETAIL);
-    const own = still.getContext('2d');
-    own.scale(DETAIL, DETAIL);
-    paintSky(own);
-    paintCity(own);
-    paintRoof(own);
-    paintIce(own);
-    paintBoards(own);
-    paintDrift(own);
-    paintWaterTower(own, 1176, 236);
-    paintChimney(own, 1206, 470);
-    paintPlank(own);
-  }
-  pen.drawImage(still, 0, 0, PICTURE.width, PICTURE.height);
+export function drawRooftop(pen, clock = 0, mood = 'calm') {
+  still ??= {
+    roof: paintOnce(PICTURE.width, PICTURE.height, DETAIL, (own) => {
+      paintSky(own);
+      paintCity(own);
+      paintRoof(own);
+      paintBoards(own);
+      paintWaterTower(own, 1176, 236);
+      paintChimney(own, 1206, 420);
+      paintPlank(own);
+    }),
+    ice: paintOnce(ICE.toX - ICE.fromX, 2 * ICE.halfWidth, ICE.sharp, (own) => {
+      own.translate(-ICE.fromX, ICE.halfWidth);
+      paintIce(own);
+    }),
+    shade: paintOnce(HOUSE.width, HOUSE.height, 1, paintLight),
+    shine: paintOnce(HOUSE.width, HOUSE.height, 1, (own) => {
+      paintReflection(own);
+      paintDrift(own);
+    }),
+  };
+  pen.drawImage(still.roof, 0, 0, PICTURE.width, PICTURE.height);
+  pen.save();
+  pen.beginPath();
+  pen.rect(HOUSE.x, HOUSE.y, HOUSE.width, HOUSE.height);
+  pen.clip();
+  const [left, top] = inHouse(ICE.fromX, -ICE.halfWidth);
+  pen.drawImage(still.ice, left, top, (ICE.toX - ICE.fromX) * HOUSE.scale, 2 * ICE.halfWidth * HOUSE.scale);
+  pen.globalCompositeOperation = 'multiply';
+  pen.drawImage(still.shade, HOUSE.x, HOUSE.y);
+  pen.globalCompositeOperation = 'source-over';
+  pen.drawImage(still.shine, HOUSE.x, HOUSE.y);
+  pen.restore();
   drawSmoke(pen, clock);
-  drawNeighbours(pen, clock, isCheering);
+  drawSnow(pen, clock);
+  drawNeighbours(pen, clock, mood);
   drawLamps(pen, clock);
+}
+
+function paintOnce(width, height, sharp, paint) {
+  const canvas = new OffscreenCanvas(Math.round(width * sharp), Math.round(height * sharp));
+  const pen = canvas.getContext('2d');
+  pen.scale(sharp, sharp);
+  paint(pen);
+  return canvas;
 }
 
 function paintSky(pen) {
@@ -90,7 +117,7 @@ function paintRoof(pen) {
   pen.fillStyle = 'rgba(48,46,100,.4)';
   for (let i = 0; i < 16; i += 1) {
     pen.beginPath();
-    pen.ellipse(1112 + 9 * (i % 2) + i * 5.5, 318 + i * 21, 4, 6.5, 0.4, 0, 7);
+    pen.ellipse(1112 + 9 * (i % 2) + i * 5.5, 300 + i * 17, 4, 6.5, 0.4, 0, 7);
     pen.fill();
   }
   // The right-hand parapet, seen from above.
@@ -114,57 +141,38 @@ function bricks(pen, x, y, width, height, mortar, brick) {
   }
 }
 
-/** Painted rings under ice, then one layer of light laid over them: dusk blue, warm under every lamp. */
+/** The rings, lines and club mark under the ice, and its worn skin. Drawn in metres, with the button at 0, 0. */
 function paintIce(pen) {
-  pen.save();
-  pen.beginPath();
-  pen.rect(HOUSE.x, HOUSE.y, HOUSE.width, HOUSE.height);
-  pen.clip();
+  const [left, wide, deep] = [ICE.fromX, ICE.toX - ICE.fromX, 2 * ICE.halfWidth];
   pen.fillStyle = '#f3f8fd';
-  pen.fillRect(HOUSE.x, HOUSE.y, HOUSE.width, HOUSE.height);
-  const [cx, cy] = inHouse(0, 0);
+  pen.fillRect(left, -ICE.halfWidth, wide, deep);
   SHEET.ringRadii.forEach((radius, i) => {
     pen.fillStyle = RING_COLORS[i];
     pen.beginPath();
-    pen.arc(cx, cy, radius * HOUSE.scale, 0, 7);
+    pen.arc(0, 0, radius, 0, 7);
     pen.fill();
   });
   const across = (x, color, width) => {
     pen.fillStyle = color;
-    pen.fillRect(inHouse(x, 0)[0] - width / 2, HOUSE.y, width, HOUSE.height);
+    pen.fillRect(x - width / 2, -ICE.halfWidth, width, deep);
   };
   pen.fillStyle = 'rgba(30,34,70,.4)';
-  pen.fillRect(HOUSE.x, cy - 1, HOUSE.width, 2);
-  across(0, 'rgba(30,34,70,.4)', 2);
-  across(SHEET.backLine, 'rgba(30,34,70,.4)', 2);
-  across(SHEET.farHogLine, '#cf4436', 12);
-  paintClubMark(pen, ...inHouse(-4.35, 0));
-  paintIceSkin(pen);
-  paintReflection(pen);
-  paintLight(pen);
-  // The parapet lamps shine back out of the ice in long soft streaks.
-  pen.globalCompositeOperation = 'screen';
-  for (const lamp of LAMPS.slice(0, 12)) {
-    const streak = pen.createLinearGradient(0, HOUSE.y, 0, HOUSE.y + 190);
-    streak.addColorStop(0, 'rgba(255,196,110,.36)');
-    streak.addColorStop(1, 'rgba(255,196,110,0)');
-    pen.fillStyle = streak;
-    pen.beginPath();
-    pen.moveTo(lamp.x - 4, HOUSE.y);
-    pen.lineTo(lamp.x + 4, HOUSE.y);
-    pen.lineTo(lamp.x + 15, HOUSE.y + 190);
-    pen.lineTo(lamp.x - 15, HOUSE.y + 190);
-    pen.fill();
-  }
+  pen.fillRect(left, -0.008, wide, 0.016);
+  across(0, 'rgba(30,34,70,.4)', 0.016);
+  across(SHEET.backLine, 'rgba(30,34,70,.4)', 0.016);
+  across(SHEET.farHogLine, '#cf4436', 0.1);
+  pen.save();
+  pen.translate(-3.75, 0);
+  pen.scale(1 / 125, 1 / 125);
+  paintClubMark(pen);
   pen.restore();
+  paintIceSkin(pen);
 }
 
 /** The club's mark under the ice: an 8 made of two rings, broken and pinned together again. */
-function paintClubMark(pen, x, y) {
-  pen.save();
-  pen.translate(x, y);
+function paintClubMark(pen) {
   pen.rotate(-0.12);
-  pen.globalAlpha = 0.3;
+  pen.globalAlpha = 0.24;
   pen.lineWidth = 34;
   for (const [cy, radius] of [[-72, 62], [66, 78]]) {
     pen.strokeStyle = '#e8912a';
@@ -189,40 +197,47 @@ function paintClubMark(pen, x, y) {
     pen.strokeRect(-20, -5, 40, 10);
     pen.restore();
   }
-  pen.restore();
 }
 
-/** Polished ice mirrors the burning sky and the roofs along its far edge. */
+/** Polished ice mirrors the burning sky, the roofs along its far edge, and the lamps in long soft streaks. */
 function paintReflection(pen) {
-  const sky = pen.createLinearGradient(0, HOUSE.y, 0, HOUSE.y + 150);
-  sky.addColorStop(0, 'rgba(255,150,90,.42)');
-  sky.addColorStop(0.5, 'rgba(214,110,140,.16)');
-  sky.addColorStop(1, 'rgba(120,90,190,0)');
-  pen.fillStyle = sky;
-  pen.fillRect(0, HOUSE.y, HOUSE.width, 150);
+  const down = (deep, stops) => {
+    const paint = pen.createLinearGradient(0, 0, 0, deep);
+    for (const [at, color] of stops) paint.addColorStop(at, color);
+    return paint;
+  };
+  pen.fillStyle = down(150, [[0, 'rgba(255,150,90,.42)'], [0.5, 'rgba(214,110,140,.16)'], [1, 'rgba(120,90,190,0)']]);
+  pen.fillRect(0, 0, HOUSE.width, 150);
   const luck = luckFromSeed(31);
   for (let x = -10; x < HOUSE.width; ) {
     const [wide, deep] = [26 + luck() * 60, 14 + luck() * 52];
-    const roof = pen.createLinearGradient(0, HOUSE.y, 0, HOUSE.y + deep);
-    roof.addColorStop(0, 'rgba(70,46,110,.3)');
-    roof.addColorStop(1, 'rgba(70,46,110,.05)');
-    pen.fillStyle = roof;
-    pen.fillRect(x, HOUSE.y, wide, deep);
+    pen.fillStyle = down(deep, [[0, 'rgba(70,46,110,.3)'], [1, 'rgba(70,46,110,.05)']]);
+    pen.fillRect(x, 0, wide, deep);
     x += wide + 3;
+  }
+  for (const { x } of LAMPS.slice(0, 12)) {
+    pen.fillStyle = down(190, [[0, 'rgba(255,222,170,.36)'], [1, 'rgba(255,222,170,0)']]);
+    pen.beginPath();
+    pen.moveTo(x - 4, 0);
+    pen.lineTo(x + 4, 0);
+    pen.lineTo(x + 15, 190);
+    pen.lineTo(x - 15, 190);
+    pen.fill();
   }
 }
 
-/** Pebble, old scratches and frost. */
+/** Pebble, old scratches and frost, in metres. */
 function paintIceSkin(pen) {
   const luck = luckFromSeed(12);
+  const spot = () => [ICE.fromX + luck() * (ICE.toX - ICE.fromX), ICE.halfWidth * (2 * luck() - 1)];
   for (let i = 0; i < 5200; i += 1) {
     pen.fillStyle = luck() < 0.6 ? 'rgba(255,255,255,.3)' : 'rgba(40,60,110,.1)';
-    pen.fillRect(luck() * HOUSE.width, HOUSE.y + luck() * HOUSE.height, 1.6, 1.3);
+    pen.fillRect(...spot(), 0.013, 0.011);
   }
   for (let i = 0; i < 70; i += 1) {
-    const [x, y, long, lean] = [luck() * HOUSE.width, HOUSE.y + luck() * HOUSE.height, 40 + luck() * 190, (luck() - 0.5) * 26];
+    const [[x, y], long, lean] = [spot(), 0.3 + luck() * 1.6, (luck() - 0.5) * 0.22];
     pen.strokeStyle = luck() < 0.7 ? 'rgba(255,255,255,.4)' : 'rgba(60,80,130,.16)';
-    pen.lineWidth = 0.8 + luck();
+    pen.lineWidth = 0.007 + 0.008 * luck();
     pen.beginPath();
     pen.moveTo(x, y);
     pen.quadraticCurveTo(x + long / 2, y + lean, x + long, y + lean * 0.4);
@@ -230,9 +245,8 @@ function paintIceSkin(pen) {
   }
 }
 
-function paintLight(pen) {
-  const light = new OffscreenCanvas(HOUSE.width, HOUSE.height);
-  const own = light.getContext('2d');
+/** The evening light on the ice, to be multiplied over it: dusk blue, warm under every lamp. */
+function paintLight(own) {
   own.fillStyle = '#b3c0ef';
   own.fillRect(0, 0, HOUSE.width, HOUSE.height);
   const pool = (x, y, wide, color, strength) => {
@@ -243,8 +257,7 @@ function paintLight(pen) {
     own.fillStyle = glow;
     own.fillRect(0, 0, HOUSE.width, HOUSE.height);
   };
-  const [hx, hy] = inHouse(0, 0);
-  pool(hx - 40, hy - HOUSE.y, 520, '255,250,240', 1);
+  pool(HOUSE.width - 300, HOUSE.height / 2, 540, '255,250,240', 1);
   pool(290, 290, 470, '255,250,242', 0.95);
   for (const lamp of LAMPS) pool(lamp.x, lamp.y - HOUSE.y + 34, 125, '255,226,172', 0.7);
   // The last sun comes in low from the left, between the shadows of the railing.
@@ -268,20 +281,16 @@ function paintLight(pen) {
   own.strokeStyle = 'rgba(60,60,130,.75)';
   own.lineWidth = 16;
   own.strokeRect(-20, 0, HOUSE.width + 20, HOUSE.height);
-  own.filter = 'none';
-  pen.globalCompositeOperation = 'multiply';
-  pen.drawImage(light, HOUSE.x, HOUSE.y);
-  pen.globalCompositeOperation = 'source-over';
 }
 
-/** Wind-blown snow over the near boards and into the corners of the ice, clear of play. */
+/** Wind-blown snow in the near corner of the ice, under everything that slides. */
 function paintDrift(pen) {
-  for (const [x, wide, deep] of [[-30, 250, 30], [420, 210, 15], [860, 240, 22]]) {
-    for (const [color, drop] of [['rgba(120,132,190,.55)', 5], ['#f4f7ff', 0]]) {
+  for (const [x, wide, deep] of [[-30, 230, 20], [430, 190, 9]]) {
+    for (const [color, drop] of [['rgba(120,132,190,.55)', 4], ['#f4f7ff', 0]]) {
       pen.fillStyle = color;
       pen.beginPath();
-      pen.moveTo(x, HOUSE.y + HOUSE.height + 4);
-      pen.bezierCurveTo(x + wide * 0.25, HOUSE.y + HOUSE.height - deep + drop, x + wide * 0.55, HOUSE.y + HOUSE.height - deep * 1.25 + drop, x + wide, HOUSE.y + HOUSE.height + 4);
+      pen.moveTo(x, HOUSE.height + 4);
+      pen.bezierCurveTo(x + wide * 0.25, HOUSE.height - deep + drop, x + wide * 0.55, HOUSE.height - deep * 1.25 + drop, x + wide, HOUSE.height + 4);
       pen.fill();
     }
   }
@@ -297,7 +306,7 @@ function paintBoards(pen) {
   };
   wood(0, HOUSE.y - 7, HOUSE.width + 8, 7);
   wood(HOUSE.width, HOUSE.y - 7, 9, HOUSE.height + 14);
-  wood(0, HOUSE.y + HOUSE.height, HOUSE.width + 9, 25);
+  wood(0, HOUSE.y + HOUSE.height, HOUSE.width + 9, PLANK.y - HOUSE.y - HOUSE.height);
   snowAlong(pen, -4, HOUSE.y - 4, HOUSE.width + 14, 7);
   pen.fillStyle = '#eef2ff';
   pen.beginPath();
@@ -423,91 +432,4 @@ function paintPlank(pen) {
     pen.stroke();
   }
   snowAlong(pen, 1072, PLANK.y + 3, 214, 11);
-}
-
-function drawSmoke(pen, clock) {
-  for (let i = 0; i < 7; i += 1) {
-    const age = (clock * 0.16 + i / 7) % 1;
-    pen.fillStyle = `rgba(214,204,232,${0.34 * (1 - age) * Math.min(1, age * 8)})`;
-    pen.beginPath();
-    pen.arc(1206 + age * 46 + 9 * Math.sin(i * 2 + clock * 0.7), 462 - age * 150, 9 + age * 24, 0, 7);
-    pen.fill();
-  }
-}
-
-const NEIGHBOURS = [
-  ...[[20, '#c65b46', '#f0d7a0'], [58, '#3f6f8f', '#e9e2f5'], [104, '#7a5a9a', '#ffb347'], [1010, '#4a5f96', '#ffd98a'], [1052, '#a34a58', '#e9e2f5']].map(([x, coat, hat]) => ({ x, y: 92, coat, hat, size: 1 })),
-  ...[[1128, 356, '#3f6f8f', '#ffb347'], [1164, 398, '#a34a58', '#e9e2f5'], [1122, 600, '#4d8064', '#f0d7a0'], [1160, 632, '#7a5a9a', '#d96a55'], [1222, 618, '#c08a3e', '#4a5f96']].map(([x, y, coat, hat]) => ({ x, y, coat, hat, size: 1.45 })),
-];
-
-/** The people of the house, come up to watch. They throw their arms up at a hard hit. */
-function drawNeighbours(pen, clock, isCheering) {
-  NEIGHBOURS.forEach(({ x, y, coat, hat, size }, i) => {
-    const bob = Math.sin(clock * (isCheering ? 14 : 1.6) + i * 1.9) * (isCheering ? 3 : 0.8);
-    pen.save();
-    pen.translate(x, y + bob);
-    pen.scale(size, size);
-    if (size > 1) {
-      pen.fillStyle = 'rgba(40,36,90,.4)';
-      pen.beginPath();
-      pen.ellipse(9, 23 - bob, 17, 5, 0.1, 0, 7);
-      pen.fill();
-    }
-    if (isCheering) {
-      pen.strokeStyle = coat;
-      pen.lineWidth = 5;
-      pen.lineCap = 'round';
-      pen.beginPath();
-      pen.moveTo(-8, 4);
-      pen.lineTo(-14, -14);
-      pen.moveTo(8, 4);
-      pen.lineTo(14, -14);
-      pen.stroke();
-    }
-    pen.fillStyle = coat;
-    pen.beginPath();
-    pen.roundRect(-11, 0, 22, size > 1 ? 24 : 12, [9, 9, 3, 3]);
-    pen.fill();
-    pen.fillStyle = 'rgba(255,180,100,.45)';
-    pen.fillRect(-11, 5, 3, size > 1 ? 17 : 7);
-    pen.fillStyle = '#e8b48e';
-    pen.beginPath();
-    pen.arc(0, -4, 7, 0, 7);
-    pen.fill();
-    pen.fillStyle = hat;
-    pen.beginPath();
-    pen.arc(0, -6, 7.6, Math.PI, 0);
-    pen.fill();
-    pen.beginPath();
-    pen.arc(0, -14, 2.6, 0, 7);
-    pen.fill();
-    pen.fillRect(-9, 0, 18, 4);
-    pen.restore();
-  });
-}
-
-function drawLamps(pen, clock) {
-  pen.strokeStyle = '#1d1524';
-  pen.lineWidth = 2;
-  pen.beginPath();
-  LAMPS.forEach((lamp, i) => {
-    if (i === 0 || i === 12) return pen.moveTo(i === 0 ? -20 : 1090, i === 0 ? 92 : 112);
-    const last = LAMPS[i - 1];
-    pen.lineTo(i === 13 ? 1086 : last.x, last.y - 6);
-    pen.quadraticCurveTo((last.x + lamp.x) / 2, (last.y + lamp.y) / 2 + (i < 12 ? 7 : 0), lamp.x, lamp.y - 6);
-  });
-  pen.stroke();
-  LAMPS.forEach(({ x, y }, i) => {
-    const bright = 0.85 + 0.15 * Math.sin(clock * 2.3 + i * 2.7);
-    const glow = pen.createRadialGradient(x, y, 1, x, y, 30);
-    glow.addColorStop(0, `rgba(255,214,130,${0.85 * bright})`);
-    glow.addColorStop(0.35, `rgba(255,180,90,${0.32 * bright})`);
-    glow.addColorStop(1, 'rgba(255,170,80,0)');
-    pen.fillStyle = glow;
-    pen.fillRect(x - 30, y - 30, 60, 60);
-    pen.fillStyle = '#fff6d8';
-    pen.beginPath();
-    pen.arc(x, y, 4.6, 0, 7);
-    pen.fill();
-  });
 }

@@ -8,13 +8,13 @@ import { stonesLeftToPick } from '../game/src/match/four-ends-five-of-eight-ston
 import { plansOnOffer } from '../game/src/plans/each-end-is-graded-against-your-plan.js';
 import { callPlan, choose, flipTurn, goOn, letGo, passTime, pickStone, setAim } from '../game/src/turns/you-and-the-rival-take-turns.js';
 
-/** `keepsChipped` throws fresh stones first, so a chipped one is left for curling behind guards at the end. */
-export function autopilot(seed, { keepsChipped = false } = {}) {
+/** `keepsChipped` throws fresh stones first, so a chipped one is left for curling behind guards at the end. `playsFor` is a plan it plays for with the hammer. */
+export function autopilot(seed, { keepsChipped = false, playsFor = null } = {}) {
   const luck = luckFromSeed(seed * 7919 + 13);
   return {
     /** Set the aim for the skip's own idea of the best shot. */
     aim(game) {
-      const call = finishThinking(thinkOverShot(game.match, luck));
+      const call = finishThinking(thinkOverShot(game.match, luck, { plan: game.match.hammer === 0 ? playsFor : null }));
       if (keepsChipped) call.number = stonesLeftToPick(game.match, 0).reduce((a, b) => (b.chips < a.chips ? b : a)).number;
       // The same wandering hand as the rival's.
       const hand = throwByHand(call, luck);
