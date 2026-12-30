@@ -1,9 +1,14 @@
 # Progress
 
 ## Now
-Step 3 (the look, chips that matter, the winter between matches) is built. The entrant has not play-tested anything; play tests
-are optional. Nothing has been submitted or pushed. Next, only after their ok: Round 1 submit by SUBMIT-BY-HAND.md, then eight
-rivals, sound (there is none yet), polish.
+`good-3` (74c108a) is on GitHub and was submitted for Round 1 on Dec 29 at 22:41 Jakarta; make.fun shows it as finished. It stands.
+Done: physics, a full match, the winter between matches, four rival clubs.
+Working towards Round 2 (submit target Jan 1 15:00 Jakarta, cutoff 16:25), in this order:
+- A. Small fixes: "/" opened a blank page because the page's scripts did not load from there. Fixed, with a test (tests/page.test.mjs).
+- B. A calmer, closer picture. Not started. Tag good-4.
+- C. Four more rival clubs, eight in all. Not started. Tag good-5.
+- D. Sound made in code. Not started. Tag good-6.
+Nothing is pushed, bundled for upload, signed or submitted without the entrant's ok.
 
 ## Balance, Dec 29, final step 3 rules (chips compound; 200 matches a comparison, sides swapped)
 | | good-1 | good-3 |
