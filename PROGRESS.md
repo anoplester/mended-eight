@@ -85,6 +85,18 @@ Is the advice in the new clubs' lines true? You, by habit, 80 matches each (test
 - Chapel Stairs won 30 of the 40 matches it led first; the other three won 41 to 66% of theirs.
 The chips are clear. The wins point the right way, but 80 matches can be off by about 9.
 
+## Trial: clearer ice (branch `trial-clear-ice`, not merged; waits for the entrant's decision)
+Two pictures of the same real moment in `.local/trial-pictures/` (not in the repo): `1-final-as-it-looks-now.jpg` from
+main and `2-final-clearer-ice.jpg` from the branch. Match 12, seed 43, end 6 of 8, 3-3 against Bell Tower, six stones,
+TAKE ONE 62% (safe) against BLANK IT 49% (risky). Found by `tests/find-a-moment-in-the-final.mjs`, which plays every
+stone; `tests/final-moment.test.mjs` replays it. In picture 1 a sweeper hides the rival's stone 4.
+On the branch: sweepers a third smaller, stepping aside for stones, paths and the button; stones and paths drawn over
+them; SWEPT and UNSWEPT say what the end would come to, from a full slide and the real scoring; the metres are those
+between the two rings. While a stone runs, the plan, sound sign, waiting sweepers and energy bar go (the bar comes
+back when the pair is nearly done and nothing else needs the space). 82 tests pass; a full match ran on the page.
+A sweeper still stood on the button in 1 of 5,724 swept frames.
+Checked on main 0e0106e: kit check 19 passed, 0 failed, 6 skipped, 5 left to the site, with the good-7 bundle.
+
 ## Dropped: loose granite on the ice (branch `trial-loose-granite`, never merged or pushed)
 The entrant decided on Dec 30 to drop it. The branch stays as it is, for the record.
 A hit that chips a stone leaves a patch where the two met. A stone crossing it loses 0.04 m/s (0.1 to 0.4 m of run) and turns 0.02 radians the way
