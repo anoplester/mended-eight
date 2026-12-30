@@ -4,7 +4,6 @@ import { payBills } from '../game/src/club/twelve-matches-with-the-same-eight-st
 import { payByNeed } from './pay-by-need.mjs';
 import { autopilot, runOn } from './autopilot.mjs';
 import { playTo } from './moments.mjs';
-import { WINTER_FILES } from './photograph-winters.mjs';
 
 export { payByNeed };
 /** The match on screen, played on to a moment worth a picture. */
@@ -35,9 +34,9 @@ export async function playWinterTo(played, { seed = 1, startsNext = false } = {}
   }
 }
 
-/** A kept photograph winter, with its bills paid by need and its next match (9 or 10) under `seed`. */
-export async function openPhotoWinter(seed, { paysFirst = true, match = 9 } = {}) {
-  const winter = await (await fetch(new URL(WINTER_FILES[match], import.meta.url))).json();
+/** The kept photograph winter (tests/play-photograph-winters.mjs keep 1) just before match `match`, with its bills paid by need and that match under `seed`. */
+export async function openPhotoWinter(seed, { paysFirst = true, match = 8 } = {}) {
+  const winter = (await (await fetch('/tests/winter-for-the-photographs.json')).json())[match - 1];
   openWinter(winter);
   if (!paysFirst) return;
   payByNeed(between());

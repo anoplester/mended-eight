@@ -1,5 +1,6 @@
 // Your eight stones standing on the plank, and the signs that go up on the roof only when there is something
 // to decide or to be told: the plan, the hammer choice, the rival's call, and how the end came out.
+import { betterOption, howHard } from '../hammer/say-which-option-is-better.js';
 import { PLANS } from '../plans/each-end-is-graded-against-your-plan.js';
 import { STONES_PER_SIDE } from '../rules/closest-stones-score-and-pass-the-hammer.js';
 import { STONES_IN_A_SET } from '../match/four-ends-five-of-eight-stones.js';
@@ -45,12 +46,11 @@ export function drawPlanCard(pen, offered, pays) {
 }
 export const planButton = (i) => ({ x: SIGN.x + 9, y: SIGN.y + 54 + i * 118, width: SIGN.width - 18, height: 111 });
 
-const RISKS = [[0.75, 'safe shot'], [0.5, 'fair shot'], [0, 'risky shot']];
-
 /** TAKE ONE or BLANK, each with one number: the chance to win the match if you try it, misses counted. `chosen` stays lit while the stone runs. */
 export function drawHammerChoice(pen, choice, chosen) {
   sign(pen, { ...SIGN, height: 318 }, { frame: COLORS.warm });
-  write(pen, 'LAST STONE', SIGN.x + SIGN.width / 2, SIGN.y + 38, { size: 27, weight: 900, color: COLORS.warm, align: 'center' });
+  const heading = betterOption(choice) === null ? [['TOO CLOSE', 24], ['TO CALL', 45]] : [['LAST STONE', 37]];
+  for (const [words, down] of heading) write(pen, words, SIGN.x + SIGN.width / 2, SIGN.y + down, { size: heading.length > 1 ? 23 : 27, weight: 900, color: COLORS.warm, align: 'center' });
   [['one', 'TAKE ONE'], ['blank', 'BLANK IT']].forEach(([name, title], i) => {
     const box = choiceButton(i);
     const lit = chosen === name;
@@ -60,7 +60,7 @@ export function drawHammerChoice(pen, choice, chosen) {
     write(pen, percent(choice[name].winsCountingMisses), box.x + 10, box.y + 85, { size: 52, weight: 900, color });
     write(pen, 'to', box.x + 122, box.y + 63, { size: 20, weight: 800, color });
     write(pen, 'win', box.x + 122, box.y + 84, { size: 20, weight: 800, color });
-    write(pen, RISKS.find(([least]) => choice[name].shotWorks >= least)[1], box.x + 11, box.y + 113, { size: 22, color });
+    write(pen, howHard(choice[name].shotWorks), box.x + 11, box.y + 113, { size: 22, color });
   });
 }
 export const choiceButton = (i) => ({ x: SIGN.x + 9, y: SIGN.y + 50 + i * 131, width: SIGN.width - 18, height: 125 });

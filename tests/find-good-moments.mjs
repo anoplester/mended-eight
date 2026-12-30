@@ -1,45 +1,82 @@
 // Looks through matches of the photograph winter for moments worth a picture, so the pictures come from real play
-// and can be taken again: node tests/find-good-moments.mjs cover|hit|result [first seed] [seeds] [match 9 or 10] [plan to play for]
-// and node tests/find-good-moments.mjs play-on 28 plays match 9 out and keeps the winter for match 10.
-// Each match starts just as openPhotoWinter starts it in the page.
+// and can be taken again: node tests/find-good-moments.mjs cover|hit|result <match 2 to 12> [first seed] [seeds] [plans to play for, or ""] [style]
+// Each match starts just as openPhotoWinter starts it in the page. Set TELL=1 to see the near misses too.
 import { availableParallelism } from 'node:os';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { bookMatch, nextMatch, payBills } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
+import { nextMatch, payBills } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
 import { luckFromSeed } from '../game/src/luck/same-seed-same-luck.js';
 import { startPlaying } from '../game/src/turns/you-and-the-rival-take-turns.js';
 import { payByNeed } from './pay-by-need.mjs';
+import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
+import { touchesHouse } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
 import { playTo } from './moments.mjs';
-import { WINTER_FILES } from './photograph-winters.mjs';
 
-const read = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
+/** The two options differ most in end 2 with nothing scored yet: hundreds of moments looked at say so. Other matches are dropped at once. */
+const cannotBeACover = ({ match }) => match.endNumber > 2 || (match.endNumber === 2 && (match.hammer !== 0 || match.score[0] !== match.score[1]));
 
-function startPhotoMatch(winter, seed) {
-  const page = { winter, choice: { regrind: [], flood: false, rest: false } };
-  payByNeed(page);
-  const paid = payBills(winter, page.choice);
-  return { paid, game: startPlaying({ ...nextMatch(paid), luck: luckFromSeed(seed + paid.played * 7919) }) };
+/** At your second, third and fourth stone, this many other hands are tried. */
+const HANDS_TRIED = { 4: 30, 6: 24, 8: 16 };
+/** Few enough stones in the rings that a blank can still be done. */
+function isPromising(stones) {
+  const lying = stones.filter((stone) => stone.inPlay);
+  return lying.filter((stone) => touchesHouse(stone, SHEET)).length <= 2;
 }
 
-/** Plays match 9 of the photograph winter to its end, under the seed of picture 4, and keeps the winter as it stands then. */
-function playOnToMatch10(seed) {
-  const { paid, game } = startPhotoMatch(read(WINTER_FILES[9]), seed);
-  playTo(game, { seed, moment: 'result', keepsChipped: true });
-  const plans = game.grades.map(({ plan, made }, i) => ({ plan, made, hasHammer: game.match.ends[i].hammer === 0 }));
-  writeFileSync(new URL(WINTER_FILES[10], import.meta.url), `${JSON.stringify(bookMatch({ ...paid, seed }, game.match, plans), null, 1)}\n`);
+/** Luck that knows how often it was asked, so a match can be copied in the middle. */
+function countedLuck(seed, asked = 0) {
+  const luck = luckFromSeed(seed);
+  for (let i = 0; i < asked; i += 1) luck();
+  const next = () => {
+    next.asked += 1;
+    return luck();
+  };
+  return Object.assign(next, { seed, asked });
 }
 
-if (isMainThread && process.argv[2] === 'play-on') playOnToMatch10(Number(process.argv[3]));
-else if (isMainThread) {
-  const [moment = 'cover', first = 1, count = 40, which = 9, playsFor = null] = process.argv.slice(2);
-  const lanes = Math.max(1, Math.floor((availableParallelism() * 2) / 3));
+/** The same match at the same moment, to be played on another way. */
+function copyOf({ luck, now, temper, thinker, ...plain }) {
+  return { ...structuredClone(plain), luck: countedLuck(luck.seed, luck.asked), now, temper };
+}
+
+if (isMainThread) {
+  const [moment = 'cover', which = 10, first = 1, count = 40, playsFor = '', style = 'full'] = process.argv.slice(2);
+  const lanes = Number(process.env.LANES) || Math.max(1, Math.floor((availableParallelism() * 2) / 3));
+  const seeds = Array.from({ length: Number(count) }, (_, i) => Number(first) + i);
   for (let lane = 0; lane < lanes; lane += 1) {
-    new Worker(new URL(import.meta.url), { workerData: { moment, which, playsFor, seeds: Array.from({ length: Number(count) }, (_, i) => Number(first) + i).filter((_, i) => i % lanes === lane) } }).on('message', (line) => console.log(line));
+    new Worker(new URL(import.meta.url), { workerData: { moment, which, playsFor, style, seeds: seeds.filter((_, i) => i % lanes === lane) } }).on('message', (line) => console.log(line));
   }
 } else {
-  const { moment, seeds, which, playsFor } = workerData;
+  const { moment, seeds, which, style } = workerData;
+  const playsFor = workerData.playsFor || null;
+  const winters = JSON.parse(readFileSync(new URL('./winter-for-the-photographs.json', import.meta.url), 'utf8'));
+  const say = (what, seed, it) => parentPort.postMessage(`${what} match ${which} seed ${seed} ${playsFor ?? ''} ${style} ${JSON.stringify(it, (_, value) => (typeof value === 'number' ? Number(value.toFixed(2)) : value))}`);
   for (const seed of seeds) {
-    const found = playTo(startPhotoMatch(read(WINTER_FILES[which]), seed).game, { seed, moment, playsFor, keepsChipped: moment !== 'hit', gap: 0.1, stones: { cover: 6, hit: 5, result: 0 }[moment] });
-    if (found) parentPort.postMessage(`${seed} ${JSON.stringify(found)}`);
+    const page = { winter: winters[which - 1], choice: { regrind: [], flood: false, rest: false } };
+    payByNeed(page);
+    const paid = payBills(page.winter, page.choice);
+    const game = startPlaying({ ...nextMatch(paid), luck: countedLuck(seed + paid.played * 7919) });
+    const near = [];
+    const wanted = { moment, playsFor, style, near, apart: 0.1, keepsChipped: moment !== 'hit', gap: 0.1, stones: { cover: 6, hit: 5, result: 0 }[moment] };
+    const looked = new Set();
+    // Stop at your middle stones of an end that could still give the picture, and see what other throws would lead to.
+    const lookAround = (now) => {
+      const { match, phase } = now;
+      if (cannotBeACover(now)) return true;
+      if (phase !== 'aim' || match.hammer !== 0 || match.endNumber !== 2 || !(match.nth in HANDS_TRIED) || looked.has(match.nth) || !isPromising(match.ice.stones)) return false;
+      looked.add(match.nth);
+      for (let k = 1; k <= HANDS_TRIED[match.nth]; k += 1) {
+        const changesMind = { end: match.endNumber, nth: match.nth, seed: 1000 * match.nth + k };
+        const nearby = [];
+        const isPast = ({ match: { endNumber }, phase: at }) => endNumber > changesMind.end || at === 'end';
+        const found = playTo(copyOf(now), { ...wanted, seed, near: nearby, giveUp: isPast, changesMind });
+        if (process.env.TELL) for (const each of nearby) say('near', seed, { ...each, changesMind });
+        if (found) say('FOUND', seed, { ...found, changesMind });
+      }
+      return false;
+    };
+    const found = playTo(game, { ...wanted, seed, giveUp: moment === 'cover' ? lookAround : undefined });
+    if (process.env.TELL) for (const each of near) say('near', seed, each);
+    if (found) say('FOUND', seed, found);
   }
 }

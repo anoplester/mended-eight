@@ -5,10 +5,10 @@ async (page) => {
   // Closed whatever happens: a browser left behind would slow every later run.
   try {
     const shots = [
-      { file: '1-last-stone-of-the-end.jpg', match: 10, seed: 4, moment: 'cover', stones: 6, playsFor: 'BLANK', keepsChipped: true },
-      { file: '2-hard-hit-chips-a-stone.jpg', seed: 59, moment: 'hit', gap: 0.1 },
-      { file: '3-three-bills-one-small-purse.jpg', moment: 'bills' },
-      { file: '4-what-decided-the-match.jpg', seed: 28, moment: 'result', keepsChipped: true },
+      { file: '1-last-stone-of-the-end.jpg', match: 3, seed: 234, moment: 'cover', stones: 6, apart: 0.15, playsFor: 'BLANK,', style: 'waits', keepsChipped: true, changesMind: { end: 2, nth: 6, seed: 6020 } },
+      { file: '2-hard-hit-chips-a-stone.jpg', match: 8, seed: 34, moment: 'hit', stones: 5, gap: 0.1 },
+      { file: '3-three-bills-one-small-purse.jpg', match: 8, moment: 'bills' },
+      { file: '4-what-decided-the-match.jpg', match: 8, seed: 25, moment: 'result', keepsChipped: true },
     ];
     const told = [];
     for (const shot of shots) {
@@ -30,7 +30,7 @@ async (page) => {
         return page.choice;
       }, shot), errors);
       await tab.waitForTimeout(200);
-      await tab.screenshot({ path: `screenshots/${shot.file}`, type: 'jpeg', quality: 86 });
+      await tab.screenshot({ path: `screenshots/${shot.file}`, type: 'jpeg', quality: 84 });
       await tab.close();
     }
     return told;

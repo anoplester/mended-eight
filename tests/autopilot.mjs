@@ -8,13 +8,30 @@ import { stonesLeftToPick } from '../game/src/match/four-ends-five-of-eight-ston
 import { plansOnOffer } from '../game/src/plans/each-end-is-graded-against-your-plan.js';
 import { callPlan, choose, flipTurn, goOn, letGo, passTime, pickStone, setAim } from '../game/src/turns/you-and-the-rival-take-turns.js';
 
-/** `keepsChipped` throws fresh stones first, so a chipped one is left for curling behind guards at the end. `playsFor` is a plan it plays for with the hammer. */
-export function autopilot(seed, { keepsChipped = false, playsFor = null } = {}) {
+/** Ways to play your side, as a player might: 'full' sees only the best shot; the others lean to what they like. */
+const STYLES = {
+  full: 'full',
+  guards: { likes: ({ kind }) => (kind === 'guard' ? 0.07 : kind === 'draw' ? 0.03 : kind === 'take-out' ? -0.04 : 0) },
+  /** With the hammer: guards out in front, and only what stands in the rings is hit, so the last stone finds a full sheet and a nearly empty house. */
+  waits: {
+    likes: ({ kind, target }, { hasHammer, nth }) => {
+      if (!hasHammer) return 0;
+      if (kind === 'guard') return nth <= 4 ? 0.3 : 0.12;
+      if (kind === 'take-out') return target && target.x < -1.95 ? -0.3 : 0.2;
+      return -0.15;
+    },
+  },
+};
+
+/** `keepsChipped` throws fresh stones first, so a chipped one is left for curling behind guards at the end. `playsFor` names the plans it calls and plays for with the hammer, end by end, as 'BLANK,SCORE TWO'; the last one stays, and 'BLANK,' plays end 1 for a blank and the rest in its `style`. */
+export function autopilot(seed, { keepsChipped = false, playsFor = null, style = 'full' } = {}) {
   const luck = luckFromSeed(seed * 7919 + 13);
+  const wanted = playsFor?.split(',') ?? [];
+  const planFor = ({ match }) => (match.hammer === 0 ? wanted[Math.min(match.endNumber, wanted.length) - 1] : null) || null;
   return {
     /** Set the aim for the skip's own idea of the best shot. */
     aim(game) {
-      const call = finishThinking(thinkOverShot(game.match, luck, { plan: game.match.hammer === 0 ? playsFor : null }));
+      const call = finishThinking(thinkOverShot(game.match, luck, { plan: planFor(game), temper: planFor(game) ? 'full' : STYLES[style] }));
       if (keepsChipped) call.number = stonesLeftToPick(game.match, 0).reduce((a, b) => (b.chips < a.chips ? b : a)).number;
       // The same wandering hand as the rival's.
       const hand = throwByHand(call, luck);
@@ -28,8 +45,8 @@ export function autopilot(seed, { keepsChipped = false, playsFor = null } = {}) 
     },
     /** Answer whatever the game is asking. Answers false when it is not asking. */
     act(game) {
-      if (game.phase === 'plan') callPlan(game, plansOnOffer(game.match.hammer === 0)[game.match.hammer === 1 ? 1 : 0]);
-      else if (game.phase === 'choice') choose(game, game.choice.one.shotWorks * game.choice.one.winsAfter > game.choice.blank.shotWorks * game.choice.blank.winsAfter ? 'one' : 'blank');
+      if (game.phase === 'plan') callPlan(game, planFor(game) ?? plansOnOffer(game.match.hammer === 0)[game.match.hammer === 1 ? 1 : 0]);
+      else if (game.phase === 'choice') choose(game, game.choice.one.winsCountingMisses >= game.choice.blank.winsCountingMisses ? 'one' : 'blank');
       else if (game.phase === 'end') goOn(game);
       else if (game.phase === 'aim') {
         this.aim(game);

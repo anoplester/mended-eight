@@ -1,27 +1,32 @@
 // Plays a match up to a moment worth a picture: in the page for the photographs, or alone to look for good ones.
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
-import { pullForWeight } from '../game/src/shots/drag-sets-line-and-weight.js';
-import { scoreEnd } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
+import { howHard } from '../game/src/hammer/say-which-option-is-better.js';
+import { distanceToButton, scoreEnd } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
 import { shotsWorthTrying } from '../game/src/rivals/shots-worth-trying.js';
-import { tryShot } from '../game/src/rivals/rival-skip-draws-or-takes-out.js';
+import { copyIce, createStone, releaseStone, slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
+import { pullForWeight, weightFromPull } from '../game/src/shots/drag-sets-line-and-weight.js';
 import { choose, flipTurn, letGo, passTime, pickStone, setAim } from '../game/src/turns/you-and-the-rival-take-turns.js';
 import { viewFor } from '../game/src/screen/camera-closes-in-on-the-house.js';
 import { autopilot, runOn } from './autopilot.mjs';
 
-/** Play `game` on to the wanted moment. Answers what is on the ice then, or null if this match never gets there. */
-export function playTo(game, { seed, moment, keepsChipped, gap = 0, fromEnd = 2, stones = 0, playsFor = null }) {
-  const pilot = autopilot(seed, { keepsChipped, playsFor });
+/**
+ * Play `game` on to the wanted moment. Answers what is on the ice then, or null if this match never gets there.
+ * `changesMind` { end, nth, seed }: from that stone on, your side throws with another hand and other ideas. The match is
+ * still played stone by stone, and comes out the same every time.
+ */
+export function playTo(game, { seed, moment, keepsChipped, gap = 0, fromEnd = 2, stones = 0, playsFor = null, style = 'full', apart = 0.15, near = [], giveUp = () => false, changesMind = null }) {
+  let pilot = autopilot(seed, { keepsChipped, playsFor, style });
   const { match } = game;
   while (game.phase !== 'result') {
+    if (giveUp(game)) return null;
+    if (changesMind && match.endNumber === changesMind.end && match.nth === changesMind.nth) {
+      pilot = autopilot(changesMind.seed, { keepsChipped, playsFor, style });
+      changesMind = null;
+    }
     if (moment === 'cover' && game.phase === 'choice' && match.endNumber >= fromEnd) {
-      const lying = match.ice.stones.filter((stone) => stone.inPlay);
-      // The stone about to be thrown counts too.
-      if (lying.length + 1 >= stones && [0, 1].every((team) => lying.filter((stone) => stone.team === team).length + (team === 0 ? 1 : 0) >= 2)) {
-        const { one, blank } = game.choice;
-        const thrown = drawForOne(game);
-        if (thrown !== null) return { end: match.endNumber, one: one.winsCountingMisses, blank: blank.winsCountingMisses, ...thrown };
-        continue;
-      }
+      const found = takeTheClearlyBetterPoint(game, { stones, apart });
+      if (found?.isTaken) return found;
+      if (found) near.push(found);
     }
     pilot.act(game);
     if (moment === 'hit' && runOn(game, (now) => now.hardHit?.chipped.some((stone) => stone.team === 0) && now.slide?.stone.team === 0 && match.endNumber >= fromEnd && Math.abs(now.slide.touch?.gap ?? 0) >= gap && now.hardHit.x > -1.6 && match.ice.stones.filter((stone) => stone.inPlay).length >= stones)) {
@@ -36,26 +41,77 @@ export function playTo(game, { seed, moment, keepsChipped, gap = 0, fromEnd = 2,
 
 /** Metres before the button: near enough to see where it goes, far enough that both paths still show. */
 const PHOTOGRAPHED_AT = -2.3;
+/** The brooms go on a little past the picture. */
+const SWEPT_UNTIL = -1.9;
+const SWEPT_FROM_SECOND = 6;
+/** How much closer than any other stone the swept one must end, in metres. */
+const CLEARLY = 0.2;
 
-/** The last stone, thrown to take the point with the most chipped stone left, light enough to need the brooms. */
-function drawForOne(game) {
-  const { match } = game;
-  choose(game, 'one');
-  const held = match.sets[0].filter((stone) => !stone.thrown).reduce((a, b) => (b.chips > a.chips ? b : a));
+/**
+ * At TAKE ONE or BLANK: is taking one clearly better and easier or harder than the blank, and is there a draw that
+ * scores only because it is swept? Then throw it, up to the picture. Answers null when the moment is nothing special.
+ */
+function takeTheClearlyBetterPoint(game, { stones, apart }) {
+  const { match, choice } = game;
   const lying = match.ice.stones.filter((stone) => stone.inPlay);
-  const good = shotsWorthTrying(lying, SHEET, 0, match.nth, [held]).filter((idea) => {
-    if (idea.kind !== 'draw' && idea.kind !== 'freeze') return false;
-    const after = tryShot(match.ice, lying, 0, match.nth, held, { speed: idea.weight.speed, angle: idea.angle, turn: idea.turn });
-    return scoreEnd(after.stones, SHEET).team === 0;
-  });
-  const [idea] = good;
-  if (!idea) return null;
+  const by = choice.one.winsCountingMisses - choice.blank.winsCountingMisses;
+  const [one, blank] = [howHard(choice.one.shotWorks), howHard(choice.blank.shotWorks)];
+  const moment = { end: match.endNumber, score: [...match.score], one: choice.one.winsCountingMisses, blank: choice.blank.winsCountingMisses, hard: [one, blank], inPlay: lying.length + 1, yours: lying.filter((stone) => stone.team === 0).length + 1 };
+  // The stone about to be thrown counts too.
+  if (by < apart || one === blank || lying.length + 1 < stones || moment.yours < 2 || moment.yours > lying.length) return moment;
+  const throws = drawsThatNeedTheBrooms(match, lying);
+  moment.draws = throws.length;
+  if (throws.length === 0) return moment;
+  const [{ held, turn, pull, line, seconds }] = throws;
+  choose(game, 'one');
   pickStone(game, held.number);
-  if (game.turn !== idea.turn) flipTurn(game);
-  setAim(game, { pull: pullForWeight(idea.weight) - 0.05, line: Math.tan(idea.angle) * -SHEET.releaseLine });
+  if (game.turn !== turn) flipTurn(game);
+  setAim(game, { pull, line });
   letGo(game, 0);
-  game.slide.orders = { from: 6, to: 60 };
+  game.slide.orders = { from: SWEPT_FROM_SECOND, to: seconds };
   runOn(game, (now) => now.phase !== 'slide' || now.slide.touch !== null || now.slide.stone.x > PHOTOGRAPHED_AT, 0.02);
-  if (game.phase !== 'slide' || game.slide.touch !== null || !(game.slide.gained > 0.6)) return null;
-  return { closeness: Math.round(viewFor(game).scale), chips: held.chips, number: held.number, score: match.score, inPlay: lying.length + 1, gained: game.slide.gained };
+  if (game.phase !== 'slide' || game.slide.touch !== null || game.slide.swept === null) return moment;
+  // Both rings, as the picture shows them.
+  const others = Math.min(...lying.filter((stone) => stone.inPlay).map(distanceToButton));
+  const [swept, unswept] = [game.slide.swept, game.slide.unswept].map((path) => distanceToButton(path.at(-1)));
+  return { ...moment, isTaken: swept < others - CLEARLY && unswept > others, swept, unswept, others, number: held.number, chips: held.chips, gained: game.slide.gained, closeness: Math.round(viewFor(game).scale) };
+}
+
+/** Every draw that takes the point when swept and loses the end when not, the surest first. */
+function drawsThatNeedTheBrooms(match, lying) {
+  const found = [];
+  const slide = (held, shot, isSwept, until) => {
+    const ice = copyIce(match.ice);
+    ice.events = [];
+    [ice.sweeperEnergy] = match.sweeperEnergy;
+    const stone = releaseStone(ice, createStone({ ...held, team: 0 }), shot);
+    let seconds = 0;
+    slideUntilRest(ice, (now) => {
+      const sweeps = isSwept && now.seconds >= SWEPT_FROM_SECOND && stone.x < until && !stone.hasTouched;
+      if (sweeps) seconds = now.seconds;
+      return sweeps;
+    });
+    const end = scoreEnd(ice.stones, SHEET);
+    const others = Math.min(...ice.stones.filter((each) => each !== stone && each.inPlay).map(distanceToButton));
+    return { seconds, isMine: end.team === 0, isClosest: stone.inPlay && !stone.hasTouched && end.team === 0, by: others - distanceToButton(stone) };
+  };
+  for (const held of match.sets[0].filter((stone) => !stone.thrown)) {
+    for (const idea of shotsWorthTrying(lying, SHEET, 0, match.nth, [held], match.ice.chipBite)) {
+      if (idea.kind !== 'draw' && idea.kind !== 'freeze') continue;
+      // A person can pull a little less, and aim a little to either side.
+      for (const [less, aside] of [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.075, 0.09].flatMap((pulled) => [-0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45].map((metres) => [pulled, metres]))) {
+        const pull = pullForWeight(idea.weight) - less;
+        const angle = idea.angle + Math.atan(aside / -SHEET.releaseLine);
+        const weight = weightFromPull(pull);
+        if (weight === null) continue;
+        const shot = (slip) => ({ speed: weight.speed * (1 + slip), angle, turn: idea.turn });
+        const swept = slide(held, shot(0), true, SWEPT_UNTIL);
+        if (!swept.isClosest || swept.by < CLEARLY + 0.05 || slide(held, shot(0), false).isMine) continue;
+        // It must hold for the ice's own small luck too.
+        if (![-0.002, 0.002].every((slip) => slide(held, shot(slip), true, SWEPT_UNTIL).isClosest)) continue;
+        found.push({ held, turn: idea.turn, pull, line: Math.tan(angle) * -SHEET.releaseLine, seconds: swept.seconds, by: swept.by + 0.1 * held.chips });
+      }
+    }
+  }
+  return found.sort((a, b) => b.by - a.by);
 }

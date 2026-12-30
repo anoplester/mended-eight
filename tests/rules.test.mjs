@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { createStone } from '../game/src/stones/heavy-stones-slide-and-curl.js';
+import { betterOption, howHard } from '../game/src/hammer/say-which-option-is-better.js';
 import { isGuard, isMatchOver, nextHammer, removedSafeGuard, scoreEnd, teamToThrow } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
 
 const at = (team, x, y = 0) => createStone({ team, x, y });
@@ -58,4 +59,13 @@ test('a level match goes to an extra end', () => {
   assert.equal(isMatchOver([3, 2], 3), false);
   assert.equal(isMatchOver([3, 2], 4), true);
   assert.equal(isMatchOver([4, 3], 5), true);
+});
+
+test('two options within 2 points of each other are too close to call; otherwise the better one is named', () => {
+  const options = (one, blank) => ({ one: { winsCountingMisses: one }, blank: { winsCountingMisses: blank } });
+  assert.equal(betterOption(options(0.266, 0.269)), null);
+  assert.equal(betterOption(options(0.4, 0.42)), null);
+  assert.equal(betterOption(options(0.43, 0.4)), 'one');
+  assert.equal(betterOption(options(0.2, 0.31)), 'blank');
+  assert.deepEqual([0.9, 0.6, 0.3].map(howHard), ['safe shot', 'fair shot', 'risky shot']);
 });
