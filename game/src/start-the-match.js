@@ -9,6 +9,8 @@ import { listenForThrows } from './screen/pull-back-to-throw.js';
 import { drawBetweenMatches } from './screen/three-bills-and-one-small-purse.js';
 import { listenForBills } from './screen/pick-which-bills-to-pay.js';
 import { PICTURE } from './screen/where-things-go-on-screen.js';
+import { drawSpeaker, listenForTheSpeaker } from './screen/speaker-in-the-corner.js';
+import { openTheSound } from './sound/m-turns-the-sound-off.js';
 
 const LONGEST_FRAME_SECONDS = 0.1;
 const canvas = document.getElementById('rink');
@@ -53,6 +55,8 @@ function closeMatch() {
   openWinter(bookMatch(winter, game.match, plans));
 }
 
+const sound = openTheSound();
+listenForTheSpeaker(canvas, sound.toggle);
 listenForBills(canvas, () => page, { goOn: () => openWinter(payBills(winter, page.choice)), restart: () => openWinter(startWinter(newSeed())) });
 const hands = listenForThrows(canvas, () => game, closeMatch);
 
@@ -76,6 +80,8 @@ function frame(now) {
     page.clock += seconds;
     drawBetweenMatches(pen, page);
   }
+  sound.hear(game);
+  drawSpeaker(pen, sound.isMuted());
   requestAnimationFrame(frame);
 }
 

@@ -11,7 +11,8 @@ Working towards Round 2 (submit target Jan 1 15:00 Jakarta, cutoff 16:25), in th
   if you try it, misses counted. Pictures 2, 3 and 4 come from match 9 of the kept winter, picture 1 from match 10 of the same winter.
 - C. Four more rival clubs, eight in all. Done, tag good-5. Each is met once, then the first four again. A winter saved before this
   loads and goes on (tests/clubs.test.mjs).
-- D. Sound made in code. Not started. Tag good-6.
+- D. Sound made in code. Done, tag good-6: rumble by speed, brushing by strength, knocks by impact, a crowd that cheers, gasps and
+  groans. It opens at the first click or key; M or the speaker in the corner mutes it, remembered. Nobody has judged it by ear yet.
 Nothing is pushed, bundled for upload, signed or submitted without the entrant's ok.
 
 ## Balance, Dec 29, final step 3 rules (chips compound; 200 matches a comparison, sides swapped)
@@ -108,7 +109,8 @@ worth nothing, and only resting tied with choosing by need, 117 against 124 of 2
     node .local/kit/cli/makefun.mjs check --kit .local/kit --repo . --transcripts .local/trial.tar.gz
     MAKEFUN_OUTPUT_DIR=out node main.ts
     node --test tests/*.test.mjs
+    node tests/find-good-moments.mjs cover 1 40 10 BLANK     (looks for moments worth a picture; also hit, result)
     node tests/measure-slides.mjs
     node tests/serve.mjs                (the game on http://localhost:8090, the throwing page at /tests/throw-test.html)
     node tests/balance.mjs self 60      (also never, always, lean, worn)
-    tests/photograph-the-match.js and tests/play-the-page.js run as Playwright page functions while serve.mjs is up
+    tests/photograph-the-match.js, tests/play-the-page.js and tests/listen-to-the-page.js run as Playwright page functions while serve.mjs is up

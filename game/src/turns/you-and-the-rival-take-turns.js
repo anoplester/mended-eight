@@ -109,7 +109,7 @@ function send(game, number, shot, called) {
   const fresh = stone.chips > 0 ? pathOf(freshCopy(match.ice)) : null;
   game.slide = {
     stone, before, called: called.speed, thrown: shot.speed, zone: called.zone.name, unswept, fresh,
-    openStop: stopOnOpenIce(match.ice), gained: null, swept: null, trail: [], track: [{ x: stone.x, y: stone.y }], touch: null, heading: { x: 1, y: 0 }, reach: 0, isSwept: false, steps: 0, owed: 0, hits: 0, lostTo: null, orders: null, turned: 0,
+    openStop: stopOnOpenIce(match.ice), gained: null, swept: null, trail: [], track: [{ x: stone.x, y: stone.y }], touch: null, heading: { x: 1, y: 0 }, reach: 0, isSwept: false, steps: 0, owed: 0, hits: 0, knocks: [], lostTo: null, orders: null, turned: 0,
   };
   game.phase = 'slide';
 }
@@ -245,6 +245,8 @@ function noteEvents(game) {
       if (event.stone === slide.stone) slide.lostTo = event.reason;
       continue;
     }
+    // Closing speeds of every contact of this throw, for the ear.
+    slide.knocks.push(event.speed);
     if (event.stones.includes(slide.stone)) {
       slide.hits += 1;
       slide.touch ??= firstTouch(slide);
