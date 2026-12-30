@@ -8,11 +8,19 @@ Working towards Round 2 (submit target Jan 1 15:00 Jakarta, cutoff 16:25), in th
 - B. A calmer, closer picture. Done, tag good-4. The camera closes in on the house and steps back for aiming. Stones are drawn 1.42
   times life size and set a little apart so contacts still touch (at most a few cm; scoring never uses the drawn places). Called and
   thrown show only while a stone runs, the rack only while choosing. The last-stone card has one number an option: the chance to win
-  if you try it, misses counted. Pictures 2, 3 and 4 come from match 9 of the kept winter, picture 1 from match 10 of the same winter.
+  if you try it, misses counted.
 - C. Four more rival clubs, eight in all. Done, tag good-5. Each is met once, then the first four again. A winter saved before this
   loads and goes on (tests/clubs.test.mjs).
 - D. Sound made in code. Done, tag good-6: rumble by speed, brushing by strength, knocks by impact, a crowd that cheers, gasps and
   groans. It opens at the first click or key; M or the speaker in the corner mutes it, remembered. Nobody has judged it by ear yet.
+- good-7, for Round 2. The main picture is a real choice: match 3 of the kept winter, seed 234, TAKE ONE 63% (safe shot) against
+  BLANK IT 44% (risky shot), seven stones in play. It is played from the first stone; from your third stone of end 2 the player throws
+  with another hand (`changesMind`), found by tests/find-good-moments.mjs. Swept, it stops 0.10 m from the button and scores; unswept
+  it stops short of the house. No condition had to be relaxed. Pictures 2, 3 and 4 come from match 8 of the same winter (seeds 34, none, 25).
+  The kept winter was played again with all eight clubs (tests/play-photograph-winters.mjs keep 1).
+  Also: TOO CLOSE TO CALL within 2 points; crests and a fixture list on the bills screen; sweepers redrawn as people; a mending
+  bench with a jar of your chips, and a cat; signs that repeated the picture are gone. Physics, chips and clubs are unchanged.
+  Checked on the page: a full match and its bills, sound, and a winter saved by good-6.
 Nothing is pushed, bundled for upload, signed or submitted without the entrant's ok.
 
 ## Balance, Dec 29, final step 3 rules (chips compound; 200 matches a comparison, sides swapped)
@@ -109,7 +117,7 @@ worth nothing, and only resting tied with choosing by need, 117 against 124 of 2
     node .local/kit/cli/makefun.mjs check --kit .local/kit --repo . --transcripts .local/trial.tar.gz
     MAKEFUN_OUTPUT_DIR=out node main.ts
     node --test tests/*.test.mjs
-    node tests/find-good-moments.mjs cover 1 40 10 BLANK     (looks for moments worth a picture; also hit, result)
+    node tests/find-good-moments.mjs cover 3 231 9 "BLANK," waits     (moment, match, first seed, seeds; also hit, result)
     node tests/measure-slides.mjs
     node tests/serve.mjs                (the game on http://localhost:8090, the throwing page at /tests/throw-test.html)
     node tests/balance.mjs self 60      (also never, always, lean, worn)
