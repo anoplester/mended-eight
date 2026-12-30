@@ -8,7 +8,7 @@ const BOARD = { x: 132, y: 29, height: 76 };
 const WIDE = { end: 178, name: 200, hammer: 142, plate: 40, total: 58 };
 const ROW = 34;
 
-export function drawScoreboard(pen, match, rivalName, plan) {
+export function drawScoreboard(pen, match, rivalName, plan, isAiming) {
   const columns = Math.max(ENDS_PER_MATCH, match.endNumber);
   const width = WIDE.end + WIDE.name + WIDE.hammer + columns * WIDE.plate + WIDE.total + 18;
   pen.strokeStyle = '#1d1524';
@@ -23,7 +23,8 @@ export function drawScoreboard(pen, match, rivalName, plan) {
   const extra = match.endNumber > ENDS_PER_MATCH;
   const middle = BOARD.x + WIDE.end / 2 + 2;
   write(pen, extra ? 'EXTRA END' : `END ${match.endNumber} OF ${ENDS_PER_MATCH}`, middle, BOARD.y + 38, { size: 30, weight: 900, align: 'center' });
-  const safe = match.nth < FIRST_STONE_THAT_MAY_REMOVE_A_GUARD && !match.isOver;
+  // The rule about early guards only matters while you aim.
+  const safe = isAiming && match.nth < FIRST_STONE_THAT_MAY_REMOVE_A_GUARD && !match.isOver;
   if (safe) write(pen, 'GUARDS SAFE', middle, BOARD.y + 65, { size: 20, weight: 800, align: 'center', color: COLORS.good });
   else drawStonesToCome(pen, match, middle, BOARD.y + 57);
 
@@ -94,10 +95,9 @@ function drawHammer(pen, x, y, team) {
   write(pen, 'HAMMER', x + 30, y + 22, { size: 20, weight: 900, color: COLORS.ink });
 }
 
-/** The one-line rule of the game, over the skyline, and which match of the winter this is. */
-export function drawRuleLine(pen, whichMatch) {
+/** The one-line rule of the game, over the skyline, before the first stone of a match. */
+export function drawRuleLine(pen) {
   pen.fillStyle = 'rgba(18,14,40,.62)';
   pen.fillRect(0, 0, 1280, 26);
-  write(pen, 'EVERY HARD HIT CHIPS A STONE, AND YOUR EIGHT MUST LAST THE WINTER', 545, 20, { size: 22, align: 'center', color: '#ffdf9e', weight: 800 });
-  if (whichMatch) write(pen, whichMatch, 1142, 20, { size: 19, align: 'right', color: '#ffffff', weight: 900 });
+  write(pen, 'EVERY HARD HIT CHIPS A STONE, AND YOUR EIGHT MUST LAST THE WINTER', 640, 20, { size: 22, align: 'center', color: '#ffdf9e', weight: 800 });
 }

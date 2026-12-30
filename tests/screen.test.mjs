@@ -6,6 +6,8 @@ import { STONE_RADIUS } from '../game/src/stones/struck-stones-take-the-weight.j
 import { DRAWN_RADIUS, placeStones } from '../game/src/screen/bigger-stones-that-touch-truly.js';
 import { FAR_VIEW, viewFor } from '../game/src/screen/camera-closes-in-on-the-house.js';
 import { HOUSE } from '../game/src/screen/where-things-go-on-screen.js';
+import { isSeenAtOnce } from '../game/src/screen/draw-the-match.js';
+import { endNews } from '../game/src/screen/big-news-under-the-house.js';
 import { howTheRoofFeels } from '../game/src/turns/the-roof-cheers-a-good-shot.js';
 import { luckFromSeed } from '../game/src/luck/same-seed-same-luck.js';
 import { startPlaying } from '../game/src/turns/you-and-the-rival-take-turns.js';
@@ -74,4 +76,12 @@ test('the roof cheers what helps you, groans at what hurts, and gasps at a hard 
   assert.equal(look([0.5, 0.6], { hardHit: { age: 0.2 } }), 'gasp');
   assert.equal(howTheRoofFeels({ phase: 'result', match: { score: [3, 1] }, hardHit: null }), 'cheer');
   assert.equal(howTheRoofFeels({ phase: 'end', match: { ends: [{ team: 1 }] }, hardHit: null }), 'groan');
+});
+
+test('words go up only for what the ice cannot show', () => {
+  assert.ok(isSeenAtOnce({ wasPutBack: false }, { lostTo: null }) && isSeenAtOnce({ wasPutBack: false }, { lostTo: 'side' }));
+  assert.ok(!isSeenAtOnce({ wasPutBack: true }, { lostTo: null }) && !isSeenAtOnce({ wasPutBack: false }, { lostTo: 'hogged' }));
+  const grade = { made: true, plan: 'STEAL', measured: [{ team: 0, number: 3 }] };
+  assert.equal(endNews(grade).below, '');
+  assert.match(endNews({ ...grade, measured: [] }).below, /hammer stays/);
 });

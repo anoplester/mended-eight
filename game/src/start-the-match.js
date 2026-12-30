@@ -45,7 +45,7 @@ function startMatchOf(it) {
   return startPlaying({
     ...nextMatch(it),
     luck: luckFromSeed(it.seed + it.played * 7919),
-    opening: { whichMatch, headline: `${whichMatch}: ${club.name.toUpperCase()}`, below: club.line },
+    opening: { headline: `${whichMatch}: ${club.name.toUpperCase()}`, below: club.line },
     onward: it.played + 1 < MATCHES_IN_A_WINTER ? 'PAY THE BILLS' : 'END OF WINTER',
   });
 }

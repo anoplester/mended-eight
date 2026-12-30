@@ -47,10 +47,8 @@ export function drawCalledAndThrown(pen, called, thrown) {
 /** `gained` is the metres the sweeping has added to this throw, or null. */
 export function drawSweepersLeft(pen, { energy, gained, isYours, asksToSweep }) {
   const [x, width] = [1010, 252];
-  const state = energy > 0.66 ? 'FRESH' : energy > 0.33 ? 'TIRING' : 'TIRED';
   const color = energy > 0.66 ? COLORS.good : energy > 0.33 ? COLORS.warm : COLORS.bad;
   write(pen, isYours ? 'SWEEPERS' : 'THEIR PAIR', x, PLANK.y + 27, { size: 22, weight: 800 });
-  write(pen, state, x + width, PLANK.y + 27, { size: 22, weight: 800, align: 'right', color });
   pen.fillStyle = '#120d18';
   pen.fillRect(x - 2, PLANK.y + 36, width + 4, 18);
   pen.fillStyle = color;

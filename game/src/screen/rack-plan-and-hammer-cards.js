@@ -4,7 +4,7 @@ import { betterOption, howHard } from '../hammer/say-which-option-is-better.js';
 import { PLANS } from '../plans/each-end-is-graded-against-your-plan.js';
 import { STONES_PER_SIDE } from '../rules/closest-stones-score-and-pass-the-hammer.js';
 import { STONES_IN_A_SET } from '../match/four-ends-five-of-eight-stones.js';
-import { COLORS, PLANK, RIVAL_TEXT, SIGN, TEAM_COLORS, percent, sign, write, writeWrapped } from './where-things-go-on-screen.js';
+import { COLORS, PLANK, RIVAL_TEXT, SIGN, TEAM_COLORS, percent, sign, sizeToFit, write, writeWrapped } from './where-things-go-on-screen.js';
 import { drawStone } from './stones-show-their-number-and-chips.js';
 
 const inner = { x: SIGN.x + 13, width: SIGN.width - 24 };
@@ -16,7 +16,7 @@ export const isRackShown = ({ phase, match }) => phase === 'aim' || (phase === '
 export const rackSpot = (number) => ({ x: 44 + (number - 1) * 64, y: PLANK.y + 59, radius: 30 });
 
 export function drawRack(pen, match, selected) {
-  write(pen, `THROW ${STONES_PER_SIDE} OF YOUR ${STONES_IN_A_SET}`, 14, PLANK.y + 21, { size: 20, color: COLORS.warm, weight: 800 });
+  if (match.endNumber === 1) write(pen, `THROW ${STONES_PER_SIDE} OF YOUR ${STONES_IN_A_SET}`, 14, PLANK.y + 21, { size: 20, color: COLORS.warm, weight: 800 });
   for (const stone of match.sets[0]) {
     const { x, y, radius } = rackSpot(stone.number);
     if (stone.number === selected) {
@@ -28,8 +28,6 @@ export function drawRack(pen, match, selected) {
     }
     drawStone(pen, x, y, radius, { ...stone, team: 0 }, { faded: stone.thrown });
   }
-  const { chips } = match.sets[0][selected - 1];
-  write(pen, chips === 0 ? 'FRESH STONE' : `${chips} CHIP${chips === 1 ? '' : 'S'}`, 522, PLANK.y + 21, { size: 20, align: 'right', weight: 800, color: chips === 0 ? COLORS.text : COLORS.bad });
 }
 
 /** The plans on offer before an end. `pays` is what each puts in the purse. */
@@ -66,11 +64,11 @@ export function drawHammerChoice(pen, choice, chosen) {
 export const choiceButton = (i) => ({ x: SIGN.x + 9, y: SIGN.y + 50 + i * 131, width: SIGN.width - 18, height: 125 });
 
 /** A small sign: who, and a few words. It is only as tall as it needs to be. */
-export function drawCallCard(pen, { title, color = COLORS.text, words }) {
+export function drawCallCard(pen, { title, color = COLORS.text, words = '' }) {
   pen.font = '700 25px "Segoe UI", system-ui, sans-serif';
-  const rows = countRows(pen, words, inner.width);
-  sign(pen, { ...SIGN, height: 62 + rows * 30 });
-  write(pen, title, inner.x, SIGN.y + 36, { size: 24, weight: 800, color });
+  const rows = words === '' ? 0 : countRows(pen, words, inner.width);
+  sign(pen, { ...SIGN, height: rows === 0 ? 54 : 62 + rows * 30 });
+  write(pen, title, inner.x, SIGN.y + 36, { size: sizeToFit(pen, title, inner.width - 4, 24), weight: 800, color });
   writeWrapped(pen, words, inner.x, SIGN.y + 68, inner.width, { size: 25, line: 30 });
 }
 

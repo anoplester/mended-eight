@@ -27,8 +27,8 @@ export function drawMatch(pen, game) {
   const yours = isPlaying && (slide ? slide.stone.team === YOU : isYourTurn(game));
   moveCamera(game);
   drawRooftop(pen, game.clock, howTheRoofFeels(game), match.sets[YOU].reduce((sum, stone) => sum + stone.chips, 0));
-  drawRuleLine(pen, game.opening?.whichMatch);
-  drawScoreboard(pen, match, game.rivalName, game.plan);
+  if (phase === 'plan' && match.endNumber === 1) drawRuleLine(pen);
+  drawScoreboard(pen, match, game.rivalName, game.plan, phase === 'aim');
   if (phase === 'result') {
     drawStonesInPlay(pen, match.ice.stones, 0);
     drawTape(pen, match.ice.stones, match.sheet, BOARD.x + BOARD.width);
@@ -80,21 +80,24 @@ function drawPairsWaiting(pen, game) {
   for (const team of [0, 1]) if ((!isPairOut(game) || game.slide.stone.team !== team) && !isWaitingPlaceNear(team, inTheWay)) drawSweepersWaiting(pen, team, game.clock, game.match.sweeperEnergy[team] / FRESH_ENERGY);
 }
 
+/** What the ice shows needs no words. A stone put back or taken off by a rule does: nobody can see why. */
+export const isSeenAtOnce = ({ wasPutBack }, { lostTo }) => !wasPutBack && lostTo !== 'hogged';
+
 /** One sign at most, and none while you throw. */
 function drawTheSign(pen, game, yours) {
   const { match, phase, slide, last } = game;
   if (phase === 'plan') return drawPlanCard(pen, plansOnOffer(match.hammer === YOU), (plan) => payForPlan(plan, match.hammer === YOU));
   if (phase === 'end') return drawEndCard(pen, match.ends.at(-1), game.grades.at(-1).cause, match.isOver);
   if (game.choice !== null && match.ends.length < match.endNumber) return drawHammerChoice(pen, game.choice, game.chosen);
-  if (phase === 'look') return drawCallCard(pen, { title: last.team === YOU ? `YOUR ${last.number}` : `RIVAL ${last.number}`, color: last.team === YOU ? COLORS.you : RIVAL_TEXT, words: last.story });
-  if (phase === 'weighing') return drawCallCard(pen, { title: 'LAST STONE', color: COLORS.you, words: 'Weighing it up' });
+  if (phase === 'look') return isSeenAtOnce(last, slide) ? undefined : drawCallCard(pen, { title: last.team === YOU ? `YOUR ${last.number}` : `RIVAL ${last.number}`, color: last.team === YOU ? COLORS.you : RIVAL_TEXT, words: last.story });
+  if (phase === 'weighing') return drawCallCard(pen, { title: 'LAST STONE', color: COLORS.you });
   if (yours) {
     const isNew = match.endNumber === 1 && match.ends.length === 0;
     if (phase === 'aim' && isNew) drawCallCard(pen, { title: 'YOUR STONE', color: COLORS.you, words: weightFromPull(game.pull) ? 'Let go to throw' : 'Pull back on the ice for weight, up or down for line' });
     return;
   }
-  const words = phase === 'thinking' ? 'Thinking it over' : game.call.words;
-  if (!slide?.stone.hasTouched) drawCallCard(pen, { title: 'RIVAL CALLS', color: RIVAL_TEXT, words });
+  if (phase === 'thinking') return drawCallCard(pen, { title: 'RIVAL THINKS', color: RIVAL_TEXT });
+  if (phase === 'call') drawCallCard(pen, { title: 'RIVAL CALLS', color: RIVAL_TEXT, words: game.call.words });
 }
 
 function drawNewsOnThePlank(pen, game) {
@@ -102,7 +105,6 @@ function drawNewsOnThePlank(pen, game) {
   if (game.hardHit && slide) drawBigNews(pen, hardHitNews(game.hardHit));
   else if (phase === 'end') drawBigNews(pen, endNews(game.grades.at(-1)));
   else if (phase === 'plan' && match.endNumber === 1 && game.opening) drawBigNews(pen, game.opening);
-  else if (phase === 'choice') drawBigNews(pen, { headline: 'TAKE ONE, OR KEEP THE HAMMER?' });
   else return false;
   return true;
 }
@@ -114,6 +116,6 @@ function drawPairOnThePlank(pen, { match, phase, slide }, yours) {
     energy: (isMoving ? match.ice.sweeperEnergy : match.sweeperEnergy[team]) / FRESH_ENERGY,
     gained: slide?.gained ?? null,
     isYours: yours,
-    asksToSweep: isMoving && yours && slide.touch === null,
+    asksToSweep: isMoving && yours && slide.touch === null && match.endNumber === 1,
   });
 }

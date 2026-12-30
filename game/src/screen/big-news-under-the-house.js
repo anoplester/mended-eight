@@ -16,16 +16,15 @@ export function hardHitNews({ chipped, effect }) {
   const names = chipped.map(({ team, number }) => `${team === 0 ? 'YOUR' : 'RIVAL'} ${number}`);
   return {
     headline: `HARD HIT: ${names.join(' AND ')} CHIPPED`,
-    below: `From now on ${first.team === 0 ? 'your' : 'rival'} ${first.number} curls more and stops ${effect.stopsShorter.toFixed(1)} m shorter.`,
+    below: `${first.team === 0 ? 'Your' : 'Rival'} ${first.number} now curls more and stops ${effect.stopsShorter.toFixed(1)} m short.`,
     color: COLORS.bad,
   };
 }
 
 export function endNews(grade) {
-  const [closest] = grade.measured;
   return {
     headline: `${grade.made ? 'PLAN MADE' : 'PLAN FAILED'}: ${grade.plan}`,
-    below: closest ? `${closest.team === 0 ? 'Your' : 'Rival'} ${closest.number} lies closest to the button.` : 'Nobody is in the house. The hammer stays where it was.',
+    below: grade.measured.length > 0 ? '' : 'The hammer stays where it was.',
     color: grade.made ? COLORS.good : COLORS.bad,
   };
 }
