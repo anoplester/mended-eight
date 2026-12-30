@@ -85,7 +85,8 @@ Is the advice in the new clubs' lines true? You, by habit, 80 matches each (test
 - Chapel Stairs won 30 of the 40 matches it led first; the other three won 41 to 66% of theirs.
 The chips are clear. The wins point the right way, but 80 matches can be off by about 9.
 
-## Trial, not merged: loose granite on the ice (branch `trial-loose-granite`, waiting for the entrant's decision)
+## Dropped: loose granite on the ice (branch `trial-loose-granite`, never merged or pushed)
+The entrant decided on Dec 30 to drop it. The branch stays as it is, for the record.
 A hit that chips a stone leaves a patch where the two met. A stone crossing it loses 0.04 m/s (0.1 to 0.4 m of run) and turns 0.02 radians the way
 it curls; brooms clear it for both sides; every end starts clean. No luck in it, and the aim line and the skip both know.
 200 matches each way, same seeds, skip against skip:
@@ -98,7 +99,7 @@ it curls; brooms clear it for both sides; every end starts clean. No luck in it,
 | Throws where the skip chose another shot because of it | - | 353 of 8440 (4.2% ±0.4); 5.4% counting only weight or line |
 | Thinking on one piece of ice, real code | 222 ms | 270 ms |
 
-Recommended: drop it. It had to change 1 throw in 10 and changes 1 in 24. Granite lies on the ice in only 21% of throws, so half
+Why: it had to change 1 throw in 10 and changes 1 in 24. Granite lies on the ice in only 21% of throws, so half
 of those would have to change. A patch strong enough for that would likely stop weight and line from deciding the shot.
 
 Tried and dropped: a skip that throws light and sweeps (78 and 87 of 160, no gain); ice wear with no crowd money (flooding was
