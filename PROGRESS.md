@@ -13,6 +13,8 @@ has judged it by ear yet); good-7 the main picture with a real choice, crests, f
 - A winter saved by good-7 loads and goes on at the new lengths (tests/winters-saved-by-good-7.json holds real ones).
 - Checked on the page: a four-end match with its bills, and a whole eight-end match, no errors and nothing stuck.
 
+**The files in `screenshots/` still show the old look, from before the clearer ice. They must be retaken before the next submission.**
+
 ## The four pictures, all from good-7 (taken again by tests/photograph-the-match.js; all are four-end matches)
 The winter is the kept one in tests/winter-for-the-photographs.json.
 1. Match 3, seed 234, end 2, your last stone: TAKE ONE 63% (safe) against BLANK IT 44% (risky), seven stones in play. Swept it stops 0.10 m
@@ -85,12 +87,12 @@ Is the advice in the new clubs' lines true? You, by habit, 80 matches each (test
 - Chapel Stairs won 30 of the 40 matches it led first; the other three won 41 to 66% of theirs.
 The chips are clear. The wins point the right way, but 80 matches can be off by about 9.
 
-## Trial: clearer ice (branch `trial-clear-ice`, not merged; waits for the entrant's decision)
-Two pictures of the same real moment in `.local/trial-pictures/` (not in the repo): `1-final-as-it-looks-now.jpg` from
-main and `2-final-clearer-ice.jpg` from the branch. Match 12, seed 43, end 6 of 8, 3-3 against Bell Tower, six stones,
+## Clearer ice (tried on `trial-clear-ice`; the entrant had it merged into main on Dec 30, for good-9)
+Two trial pictures of the same real moment in `.local/trial-pictures/` (not in the repo): `1-final-as-it-looks-now.jpg` from
+main before the merge and `2-final-clearer-ice.jpg` from the branch. Match 12, seed 43, end 6 of 8, 3-3 against Bell Tower, six stones,
 TAKE ONE 62% (safe) against BLANK IT 49% (risky). Found by `tests/find-a-moment-in-the-final.mjs`, which plays every
 stone; `tests/final-moment.test.mjs` replays it. In picture 1 a sweeper hides the rival's stone 4.
-On the branch: sweepers a third smaller, stepping aside for stones, paths and the button; stones and paths drawn over
+What changed: sweepers a third smaller, stepping aside for stones, paths and the button; stones and paths drawn over
 them; SWEPT and UNSWEPT say what the end would come to, from a full slide and the real scoring; the metres are those
 between the two rings. While a stone runs, the plan, sound sign, waiting sweepers and energy bar go (the bar comes
 back when the pair is nearly done and nothing else needs the space). 82 tests pass; a full match ran on the page.
