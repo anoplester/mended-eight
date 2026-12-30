@@ -1,12 +1,13 @@
 // How often the last stone really offers "take one" and "blank": node tests/measure-hammer-choice.mjs [matches]
+import { shareOf as share } from './margin-of-error.mjs';
 import { playMatches } from './play-matches.mjs';
 
 const all = await playMatches(Number(process.argv[2] ?? 60), { weighsHammer: true }, 4001);
 const choices = all.flatMap((match) => match.choices);
 const real = choices.filter(Boolean);
 const ends = all.flatMap((match) => match.ends);
-const share = (part, of) => `${part} of ${of} (${((100 * part) / of).toFixed(1)}%)`;
 console.log(`both options real before ${share(real.length, choices.length)} last stones, in ${share(all.filter((m) => m.choices.some(Boolean)).length, all.length)} matches`);
+console.log(`hammer side scores in ${share(ends.filter((end) => end.points > 0).length, ends.length)} ends`);
 console.log(`blank ends ${share(ends.filter((end) => end.points === 0).length, ends.length)}, steals ${share(ends.filter((end) => end.points < 0).length, ends.length)}`);
 console.log(`blanking wins more often afterwards in ${share(real.filter((each) => each.blank.winsAfter > each.one.winsAfter).length, real.length)} of those choices`);
 const gains = real.map((each) => each.blank.winsCountingMisses - each.one.winsCountingMisses);
