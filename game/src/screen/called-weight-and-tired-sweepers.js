@@ -1,6 +1,8 @@
-// The plank under the ice. While you aim: the weight scale, with where chipping starts. From the release until
-// the stone stops: the weight called beside the weight thrown. Always: how fresh the sweepers are and what they gained.
+// The plank under the ice. While you aim: the weight scale, with where chipping starts, and how fresh your sweepers
+// are. From the release until the stone stops: the weight called beside the weight thrown, and what the end would
+// come to swept and unswept. The metres are those between the two rings on the ice.
 import { CHIPPING_STARTS_AT, WEIGHT_ZONES, pullForWeight, weightForSpeed } from '../shots/drag-sets-line-and-weight.js';
+import { PATH_COLORS } from './broom-trail-beside-the-unswept-path.js';
 import { COLORS, PLANK, write } from './where-things-go-on-screen.js';
 
 const SCALE = { x: 560, y: PLANK.y + 31, width: 400, height: 27 };
@@ -38,21 +40,39 @@ export function drawWeightScale(pen, pull, turn) {
 
 export function drawCalledAndThrown(pen, called, thrown) {
   [['CALLED', called, COLORS.text], ['THROWN', thrown, COLORS.warm]].forEach(([label, speed, color], i) => {
-    const x = 30 + i * 312;
-    write(pen, label, x, PLANK.y + 61, { size: 28, weight: 800, color });
-    write(pen, speed.toFixed(2), x + 136, PLANK.y + 69, { size: 58, weight: 900, color });
+    const x = 24 + i * 290;
+    write(pen, label, x, PLANK.y + 61, { size: 24, weight: 800, color });
+    write(pen, speed.toFixed(2), x + 128, PLANK.y + 69, { size: 58, weight: 900, color });
   });
 }
 
-/** `gained` is the metres the sweeping has added to this throw, or null. */
-export function drawSweepersLeft(pen, { energy, gained, isYours, asksToSweep }) {
+/** Only while there is something to spend them on: before you throw, and when a pair at work is nearly done. */
+export function drawSweepersLeft(pen, energy) {
   const [x, width] = [1010, 252];
   const color = energy > 0.66 ? COLORS.good : energy > 0.33 ? COLORS.warm : COLORS.bad;
-  write(pen, isYours ? 'SWEEPERS' : 'THEIR PAIR', x, PLANK.y + 27, { size: 22, weight: 800 });
+  write(pen, 'SWEEPERS', x, PLANK.y + 27, { size: 22, weight: 800 });
   pen.fillStyle = '#120d18';
   pen.fillRect(x - 2, PLANK.y + 36, width + 4, 18);
   pen.fillStyle = color;
   pen.fillRect(x, PLANK.y + 38, width * energy, 14);
-  if (gained !== null) write(pen, `SWEPT +${gained.toFixed(1)} m`, x - 26, PLANK.y + 68, { size: 44, weight: 900, align: 'right', color: COLORS.good });
-  else if (asksToSweep) write(pen, 'HOLD SPACE TO SWEEP', x - 26, PLANK.y + 59, { size: 26, weight: 800, align: 'right', color: COLORS.warm });
+}
+
+export const askToSweep = (pen) => write(pen, 'HOLD SPACE TO SWEEP', 1262, PLANK.y + 59, { size: 30, weight: 800, align: 'right', color: COLORS.warm });
+
+/** Two lines, each with its ring from the ice: { swept, unswept } in words, and the metres between the rings, or null. */
+export function drawWhatEachMeans(pen, { swept, unswept }, metres) {
+  [['SWEPT', swept, PATH_COLORS.swept, COLORS.good], ['UNSWEPT', unswept, PATH_COLORS.unswept, COLORS.text]].forEach(([name, words, ring, color], i) => {
+    const y = PLANK.y + 28 + i * 40;
+    pen.fillStyle = '#ffffff';
+    pen.strokeStyle = ring;
+    pen.lineWidth = 6;
+    pen.beginPath();
+    pen.arc(622, y, 13, 0, 7);
+    pen.fill();
+    pen.stroke();
+    write(pen, `${name}: ${words}`, 648, y + 11, { size: 31, weight: 900, color });
+  });
+  if (metres === null) return;
+  write(pen, 'SWEEPING MOVES IT', 1264, PLANK.y + 29, { size: 20, weight: 800, align: 'right', color: COLORS.quiet });
+  write(pen, `${metres.toFixed(1)} m`, 1264, PLANK.y + 76, { size: 46, weight: 900, align: 'right', color: COLORS.good });
 }

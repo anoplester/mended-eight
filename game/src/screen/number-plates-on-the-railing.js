@@ -31,7 +31,7 @@ export function drawScoreboard(pen, match, rivalName, plan, isAiming) {
   // The rule about early guards only matters while you aim.
   const safe = isAiming && match.nth < FIRST_STONE_THAT_MAY_REMOVE_A_GUARD && !match.isOver;
   if (safe) write(pen, 'GUARDS SAFE', middle, BOARD.y + 65, { size: 20, weight: 800, align: 'center', color: COLORS.good });
-  else drawStonesToCome(pen, match, middle, BOARD.y + 57);
+  else if (match.nth < STONES_PER_END) drawStonesToCome(pen, match, middle, BOARD.y + 57);
 
   const names = BOARD.x + WIDE.end + 8;
   const plates = names + WIDE.name + WIDE.hammer;

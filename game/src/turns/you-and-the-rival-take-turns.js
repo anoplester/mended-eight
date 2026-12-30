@@ -11,6 +11,7 @@ import { MOST_POINTS, worthOfIce } from '../rivals/read-the-ice-before-the-end-i
 import { ENDS_BY_HAMMER_SCORE, chanceAfterEnd } from '../hammer/chance-to-win-from-score-ends-and-hammer.js';
 import { weighTakeOneOrBlank } from '../hammer/take-one-or-blank-for-the-hammer.js';
 import { gradeEnd, isPlanMade, plansOnOffer } from '../plans/each-end-is-graded-against-your-plan.js';
+import { resultFromHere } from './what-each-path-means-for-the-end.js';
 import { nameThrow, sayWhatItDid } from './say-what-a-throw-did.js';
 
 export const YOU = 0;
@@ -109,7 +110,7 @@ function send(game, number, shot, called) {
   const fresh = stone.chips > 0 ? pathOf(freshCopy(match.ice)) : null;
   game.slide = {
     stone, before, called: called.speed, thrown: shot.speed, zone: called.zone.name, unswept, fresh,
-    openStop: stopOnOpenIce(match.ice), gained: null, swept: null, trail: [], track: [{ x: stone.x, y: stone.y }], touch: null, heading: { x: 1, y: 0 }, reach: 0, isSwept: false, steps: 0, owed: 0, hits: 0, knocks: [], lostTo: null, orders: null, turned: 0,
+    openStop: stopOnOpenIce(match.ice), gained: null, swept: null, trail: [], track: [{ x: stone.x, y: stone.y }], touch: null, ifUnswept: resultFromHere(match), ifSwept: null, heading: { x: 1, y: 0 }, reach: 0, isSwept: false, steps: 0, owed: 0, hits: 0, knocks: [], lostTo: null, orders: null, turned: 0,
   };
   game.phase = 'slide';
 }
@@ -190,7 +191,7 @@ function slideOn(game, seconds, isSweeping) {
     const moving = slideOneStep(match.ice, sweeping);
     slide.steps += 1;
     slide.turned += slide.stone.spin * STEP_SECONDS;
-    noteSweeping(slide, match.ice);
+    noteSweeping(slide, match);
     noteEvents(game);
     noteWhereItIs(slide);
     if (!moving) return comeToRest(game);
@@ -227,13 +228,15 @@ export function firstTouch({ stone, fresh, track }) {
   return { x, y, gap: there !== null ? y - there : acrossAt(track, fresh.at(-1).x) - fresh.at(-1).y };
 }
 
-function noteSweeping(slide, ice) {
+function noteSweeping(slide, match) {
+  const { ice } = match;
   const swept = ice.sweepStrength > 0;
   if (swept && !slide.isSwept) slide.trail.push([]);
   if (swept && (slide.steps % TRAIL_EVERY_STEPS === 0 || !slide.isSwept)) slide.trail.at(-1).push({ x: slide.stone.x, y: slide.stone.y });
   if (swept && !slide.stone.hasTouched && slide.stone.inPlay && slide.steps % GAIN_EVERY_STEPS === 0) {
     slide.gained = Math.max(0, stopOnOpenIce(ice) - slide.openStop);
     slide.swept = pathOf(ice);
+    slide.ifSwept = resultFromHere(match);
   }
   slide.isSwept = swept;
 }
