@@ -6,6 +6,7 @@ import { SHEET } from '../sheet/sheet-dimensions.js';
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
 import { HOUSE, PICTURE, PLANK, STRIP, inHouse, inStrip, snowAlong } from './where-things-go-on-screen.js';
 import { LAMPS, drawLamps, drawSmoke, drawSnow } from './lamps-swing-and-snow-falls.js';
+import { drawMendingBench } from './mending-bench-and-roof-cat.js';
 import { drawNeighbours } from './neighbours-watch-from-the-roof.js';
 
 const RING_COLORS = ['#2f67ad', '#f4f8fc', '#cf4436', '#f4f8fc'];
@@ -16,7 +17,8 @@ const DETAIL = 1.5;
 const ICE = { fromX: -7.3, toX: 2.3, halfWidth: SHEET.halfWidth + 0.05, sharp: 210 };
 let still = null;
 
-export function drawRooftop(pen, clock = 0, mood = 'calm') {
+/** `granite` is how many chips are missing from your eight: they lie in the jar on the mending bench. */
+export function drawRooftop(pen, clock = 0, mood = 'calm', granite = 0) {
   still ??= {
     roof: paintOnce(PICTURE.width, PICTURE.height, DETAIL, (own) => {
       paintSky(own);
@@ -52,6 +54,7 @@ export function drawRooftop(pen, clock = 0, mood = 'calm') {
   drawSmoke(pen, clock);
   drawSnow(pen, clock);
   drawNeighbours(pen, clock, mood);
+  drawMendingBench(pen, clock, mood, granite);
   drawLamps(pen, clock);
 }
 
@@ -172,7 +175,8 @@ function paintIce(pen) {
 /** The club's mark under the ice: an 8 made of two rings, broken and pinned together again. */
 function paintClubMark(pen) {
   pen.rotate(-0.12);
-  pen.globalAlpha = 0.24;
+  // Only just there: it must never be taken for a stone or a path.
+  pen.globalAlpha = 0.075;
   pen.lineWidth = 34;
   for (const [cy, radius] of [[-72, 62], [66, 78]]) {
     pen.strokeStyle = '#e8912a';
@@ -181,13 +185,13 @@ function paintClubMark(pen) {
     pen.stroke();
   }
   // The crack, and the steel staples that hold it.
-  pen.globalAlpha = 0.75;
+  pen.globalAlpha = 0.5;
   pen.strokeStyle = '#f3f8fd';
   pen.lineWidth = 7;
   pen.beginPath();
   for (const [i, [cx, cy]] of [[-96, -122], [-52, -84], [-22, -40], [18, -8], [26, 44], [66, 84], [98, 132]].entries()) i === 0 ? pen.moveTo(cx, cy) : pen.lineTo(cx, cy);
   pen.stroke();
-  pen.globalAlpha = 0.42;
+  pen.globalAlpha = 0.11;
   pen.strokeStyle = '#4c5878';
   pen.lineWidth = 6;
   for (const [cx, cy, lean] of [[-60, -92, 0.8], [20, 0, 0.3], [74, 96, 0.8]]) {

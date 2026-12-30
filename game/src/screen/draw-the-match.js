@@ -26,7 +26,7 @@ export function drawMatch(pen, game) {
   const isPlaying = !['plan', 'end', 'result'].includes(phase);
   const yours = isPlaying && (slide ? slide.stone.team === YOU : isYourTurn(game));
   moveCamera(game);
-  drawRooftop(pen, game.clock, howTheRoofFeels(game));
+  drawRooftop(pen, game.clock, howTheRoofFeels(game), match.sets[YOU].reduce((sum, stone) => sum + stone.chips, 0));
   drawRuleLine(pen, game.opening?.whichMatch);
   drawScoreboard(pen, match, game.rivalName, game.plan);
   if (phase === 'result') {
