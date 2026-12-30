@@ -64,12 +64,12 @@ export function drawBroomTrail(pen, trail) {
   }
 }
 
-/** A dashed path to a ring where the stone stops. */
-export function drawPathToRest(pen, path, color) {
+/** A dashed path, and a ring where the stone stops if it stays on the ice. */
+export function drawPathToRest(pen, { points: path, stop }, color) {
   if (path.length < 2) return;
   for (const [area, place] of VIEWS) inside(pen, area, () => stroke(pen, path, place, color, area === HOUSE ? 4.5 : 2, area === HOUSE ? [13, 9] : [5, 4]));
-  const end = path.at(-1);
-  if (end.x < HOUSE.fromX + 1) return;
+  const end = stop;
+  if (end === null || end.x < HOUSE.fromX + 0.2) return;
   inside(pen, HOUSE, () => {
     const [x, y] = inHouse(end.x, end.y);
     pen.fillStyle = 'rgba(255,255,255,.45)';
@@ -93,6 +93,42 @@ export function nameAPlace(pen, { x: metresAlong, y: metresAcross }, name, color
   const [cx, cy] = spots.reduce((a, b) => (covers(b) < covers(a) ? b : a));
   inside(pen, HOUSE, () => nameOnIce(pen, name, cx, cy + 9, color, 'center', size));
   return [-0.8, 0, 0.8].map((share) => [cx + share * half, cy, 16]);
+}
+
+/**
+ * A name for a ring, on clear ice only: never on a stone, a person, a path, the button, or the ice the stone has still
+ * to cross (`lane`: { from, to, top, bottom } in pixels). A thin line leads to its ring. With no clear ice there is no
+ * name: the plank says it. `hidden` is a list of [x, y, radius]. Answers the places it covers.
+ */
+export function nameARing(pen, stop, name, color, hidden, lane, size = 28) {
+  const [x, y] = inHouse(stop.x, stop.y);
+  pen.font = `900 ${size}px "Segoe UI", system-ui, sans-serif`;
+  const half = pen.measureText(name).width / 2 + 8;
+  const tall = size / 2 + 4;
+  const spots = [];
+  for (let dx = -260; dx <= 260; dx += 20) for (let dy = -220; dy <= 220; dy += 20) spots.push([x + dx, y + dy, Math.hypot(dx * 0.7, dy)]);
+  const isClear = ([cx, cy]) =>
+    cx - half > HOUSE.x + 6 && cx + half < HOUSE.x + HOUSE.width - 6 && cy - tall > HOUSE.y + 6 && cy + tall < HOUSE.y + HOUSE.height - 6 &&
+    !(cx + half > lane.from && cx - half < lane.to && cy + tall > lane.top && cy - tall < lane.bottom) &&
+    hidden.every(([hx, hy, radius]) => Math.hypot(Math.max(0, Math.abs(hx - cx) - half), Math.max(0, Math.abs(hy - cy) - tall)) > radius);
+  const spot = spots.filter(isClear).sort((a, b) => a[2] - b[2])[0];
+  if (spot === undefined) return [];
+  const [cx, cy] = spot;
+  inside(pen, HOUSE, () => {
+    const ring = DRAWN_RADIUS * HOUSE.scale + 2;
+    const [nearX, nearY] = [Math.max(cx - half, Math.min(cx + half, x)), cy + Math.sign(y - cy) * tall];
+    const long = Math.hypot(nearX - x, nearY - y);
+    if (long > ring + 6) {
+      pen.strokeStyle = color;
+      pen.lineWidth = 3;
+      pen.beginPath();
+      pen.moveTo(nearX, nearY);
+      pen.lineTo(x + ((nearX - x) * ring) / long, y + ((nearY - y) * ring) / long);
+      pen.stroke();
+    }
+    nameOnIce(pen, name, cx, cy + size * 0.36, color, 'center', size);
+  });
+  return [-1, -0.5, 0, 0.5, 1].map((share) => [cx + share * half, cy, tall]);
 }
 
 /** At a take-out: the line the chipped stone took, the line a fresh one would have, and the gap at the hit. */

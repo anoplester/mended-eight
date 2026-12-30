@@ -103,7 +103,8 @@ function frame(now) {
     drawBetweenMatches(pen, page);
   }
   sound.hear(game);
-  drawSpeaker(pen, sound.isMuted());
+  // M works all the time; the sign steps aside while a stone runs.
+  if (game?.phase !== 'slide') drawSpeaker(pen, sound.isMuted());
   if (isSignOut(game)) drawLongMatchSign(pen, waiting !== null);
   requestAnimationFrame(frame);
 }

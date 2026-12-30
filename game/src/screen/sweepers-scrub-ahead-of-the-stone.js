@@ -10,22 +10,51 @@ import { drawSweeperFromAbove } from './a-sweeper-seen-from-above.js';
 const PADS = ['#ffab2e', '#a765ff'];
 /** Metres: where each stands and scrubs, ahead of the stone and to its side. */
 const PAIR = [
-  { side: -1, ahead: 0.48, scrubs: 0.35, wearsBraid: false },
-  { side: 1, ahead: 0.74, scrubs: 0.51, wearsBraid: true },
+  { side: -1, scrubs: 0.33, wearsBraid: false },
+  { side: 1, scrubs: 0.47, wearsBraid: true },
 ];
-const SCRUBBING_ASIDE = 0.94;
-const WALKING_ASIDE = 1.12;
-const CLEAR_OF_BUTTON = 0.6;
 const STROKES_A_SECOND = 3.4;
-const STROKE_REACHES = 0.27;
-/** Pixels for each unit of the figure below, by how close the camera is. Larger than life, as the stones are. */
-const grownUp = () => (HOUSE.scale / 118) * 1.55;
+const STROKE_REACHES = 0.2;
+/** Pixels for each unit of the figure below, by how close the camera is: no taller than they need to be to read as people. */
+const grownUp = () => (HOUSE.scale / 118) * 1.03;
+/** Metres round the middle of a sweeper that the coat, the hat and the boots take up. */
+const BODY = 0.24;
+/** Where one may stand while the pair is at work: metres ahead of the stone, and to its side. The first that is clear is taken. */
+const PLACES = [0.55, 0.7, 0.85, 1].flatMap((aside) => [0.42, 0.6, 0.25, 0.78, 0.05, -0.15].map((ahead) => ({ ahead, aside })));
+/** How fast they walk over to a better place, as a share each second. */
+const WALKS_OVER = 5;
+const standing = new WeakMap();
 
 /** How tired a pair looks, 0 to 1, from the strength it has left. */
 const wearinessAt = (energy) => Math.max(0, Math.min(1, (0.75 - energy) / 0.6));
 
-/** `reach` is 0 with the brooms up and 1 with them down on the ice. Answers where the two stand on screen, and how wide they are. */
-export function drawSweepersAtWork(pen, { stone, heading, reach }, energy, seconds) {
+/** How much a body standing here would hide: stones, the two paths and their rings, and the button. */
+function hides(at, clearOf) {
+  return clearOf.reduce((sum, [x, y, radius]) => sum + Math.max(0, radius + BODY - Math.hypot(at.x - x, at.y - y)), 0);
+}
+
+/** Each sweeper keeps to a side of the stone and stands where nothing is hidden, stepping over as the stone moves on. */
+function placeThePair(slide, clearOf, seconds) {
+  const known = standing.get(slide);
+  const passed = known ? Math.max(0, seconds - known.seconds) : 0;
+  const wanted = PAIR.map(({ side }) => {
+    const places = PLACES.map((place) => ({ ...place, hidden: hides(along(slide.stone, slide.heading, place.ahead, side * place.aside), clearOf) }));
+    return places.find(({ hidden }) => hidden === 0) ?? places.reduce((a, b) => (b.hidden < a.hidden ? b : a));
+  });
+  const share = 1 - Math.exp(-passed * WALKS_OVER);
+  const now = known ? known.pair.map((was, i) => ({ ahead: was.ahead + (wanted[i].ahead - was.ahead) * share, aside: was.aside + (wanted[i].aside - was.aside) * share })) : wanted;
+  standing.set(slide, { pair: now, seconds });
+  return now;
+}
+
+/**
+ * `reach` is 0 with the brooms up and 1 with them down on the ice. `clearOf` lists the places on the ice nobody may
+ * stand on: [x, y, radius] in metres. Answers where the two stand on
+ * screen, and how wide they are.
+ */
+export function drawSweepersAtWork(pen, slide, energy, seconds, clearOf = []) {
+  const { stone, heading, reach } = slide;
+  const pair = placeThePair(slide, clearOf, seconds);
   const strength = sweepStrength(true, energy * FRESH_ENERGY);
   const reachesNow = 1 - 0.45 * wearinessAt(energy);
   const places = [];
@@ -35,10 +64,9 @@ export function drawSweepersAtWork(pen, { stone, heading, reach }, energy, secon
       const beat = seconds * STROKES_A_SECOND * (0.35 + 0.65 * strength) * 2 * Math.PI + i * Math.PI;
       // Tired arms make short strokes as well as slow ones.
       const stroke = Math.sin(beat) * reach * reachesNow;
-      let aside = one.side * (WALKING_ASIDE + (SCRUBBING_ASIDE - WALKING_ASIDE) * reach);
-      let at = along(stone, heading, one.ahead, aside);
-      while (Math.hypot(at.x, at.y) < CLEAR_OF_BUTTON) at = along(stone, heading, one.ahead, (aside += one.side * 0.05));
-      const padAt = (push) => along(stone, heading, one.scrubs + (1 - reach) * 0.15, push * STROKE_REACHES + aside * (1 - reach) * 0.72);
+      const aside = one.side * pair[i].aside;
+      const at = along(stone, heading, pair[i].ahead, aside);
+      const padAt = (push) => along(stone, heading, one.scrubs + (1 - reach) * 0.15, push * STROKE_REACHES + aside * (1 - reach) * 0.6);
       // The whole body goes with the stroke, less so when tired.
       const body = along(at, heading, 0, stroke * 0.09 * strength);
       const trail = reach > 0.4 ? [1, 2, 3, 4, 5].map((late) => padAt(Math.sin(beat - late * 0.34) * reach * reachesNow)) : [];
@@ -51,20 +79,20 @@ export function drawSweepersAtWork(pen, { stone, heading, reach }, energy, secon
 
 /** Does any of these places on the ice lie where this side's pair would wait? */
 export function isWaitingPlaceNear(team, places) {
-  const edge = HOUSE.height / 2 / HOUSE.scale - 0.95;
-  return places.some(({ x, y }) => x > HOUSE.fromX && x < HOUSE.fromX + 2.05 && (team === 0 ? y : -y) > edge);
+  const edge = HOUSE.height / 2 / HOUSE.scale - 0.7;
+  return places.some(({ x, y }) => x > HOUSE.fromX && x < HOUSE.fromX + 1.5 && (team === 0 ? y : -y) > edge);
 }
 
 /** Waiting for the next stone at the edge of the ice, brooms in hand; a tired pair hangs over them. */
 export function drawSweepersWaiting(pen, team, clock, energy) {
   const weariness = wearinessAt(energy);
   const sign = team === 0 ? 1 : -1;
-  const y = sign * (HOUSE.height / 2 / HOUSE.scale - 0.4);
+  const y = sign * (HOUSE.height / 2 / HOUSE.scale - 0.28);
   inside(pen, HOUSE, () => {
     for (const [i, { wearsBraid }] of PAIR.entries()) {
-      const x = HOUSE.fromX + 0.45 + i * 0.95;
+      const x = HOUSE.fromX + 0.35 + i * 0.7;
       const breathes = (0.012 + 0.02 * weariness) * Math.sin(clock * (1.3 + 2 * weariness) + i * 2);
-      const pad = { x: x + 0.47 - 0.12 * weariness, y: y - sign * 0.2 };
+      const pad = { x: x + 0.33 - 0.08 * weariness, y: y - sign * 0.13 };
       drawSweeper(pen, { x, y: y + breathes }, pad, team, wearsBraid, { heading: { x: 1, y: 0 }, seconds: clock, reach: 0, weariness, trail: [], beat: clock, isStill: true });
     }
   });
