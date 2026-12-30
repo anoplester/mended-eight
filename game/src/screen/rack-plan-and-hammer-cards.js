@@ -39,7 +39,7 @@ export function drawPlanCard(pen, offered, pays) {
     sign(pen, box, { slate: '#3b3150', frame: COLORS.warm, snow: false });
     write(pen, `${i + 1} ${plan}`, box.x + 11, box.y + 33, { size: 22, weight: 900, color: COLORS.warm });
     writeWrapped(pen, PLANS[plan], box.x + 11, box.y + 55, box.width - 16, { size: 19, weight: 600, line: 21 });
-    write(pen, `pays ${pays(plan)}`, box.x + 11, box.y + 100, { size: 21, weight: 900, color: COLORS.good });
+    if (pays) write(pen, `pays ${pays(plan)}`, box.x + 11, box.y + 100, { size: 21, weight: 900, color: COLORS.good });
   });
 }
 export const planButton = (i) => ({ x: SIGN.x + 9, y: SIGN.y + 54 + i * 118, width: SIGN.width - 18, height: 111 });
