@@ -1,7 +1,7 @@
 // One winter: twelve matches with the same eight stones. Chips, tired legs and worn ice carry from each
 // match to the next unless a bill is paid. Plain data in and out, so it can be saved and tested.
 import { FRESH_STONE_MASS } from '../stones/struck-stones-take-the-weight.js';
-import { CLUBS } from '../rivals/four-clubs-play-four-ways.js';
+import { CLUBS } from '../rivals/eight-clubs-play-eight-ways.js';
 import { TIN_HOLDS, earnings, priceOf, putInTheTin } from './purse-never-pays-for-everything.js';
 
 export const MATCHES_IN_A_WINTER = 12;
@@ -17,7 +17,7 @@ const CHIPS_BITE_HARDER = 0.1;
 export const WORST_ICE = 3;
 /** The rivals keep their pairs at this strength and pick up chips as the winter goes on. */
 const RIVAL_LEGS = 0.8;
-/** Early in the winter the other clubs' hands are out of practice. */
+/** Early in the winter the other clubs' hands are out of practice: one of these for each third of it. */
 const SHAKY_HANDS = [1.4, 1.2, 1];
 /** The four who sweep also throw: tired arms make a careless release stray this many times as far. Mild at first, then steep. */
 export const releaseStrays = (legs) => 1 + 1.2 * (1 - legs) ** 2;
@@ -37,6 +37,7 @@ export function startWinter(seed) {
 }
 
 export const isWinterOver = (winter) => winter.played >= MATCHES_IN_A_WINTER;
+/** Each of the eight once, then the first four again, in better practice. */
 export const clubFor = (played) => CLUBS[played % CLUBS.length];
 export const chipBite = (iceWear) => 1 + CHIPS_BITE_HARDER * iceWear ** 2;
 export const matchesWon = (winter) => winter.results.filter((each) => each.won).length;
@@ -54,7 +55,7 @@ export function nextMatch(winter) {
     chipBite: chipBite(winter.iceWear),
     rivalName: club.name,
     temper: club.temper,
-    shaky: [releaseStrays(winter.legs), releaseStrays(RIVAL_LEGS) * SHAKY_HANDS[Math.min(SHAKY_HANDS.length - 1, Math.floor(winter.played / CLUBS.length))]],
+    shaky: [releaseStrays(winter.legs), releaseStrays(RIVAL_LEGS) * SHAKY_HANDS[Math.floor((winter.played * SHAKY_HANDS.length) / MATCHES_IN_A_WINTER)]],
   };
 }
 

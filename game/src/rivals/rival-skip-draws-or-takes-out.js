@@ -28,7 +28,7 @@ const READS_SPEED_WITHIN = 0.003;
 const READS_LINE_WITHIN = 0.001;
 
 /**
- * Other tempers, used by the balance tests. `likes` adds to the worth of an idea, `wants` to the worth of a final
+ * Other tempers, used by the balance tests. `likes` adds to the worth of an idea by how the match stands ({ lead, hasHammer, nth }), `wants` to the worth of a final
  * score of the end (points for the hammer side), `bans` rules ideas out. The clubs of the winter have their own.
  */
 export const TEMPERS = {
@@ -37,6 +37,7 @@ export const TEMPERS = {
   'always hits': { bans: (idea, ideas) => idea.kind !== 'take-out' && ideas.some((each) => each.kind === 'take-out') },
   'draw first': { likes: (idea) => (idea.kind === 'take-out' ? -0.03 : 0) },
   'take-out first': { likes: (idea) => (idea.kind === 'take-out' ? 0.03 : 0) },
+  'worn stones first': { likes: (idea, { nth }) => (idea.chips > 0 && nth <= 6 ? 0.03 : 0) },
 };
 
 /** The worth of every final score of this end: chance to win the match, or simply the plan being made. */
@@ -79,12 +80,13 @@ export function* thinkOverShot(match, luck, { temper = 'full', plan = null } = {
   const { nth, hammer, sheet, ice } = match;
   const { bans, likes = () => 0, wants } = typeof temper === 'string' ? TEMPERS[temper] : temper;
   const worth = worthOfScores(match, team, plan, wants);
+  const standing = { lead: match.score[team] - match.score[1 - team], hasHammer: team === hammer, nth };
   const lying = ice.stones.filter((stone) => stone.inPlay);
   const picks = stonesToConsider(match, team);
   // Only a stone with no equal left in the rack is worth keeping back.
   const isLastGoodOne = nth < STONES_PER_END - 1 && picks.length > 1 && stonesLeftToPick(match, team).filter((stone) => stone.chips === picks[0].chips).length === 1;
   const read = (after) => worthOfIce(after.stones, nth, hammer, sheet, worth) - A_CHIP_COSTS * after.chipsTaken;
-  const price = (idea) => (isLastGoodOne && idea.number === picks[0].number ? -BEST_STONE_EARLY_COSTS : 0) + likes(idea);
+  const price = (idea) => (isLastGoodOne && idea.number === picks[0].number ? -BEST_STONE_EARLY_COSTS : 0) + likes(idea, standing);
 
   let ideas = shotsWorthTrying(lying, sheet, team, nth, picks, ice.chipBite);
   if (bans) ideas = ideas.filter((idea) => !bans(idea, ideas));

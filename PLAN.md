@@ -79,7 +79,8 @@ under 256 KiB, never edited.
 - Regrind: every chip off, 0.9 kg lighter for good, never under 13 kg. Unflooded ice: chips bite 1.1, 1.4, 1.9 times as hard.
 - Unrested sweepers start 30% weaker each match, down to 10%. The same four throw, so a careless release strays up to twice
   as far; a steady one is untouched, so the error still comes from the hand.
-- Tannery Row hits, Lantern Steps guards, Old Ferry freezes, Bell Tower blanks. Their hands are less sure early in the winter.
+- Tannery Row hits, Lantern Steps guards, Old Ferry freezes, Bell Tower blanks, Copper Yard breaks your sound stones, Bakers Arch
+  fills the rings, Chapel Stairs shuts the door once ahead, Fox Alley gambles for three. Their hands are less sure early in the winter.
 
 ## Agreed changes to the spec
 1. FIVE STONES A SIDE EACH END, not eight. The screen says 5 OF 8 THIS END. If all eight are thrown every end, nothing can be saved and the core choice is only

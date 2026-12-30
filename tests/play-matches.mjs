@@ -7,7 +7,7 @@ import { luckFromSeed, throwByHand } from '../game/src/luck/same-seed-same-luck.
 import { finishThrow, startMatch, startNextEnd, stonesLeftToPick, teamUp, throwStone } from '../game/src/match/four-ends-five-of-eight-stones.js';
 import { callSweepers, finishThinking, thinkOverShot } from '../game/src/rivals/rival-skip-draws-or-takes-out.js';
 import { weighTakeOneOrBlank } from '../game/src/hammer/take-one-or-blank-for-the-hammer.js';
-import { CLUBS } from '../game/src/rivals/four-clubs-play-four-ways.js';
+import { CLUBS } from '../game/src/rivals/eight-clubs-play-eight-ways.js';
 import { shotsWorthTrying } from '../game/src/rivals/shots-worth-trying.js';
 import { isPlanMade, plansOnOffer } from '../game/src/plans/each-end-is-graded-against-your-plan.js';
 import { signsOnTheIce, stonesInHouse } from '../game/src/rivals/read-the-ice-before-the-end-is-over.js';

@@ -141,7 +141,7 @@ function drawWinter(pen, winter, asksAgain) {
   if (!isWinterOver(winter)) {
     const club = clubFor(winter.played);
     write(pen, `NEXT: ${club.name.toUpperCase()}`, 612, WINTER.y + 44, { size: 28, weight: 900, color: RIVAL_TEXT });
-    writeWrapped(pen, club.line, 612, WINTER.y + 82, 360, { size: 25, line: 30 });
+    writeWrapped(pen, club.line, 612, WINTER.y + 76, 366, { size: 23, line: 26 });
   }
   button(pen, newWinterButton, asksAgain ? 'SURE?' : 'NEW WINTER', { size: 18, slate: '#3a3350', color: asksAgain ? COLORS.bad : COLORS.quiet });
   button(pen, playButton, isWinterOver(winter) ? 'PLAY AGAIN' : `MATCH ${winter.played + 1}`, { size: 38, slate: COLORS.warm, color: COLORS.ink });

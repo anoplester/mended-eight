@@ -2,14 +2,15 @@
 
 ## Now
 `good-3` (74c108a) is on GitHub and was submitted for Round 1 on Dec 29 at 22:41 Jakarta; make.fun shows it as finished. It stands.
-Done: physics, a full match, the winter between matches, four rival clubs.
+Done: physics, a full match, the winter between matches, eight rival clubs.
 Working towards Round 2 (submit target Jan 1 15:00 Jakarta, cutoff 16:25), in this order:
 - A. Small fixes: "/" opened a blank page because the page's scripts did not load from there. Fixed, with a test (tests/page.test.mjs).
 - B. A calmer, closer picture. Done, tag good-4. The camera closes in on the house and steps back for aiming. Stones are drawn 1.42
   times life size and set a little apart so contacts still touch (at most a few cm; scoring never uses the drawn places). Called and
   thrown show only while a stone runs, the rack only while choosing. The last-stone card has one number an option: the chance to win
   if you try it, misses counted. Pictures 2, 3 and 4 come from match 9 of the kept winter, picture 1 from match 10 of the same winter.
-- C. Four more rival clubs, eight in all. Not started. Tag good-5.
+- C. Four more rival clubs, eight in all. Done, tag good-5. Each is met once, then the first four again. A winter saved before this
+  loads and goes on (tests/clubs.test.mjs).
 - D. Sound made in code. Not started. Tag good-6.
 Nothing is pushed, bundled for upload, signed or submitted without the entrant's ok.
 
@@ -26,8 +27,24 @@ Nothing is pushed, bundled for upload, signed or submitted without the entrant's
 One worn part at a time, 160 matches, before damage compounded: hand 1.6 times as unsteady won 66, 2.4 times 42; stones at
 14 kg won 49; weak brooms alone cost the skip nothing (84), which is why tired arms also widen a careless release.
 
-Clubs against the full skip, 80 matches each: Tannery Row won 36 (58% take-outs, 4.7 chips), Lantern Steps 22 (36% guards, 57%
-draws), Old Ferry 26 (40% freezes), Bell Tower 36 (27% thrown through, 48 blank ends of 345).
+Clubs against the full skip, 80 matches each, fresh sets, sides swapped (tests/how-the-clubs-differ.mjs):
+| Club | Won | Take-outs | Guards | Draws | Freezes | Thrown through | Chips on your stones | Blank ends |
+|---|---|---|---|---|---|---|---|---|
+| Tannery Row | 36 | 58% | 18% | 21% | 3% | 0% | 3.6 | 48 of 332 |
+| Lantern Steps | 22 | 5% | 36% | 57% | 2% | 0% | 1.9 | 1 of 331 |
+| Old Ferry | 26 | 8% | 20% | 31% | 40% | 0% | 1.8 | 0 of 331 |
+| Bell Tower | 36 | 35% | 8% | 25% | 6% | 27% | 3.4 | 48 of 345 |
+| Copper Yard | 35 | 49% | 21% | 26% | 4% | 0% | 7.2 | 45 of 335 |
+| Bakers Arch | 26 | 20% | 0% | 77% | 3% | 0% | 3.1 | 13 of 335 |
+| Chapel Stairs | 39 | 38% | 24% | 25% | 5% | 7% | 2.7 | 37 of 332 |
+| Fox Alley | 37 | 21% | 22% | 52% | 4% | 0% | 2.5 | 9 of 333 |
+
+Is the advice in the new clubs' lines true? You, by habit, 80 matches each (tests/what-beats-each-club.mjs):
+- Copper Yard, with four worn stones in your set: worn stones first takes 3.5 chips a match, any order 5.1; won 50 against 46.
+- Bakers Arch: hitting first won 56, ordinary play 51, drawing first 47.
+- Fox Alley: hitting first won 48, ordinary play 42, drawing first 38.
+- Chapel Stairs won 30 of the 40 matches it led first; the other three won 41 to 66% of theirs.
+The chips are clear. The wins point the right way, but 80 matches can be off by about 9.
 
 Whole winters, the autopilot skip as player (tests/play-winters.mjs, seeds from 201):
 | Habit | Matches won | Won of 4 in the last third |
@@ -85,6 +102,7 @@ worth nothing, and only resting tied with choosing by need, 117 against 124 of 2
 
 ## Commands
     node tests/play-winters.mjs 9 "only rests,by need"      node tests/how-the-clubs-differ.mjs 80
+    node tests/what-beats-each-club.mjs 80 "Fox Alley"
     node tests/what-wear-costs.mjs 160 "legs at 0.4"
     node .local/kit/cli/makefun.mjs bundle --repo . --only claude --effort medium --mcp "playwright=stdio:npx @playwright/mcp@latest" --out .local/trial.tar.gz --notes "..."
     node .local/kit/cli/makefun.mjs check --kit .local/kit --repo . --transcripts .local/trial.tar.gz
