@@ -14,6 +14,22 @@ has judged it by ear yet); good-7 the main picture with a real choice, crests, f
 - A winter saved by good-7 loads and goes on at the new lengths (tests/winters-saved-by-good-7.json holds real ones).
 - Checked on the page: a four-end match with its bills, and a whole eight-end match, no errors and nothing stuck.
 
+`good-14`, Dec 31, is about what the pictures show. No physics, price, chip limit, match length or thinking of the rival changed:
+- The view stands further along the sheet: the hog line is 36 px from the left edge, and behind the house 208 px are left for the roof's edge, its low wall and a
+  street far below with lit windows, lamps, cars and a tram. Ice 58.2% of the picture, a stone 48.2 px wide at 1280 x 800. No sign stands on the ice any
+  more: plans, choices and the end's sign hang at the lower end of that strip, with the street above them.
+- Sweepers a third larger; ten neighbours twice as large, each dressed differently, who lean in for the last stone, throw out their arms at a hard hit, and cheer or groan.
+  The rival skip stands behind the house in the club's colour and steps aside for stones, paths and labels (`rival-skip-behind-the-house.js`).
+- UNSWEPT says why when the pieces are the cause: "chips stop it 1.2 m short" (`sayWhyUnswept`). Only when the swept way crosses no pieces that matter any more, and the same slide
+  without the pieces explains at least half the gap between the two stops. The number is that slide's.
+- Pieces that nearly touch are drawn as one heap (`heapsOf`); each still counts in the slide. Struck stones leave short streaks. The brush trail ends at a hit.
+- How a turn is measured (`turnsInItsLastMetre`): between headings taken over stretches as long as a stone's radius, 14.5 cm. Over shorter stretches every curling draw
+  in this game twists more in its last centimetres (up to about 38 degrees in the last one), and that is physics, which was not to change.
+- KIT CHECK: with the good-7 bundle `thinking_reproduces` may fail, as at good-13 and for the same reason: the bundle is older than the newest lines. The entrant
+  allowed that one failure for this tag, and no other.
+- Checked before the merge: 133 tests; a four-end match with its bills and an eight-end match on the page, no errors, nothing stuck; a winter saved by good-7 loaded. At
+  768 x 480 no word under 12 px and no two overlapped in 17,627 drawn frames. With 30 pieces: 17 ms a frame in the middle, 19 ms at the 95th percentile, 25 ms at worst.
+
 `good-13`, Dec 31, leaves granite on the ice and shows the roof from above:
 - A hit that chips a stone leaves three to five pieces where it happened (`loose-chips-bend-the-next-stone.js`, listed second). They stay for the whole match. A
   draw over one lot loses about 0.7 m of run and hooks 0.3 m further. Brooms push them beside the lane, where they still catch a stone, and it tires the
@@ -25,8 +41,8 @@ has judged it by ear yet); good-7 the main picture with a real choice, crests, f
   (tests/read-every-word-on-the-page.js). With 30 pieces on the ice: 17 ms a frame in the middle, 27 ms at the 95th percentile, 36 ms at worst.
 - Checked before the merge: 125 tests, a four-end match with its bills and an eight-end match on the page, no errors, nothing stuck, and a winter saved by
   good-7 loaded.
-- NOT TAGGED YET. Kit check on 59b7a52 with the good-7 bundle: 18 passed, 1 failed. `thinking_reproduces`: 40.3% of the lines are not in that bundle, and 40%
-  is allowed. The bundle is from Dec 30, before those lines were written. It needs a newer bundle, which waits for the entrant's ok.
+- Tagged on f9c47dd by the entrant's word. With the good-7 bundle the kit check there says 18 passed, 1 failed: `thinking_reproduces`, 40.3% of the lines are not
+  in that bundle and 40% is allowed. The bundle is from Dec 30, before those lines were written. With a fresh bundle that commit has 0 failed.
 
 `good-12`, Dec 31, is the calmer match screen:
 - One scale of five named parts shows the weight, while you pull and while the stone runs: the called part is lit, CALLED is marked above it and
@@ -72,15 +88,14 @@ measured before this; they have not been measured again.
 
 good-10 was checked the same way, with 91 tests.
 
-## The four pictures, taken from good-13 by tests/photograph-the-match.js
-1. The single eight-end match (the page at ?seed=2, then E), end 8 of 8 against Old Ferry, 8-8, your last stone, six in play. Your 5 has no chip. The sweepers
-   push the pieces into a bank: swept you win 9-8, unswept it bends on them and you lose 8-10. On clean ice it would win with no brooms, so the pieces are
-   the cause (tests/final-moment.test.mjs). At some throws the player throws with other hands (`changesMind`), found by
-   `node tests/find-a-moment-in-the-final.mjs bank`. The final of the winter could not be used: every stone has chips by then.
-   The other candidate, a stone bending beside CLEAN ICE, 1.2 m short, same match, is in `.local/covers/`, not in the repo.
-2. The single match at ?seed=3, extra end, 6-6 against Bell Tower: your 8 hits rival 1, both chip, five pieces on their way to where they will lie.
-3. The bills before match 8: 53 left in the purse, stone 5 marked for a regrind (4.2 m short before, on the button after), ice and sweepers unpaid.
-4. Match 8, seed 32, against Fox Alley: won 7-2, decided in end 2 by your stone 2 taking out two, five new chips, 3 of 4 plans made.
+## The four pictures, taken from good-14 by tests/photograph-the-match.js
+1. The last stone of the single eight-end match, seed 34, 5-5, six stones and 12 pieces. Stone 5 has no chip. Swept past the pieces it touches nothing, turns 16.4 degrees
+   in its last metre, stops in the red ring and wins 6-5. Unswept the pieces stop it 1.2 m short and it loses 5-6; on clean ice it would win with no brooms at all. Nothing
+   was loosened. It took 30 minutes of searching, 7 to 8 processes at once; the exact throw and the point to show were then picked in that one position.
+   Held by tests/final-moment.test.mjs.
+2. A hard hit in end 3 of 8, 3-1, seed 7: your 5 sends rival 5 out of the rings, both chipped, six stones, 12 pieces.
+3. The bills before match 8, stone 5 marked for a regrind.
+4. Match 8 won 7-2, with the throw of end 2 that decided it.
 
 ## Loose granite that stays (good-13, Dec 31; 200 matches each way, the same seeds)
 | | Must be | Setting 1 | Setting 2, kept | Without |
