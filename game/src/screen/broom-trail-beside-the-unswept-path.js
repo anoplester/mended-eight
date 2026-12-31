@@ -85,12 +85,15 @@ export function drawPathToRest(pen, { points: path, stop }, isSwept) {
   inside(pen, HOUSE, () => {
     const [x, y] = inHouse(end.x, end.y);
     pen.fillStyle = 'rgba(255,255,255,.45)';
-    pen.strokeStyle = color;
-    pen.lineWidth = isSwept ? 6 : 3.5;
     pen.beginPath();
     pen.arc(x, y, DRAWN_RADIUS * HOUSE.scale, 0, 7);
     pen.fill();
-    pen.stroke();
+    // With a white edge, so it shows on the blue ring too.
+    for (const [paint, wide] of [['#ffffff', isSwept ? 10 : 9], [color, isSwept ? 6 : 4]]) {
+      pen.strokeStyle = paint;
+      pen.lineWidth = wide;
+      pen.stroke();
+    }
   });
 }
 
@@ -149,7 +152,8 @@ export function nameAPlace(pen, { x: metresAlong, y: metresAcross }, name, color
 }
 
 /** How large the line that says why is written. */
-const REASON = 24;
+const REASON = 26;
+const WHY_COLOR = '#33384f';
 
 /**
  * The first by rank of `spots` ([x, y, rank] in pixels) where `words` cover nothing: no place in `hidden` ([x, y, radius]),
@@ -194,7 +198,7 @@ export function nameARing(pen, stop, name, color, hidden, lane, { size = 28, why
       pen.stroke();
     }
     nameOnIce(pen, name, cx, cy + size * 0.36 - (why === null ? 0 : REASON * 0.55), color, 'center', size);
-    if (why !== null) nameOnIce(pen, why, cx, cy + size * 0.36 + REASON * 0.62, color, 'center', REASON);
+    if (why !== null) nameOnIce(pen, why, cx, cy + size * 0.36 + REASON * 0.62, WHY_COLOR, 'center', REASON);
   });
   return [-1, -0.5, 0, 0.5, 1].map((share) => [cx + share * half, cy, tall]);
 }
@@ -231,8 +235,12 @@ export function drawChippedBesideFresh(pen, slide, stones) {
     const beside = Math.min(HOUSE.fromX + 1.6, touch.x - 1.6);
     const [cx, cy] = inHouse(beside, at(track, beside).y);
     const [, fy] = inHouse(beside, at(near, beside).y);
-    nameOnIce(pen, 'CHIPPED', cx, cy + (chippedIsLower ? 54 : -24), PATH_COLORS.chipped, 'center', 50);
-    nameOnIce(pen, 'FRESH STONE', cx, fy + (chippedIsLower ? -24 : 54), PATH_COLORS.fresh, 'center', 50);
+    // Not while a stone lies or slides there: its number comes first.
+    for (const [name, y, color] of [['CHIPPED', cy + (chippedIsLower ? 54 : -24), PATH_COLORS.chipped], ['FRESH STONE', fy + (chippedIsLower ? -24 : 54), PATH_COLORS.fresh]]) {
+      pen.font = '900 50px "Segoe UI", system-ui, sans-serif';
+      const half = pen.measureText(name).width / 2;
+      if (!isRunOver([Math.max(half + 8, cx), y - 18, half, 24], stones)) nameOnIce(pen, name, cx, y, color, 'center', 50);
+    }
     // The gap, measured where they reach the stone that was hit.
     const [gx, y0] = inHouse(touch.x - 0.42, at(track, touch.x - 0.42).y);
     const [, y1] = inHouse(touch.x, at(near, touch.x - 0.42).y);

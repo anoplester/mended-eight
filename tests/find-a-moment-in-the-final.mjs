@@ -176,7 +176,10 @@ if (isMainThread) {
       const seed = next;
       next += 1;
       const finds = [];
-      await inANewWorker({ which, seed }, (found) => (found.missed ? console.log(JSON.stringify(found, short)) : finds.push(found)));
+      await inANewWorker({ which, seed }, (found) => {
+        if (found.missed || process.env.TELL) console.log(JSON.stringify(found.missed ? found : { unproved: true, ...found }, short));
+        if (!found.missed) finds.push(found);
+      });
       for (const { changesMind } of finds) await inANewWorker({ which, seed, changesMind }, (again) => console.log(JSON.stringify(again, short)));
       if (process.env.TELL) console.log(JSON.stringify({ seed, found: finds.length }));
     }

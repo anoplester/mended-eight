@@ -270,8 +270,8 @@ test('the way swept is the one strong path; unswept is thin and pale, but its ri
     return strokes;
   };
   const [swept, unswept] = [lines(true), lines(false)];
-  assert.ok(swept.at(-2).wide > 2.5 * unswept.at(-2).wide);
-  assert.match(unswept.at(-2).color, /rgba\(.*, ?0?\.5\)/);
+  assert.ok(swept.at(-3).wide > 2.5 * unswept.at(-3).wide);
+  assert.match(unswept.at(-3).color, /rgba\(.*, ?0?\.5\)/);
   assert.match(unswept.at(-1).color, /^#/);
 });
 

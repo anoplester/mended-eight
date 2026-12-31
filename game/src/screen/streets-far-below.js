@@ -52,7 +52,7 @@ export function paintStreets(pen) {
   for (const [top, bottom] of [[93, 163], [190, 270], [275, 358], [388, 452], [457, 530], [535, 610]]) paintHouse(pen, { left: kerb, right: kerb + 160, top, bottom, high: 0.085 + 0.045 * luck() }, luck);
   paintLamps(pen);
   // Cold air lies between, and right under our own wall the drop is black.
-  pen.fillStyle = 'rgba(24,26,84,.2)';
+  pen.fillStyle = 'rgba(24,26,84,.07)';
   pen.fillRect(0, 0, PICTURE.width, PICTURE.height);
   const [beside, under] = [pen.createLinearGradient(DROP.x, 0, DROP.x + 26, 0), pen.createLinearGradient(0, DROP.y, 0, DROP.y - 26)];
   for (const shade of [beside, under]) for (const [at, dark] of [[0, 0.96], [0.4, 0.62], [1, 0]]) shade.addColorStop(at, `rgba(5,4,20,${dark})`);
@@ -70,12 +70,12 @@ function paintStreet(pen, { at, wide, isAlong, from }) {
     if (isAlong) pen.fillRect(from, at + off - across / 2, long, across);
     else pen.fillRect(at + off - across / 2, from, across, long);
   };
-  lay('#5f62a0', 0, wide + 12);
-  lay('#3b3868', 0, wide);
+  lay('#7a80bd', 0, wide + 12);
+  lay('#45406f', 0, wide);
   // Slush between the wheel tracks, and light lying on the wet road.
   lay('rgba(160,168,220,.18)', -wide / 4, wide / 9);
   lay('rgba(160,168,220,.18)', wide / 4, wide / 9);
-  lay('rgba(255,186,96,.2)', 0, wide * 0.8);
+  lay('rgba(255,180,90,.3)', 0, wide * 0.8);
 }
 
 function paintRails(pen) {
@@ -106,8 +106,8 @@ function paintHouse(pen, { left, right, top, bottom, high }, luck) {
   }
   const [a, b, c, d] = up;
   const snow = pen.createLinearGradient(a[0], a[1], b[0] - 60, c[1]);
-  snow.addColorStop(0, '#7079b0');
-  snow.addColorStop(1, '#4d5389');
+  snow.addColorStop(0, '#848dc2');
+  snow.addColorStop(1, '#5a6199');
   face(pen, snow, [a, b, c, d]);
   pen.strokeStyle = '#9aa3d2';
   pen.lineWidth = 1.6;
@@ -129,7 +129,7 @@ function paintLamps(pen) {
   const lamp = (x, y, wide) => {
     const pool = pen.createRadialGradient(x, y, 0, x, y, wide);
     pool.addColorStop(0, 'rgba(255,214,130,.95)');
-    pool.addColorStop(0.25, 'rgba(255,180,86,.42)');
+    pool.addColorStop(0.25, 'rgba(255,184,92,.6)');
     pool.addColorStop(1, 'rgba(255,160,70,0)');
     pen.fillStyle = pool;
     pen.fillRect(x - wide, y - wide, 2 * wide, 2 * wide);

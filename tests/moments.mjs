@@ -7,7 +7,7 @@ import { STONE_RADIUS } from '../game/src/stones/struck-stones-take-the-weight.j
 import { STONES_PER_END } from '../game/src/match/five-of-eight-stones-each-end.js';
 import { HOUSE } from '../game/src/screen/where-things-go-on-screen.js';
 import { layPieces } from '../game/src/stones/loose-chips-bend-the-next-stone.js';
-import { whatPiecesDoTo } from '../game/src/turns/what-loose-chips-do-to-this-throw.js';
+import { sayWhyUnswept, whatPiecesDoFromHere, whatPiecesDoTo } from '../game/src/turns/what-loose-chips-do-to-this-throw.js';
 import { copyIce, createStone, releaseStone, slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { pullForWeight, weightFromPull } from '../game/src/shots/drag-sets-line-and-weight.js';
 import { choose, flipTurn, letGo, passTime, pickStone, setAim } from '../game/src/turns/you-and-the-rival-take-turns.js';
@@ -163,6 +163,8 @@ export function turnsInItsLastMetre(points) {
   const headings = marks.slice(1).map((from, i) => (Math.atan2(marks[i].y - from.y, marks[i].x - from.x) * 180) / Math.PI);
   return Math.max(...headings) - Math.min(...headings);
 }
+/** The drawn way has a point every this many steps. */
+const DRAWN_EVERY = 12;
 /** What a way that anyone believes keeps to, in degrees. */
 export const TURNS_AT_MOST = 20;
 /** Pieces that lie on the ice in view. */
@@ -194,23 +196,23 @@ function throwOverThePieces(game, { through, shownLater, stones, inRings, mostSt
     const stone = releaseStone(ice, createStone({ ...held, team: 0 }), shot);
     const seconds = [];
     const points = [];
-    // Where the stone was each time another piece had gone aside.
-    const pushes = [];
+    let ahead = null;
     slideUntilRest(ice, (now) => {
+      // What the pieces still in its way would do from where the brooms come up.
+      if (points.length > 0 && points.at(-1).x < to - 0.05 && stone.x >= to - 0.05 && from < to) ahead = whatPiecesDoFromHere(now);
       points.push({ x: stone.x, y: stone.y });
-      if (points.length % 12 === 0 && stone.x > -5 && now.pieces.filter((piece) => !match.ice.pieces.includes(piece)).length > pushes.length) pushes.push(stone.x);
       const sweeps = stone.x >= from && stone.x < to && !stone.hasTouched;
       if (sweeps) seconds.push(now.seconds);
       return sweeps;
     });
-    return { wins: winnerAfter(match, scoreEnd(ice.stones, SHEET)) === 0, x: stone.x, y: stone.y, stays: stone.inPlay, touched: stone.hasTouched, points, pushes, seconds: [seconds[0], seconds.at(-1)], pushed: ice.pieces.filter((piece) => !match.ice.pieces.includes(piece)).length };
+    return { wins: winnerAfter(match, scoreEnd(ice.stones, SHEET)) === 0, x: stone.x, y: stone.y, stays: stone.inPlay, touched: stone.hasTouched, points, ahead, seconds: [seconds[0], seconds.at(-1)], pushed: ice.pieces.filter((piece) => !match.ice.pieces.includes(piece)).length };
   };
   // Rings that lie in the open come first: the picture must show both.
   const inTheOpen = (one, two) => (closestTwo([one, two]) >= 2 * clearBy && lying.every((each) => closestTwo([each, one]) >= clearBy && closestTwo([each, two]) >= clearBy) ? 10 : 0);
   const found = [];
   for (const idea of shotsWorthTrying(lying, SHEET, 0, match.nth, [held], match.ice.chipBite, match.ice.pieces)) {
     if (idea.kind !== 'draw' && idea.kind !== 'freeze') continue;
-    for (const less of [-0.02, 0, 0.02, 0.04, 0.06]) for (const aside of [-0.3, -0.15, 0, 0.15, 0.3]) {
+    for (const less of [-0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06]) for (const aside of [-0.3, -0.2, -0.15, -0.1, 0, 0.1, 0.15, 0.2, 0.3]) {
       const pull = pullForWeight(idea.weight) - less;
       const angle = idea.angle + Math.atan(aside / -SHEET.releaseLine);
       const weight = weightFromPull(pull);
@@ -226,20 +228,23 @@ function throwOverThePieces(game, { through, shownLater, stones, inRings, mostSt
         found.push({ turn: idea.turn, pull, line, effect, seconds: bent.seconds, photographAt: effect.from - 0.25, rank: inTheOpen(effect.path.stop, effect.clean.stop) + 2 * effect.aside + 0.5 * effect.short + (run(shot, 9, 9, true).wins ? 0.5 : 0) });
         continue;
       }
-      // Swept all the way, so the way that is drawn is the way it goes.
-      const swept = run(shot, BROOMS_FROM, Infinity);
       const unswept = run(shot, 9, 9);
-      // It wins by itself: it knocks nothing away, comes in on a smooth line and stops on red or white.
-      if (!swept.wins || swept.touched || swept.pushed < 2 || unswept.wins || Math.hypot(swept.x, swept.y) > SHEET.ringRadii[1] || turnsInItsLastMetre(swept.points) >= TURNS_AT_MOST) continue;
-      if (![-0.002, 0.002].every((slip) => run({ ...shot, speed: shot.speed * (1 + slip) }, BROOMS_FROM, Infinity).wins)) continue;
-      if (closestTwo([swept, unswept]) < 2 * clearBy || lying.some((each) => closestTwo([each, swept]) < clearBy || closestTwo([each, unswept]) < clearBy)) continue;
-      // The picture is taken where the stone hides nothing, some pieces are pushed already and, best of all, the unswept ring is still ahead.
-      const seen = Array.from({ length: 14 }, (_, i) => effect.until + shownLater - 0.15 * i).filter((x) => x > swept.pushes[1] + 0.1 && x < swept.x - 0.5).map((x) => swept.points.find((point) => point.x >= x))
-        .filter((point) => closestTwo([point, unswept]) >= 1.3 * clearBy && lying.every((each) => closestTwo([each, point]) >= clearBy));
-      if (seen.length === 0) continue;
-      const shown = seen.find(({ x }) => x < unswept.x) ?? seen[0];
+      if (unswept.wins || lying.some((each) => closestTwo([each, unswept]) < clearBy)) continue;
       const winsOnCleanIce = run(shot, 9, 9, true).wins;
-      found.push({ turn: idea.turn, pull, line, effect, winsOnCleanIce, seconds: swept.seconds, photographAt: shown.x, rank: swept.pushed + effect.short + (winsOnCleanIce ? 20 : 0) + (shown.x < unswept.x ? 4 : 0) - 0.3 * turnsInItsLastMetre(swept.points) });
+      // The way that is drawn is the way with the brooms up from there on, so they come up right where the picture is taken.
+      for (let at = effect.until + shownLater; at > effect.from; at -= 0.1) {
+        const swept = run(shot, BROOMS_FROM, at + 0.05);
+        // Measured on fewer points, as the drawn way has, wherever those happen to fall.
+        const turns = Math.max(...[0, 3, 6, 9].map((from) => turnsInItsLastMetre([...swept.points.filter((_, i) => i % DRAWN_EVERY === from), swept.points.at(-1)])));
+        // It wins by itself: it knocks nothing away, comes in on a smooth line and stops on red or white.
+        if (!swept.wins || swept.touched || swept.pushed < 2 || distanceToButton(swept) > SHEET.ringRadii[1] || turns >= TURNS_AT_MOST - 0.5) continue;
+        // Nothing hides anything.
+        const point = swept.points.find(({ x }) => x >= at);
+        if (closestTwo([swept, unswept]) < 2 * clearBy || closestTwo([point, unswept]) < 1.2 * clearBy || lying.some((each) => closestTwo([each, swept]) < clearBy || closestTwo([each, point]) < clearBy)) continue;
+        if (![-0.002, 0.002].every((slip) => run({ ...shot, speed: shot.speed * (1 + slip) }, BROOMS_FROM, at + 0.05).wins)) continue;
+        const why = sayWhyUnswept(effect, swept.ahead, Math.hypot(swept.x - unswept.x, swept.y - unswept.y));
+        found.push({ turn: idea.turn, pull, line, effect, winsOnCleanIce, seconds: swept.seconds, photographAt: at, rank: 0.5 * swept.pushed + 2 * Math.min(1.2, effect.short) + (winsOnCleanIce ? 20 : 0) + (why ? 8 : 0) + (at < unswept.x - 0.8 ? 4 : 0) - 0.3 * turns });
+      }
     }
   }
   moment.draws = found.length;
@@ -266,7 +271,7 @@ function throwOverThePieces(game, { through, shownLater, stones, inRings, mostSt
   // The way that is drawn, not only the one that was looked for.
   const turns = slide.ifSwept.stop ? turnsInItsLastMetre(slide.ifSwept.points) : 180;
   const isBelievable = turns < TURNS_AT_MOST && slide.ifSwept.struck.length === 0 && slide.ifSwept.stop !== null && distanceToButton(slide.ifSwept.stop) <= SHEET.ringRadii[1];
-  return { ...told, winsOnCleanIce, turns, swept, unswept, stops: [slide.ifSwept.stop, slide.ifUnswept.stop], isTaken: isBelievable && winsOnCleanIce && isEasyToSee(slide, lying, clearBy) && told.pushed >= 2 && winnerAfter(match, swept) === 0 && winnerAfter(match, unswept) === 1 };
+  return { ...told, winsOnCleanIce, turns, why: slide.whyUnswept, swept, unswept, stops: [slide.ifSwept.stop, slide.ifUnswept.stop], isTaken: isBelievable && winsOnCleanIce && isEasyToSee(slide, lying, clearBy) && told.pushed >= 2 && winnerAfter(match, swept) === 0 && winnerAfter(match, unswept) === 1 };
 }
 
 const closestTwo = (stones) => Math.min(...stones.flatMap((a, i) => stones.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
