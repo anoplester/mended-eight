@@ -18,7 +18,7 @@ import { PATH_COLORS, drawAimLine, drawBroomTrail, drawChippedBesideFresh, drawP
 import { drawChipsBesideTheStone, drawChipsOverTheRack } from './chip-label-beside-the-stone.js';
 import { drawRuleLine, drawScoreboard } from './number-plates-on-the-railing.js';
 import { choiceSign, drawCallCard, drawEndCard, drawHammerChoice, drawPlanCard, drawRack, isRackShown, placeSigns } from './rack-plan-and-hammer-cards.js';
-import { askToSweep, drawCalledAndThrown, drawSweepersLeft, drawWeightScale, drawWhatEachMeans } from './called-weight-and-tired-sweepers.js';
+import { askToSweep, drawPullOnTheScale, drawSweepersLeft, drawWeightScale, drawWhatEachMeans } from './called-weight-and-tired-sweepers.js';
 import { drawBigNews, endNews, hardHitNews } from './big-news-under-the-house.js';
 import { BOARD, drawMatchResult } from './match-result-by-end-and-plan.js';
 import { drawTheThrow } from './throw-that-decided-the-match.js';
@@ -55,8 +55,8 @@ export function drawMatch(pen, game) {
   drawTheSign(pen, game, yours);
   if (drawNewsOnThePlank(pen, game)) return;
   if (isRackShown(game)) drawRack(pen, match, game.held, drawChipsOverTheRack(pen, chipsOnTheAim(game), game.held));
-  if (phase === 'aim') drawWeightScale(pen, game.pull, game.turn);
-  if (phase === 'slide') drawCalledAndThrown(pen, slide.called, slide.thrown);
+  if (phase === 'aim') drawPullOnTheScale(pen, game.pull, game.turn);
+  if (phase === 'slide') drawWeightScale(pen, slide.called, slide.thrown);
   drawTheRestOfThePlank(pen, game, yours);
 }
 

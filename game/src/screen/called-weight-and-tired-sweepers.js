@@ -1,61 +1,72 @@
-// The plank under the ice. While you aim: a slim scale with the curling name of every weight and where chipping starts,
-// and how fresh your sweepers are. From the release until the stone stops: the weight called, by name, beside the
-// weight thrown, and what the end would come to swept and unswept. The metres are those between the two rings.
-import { CHIPPING_STARTS_AT, pullForWeight, weightForSpeed, weightFromPull } from '../shots/drag-sets-line-and-weight.js';
-import { NAMES_ALONG_THE_PULL, nameOfWeight } from '../shots/curling-names-for-the-weight.js';
+// The plank under the ice. One scale with the five curling names of a weight, the same while you pull back and while the
+// stone runs: the part called is lit, a mark above it shows the weight called and one below it the weight thrown. Beside
+// it how fresh your sweepers are, and what the end would come to swept and unswept with the metres between the two rings.
+import { CHIPPING_STARTS_AT, WEIGHT_ZONES, weightFromPull } from '../shots/drag-sets-line-and-weight.js';
+import { NAMED_WEIGHTS, nameOfWeight } from '../shots/curling-names-for-the-weight.js';
 import { PATH_COLORS } from './broom-trail-beside-the-unswept-path.js';
-import { COLORS, PLANK, sizeToFit, write } from './where-things-go-on-screen.js';
+import { COLORS, PLANK, write } from './where-things-go-on-screen.js';
 
-const SCALE = { x: 545, y: PLANK.y + 31, width: 500, height: 13 };
-const NAME_COLORS = ['#6f9fd6', '#5cb89b', '#d9c25a', '#e08a4c', '#e08a4c'];
-export const turnButton = { x: SCALE.x, y: PLANK.y + 54, width: 180, height: 30 };
+const SCALE = { x: 545, y: PLANK.y + 30, width: 500, height: 26 };
+/** Every part is as wide as its name needs, in pixels; inside a part a mark stands where its speed does. */
+const PARTS = { GUARD: { wide: 100, color: '#7fb2ec' }, DRAW: { wide: 114, color: '#62cda9' }, TAP: { wide: 76, color: '#ecd35f' }, 'TAKE-OUT': { wide: 128, color: '#f59a55' }, PEEL: { wide: 82, color: '#ff8069' } };
+const CALLED = '#ffffff';
+const THROWN = '#ff9fe0';
+export const turnButton = { x: SCALE.x, y: SCALE.y + SCALE.height + 3, width: 180, height: 26 };
 
-export function drawWeightScale(pen, pull, turn) {
-  const least = NAMES_ALONG_THE_PULL[0].fromPull;
-  const at = (share) => SCALE.x + ((share - least) / (1 - least)) * SCALE.width;
-  const called = weightFromPull(pull);
-  const name = called && nameOfWeight(called.speed);
-  pen.fillStyle = '#120d18';
-  pen.fillRect(SCALE.x - 3, SCALE.y - 3, SCALE.width + 6, SCALE.height + 6);
-  NAMES_ALONG_THE_PULL.forEach((each, i) => {
-    pen.fillStyle = NAME_COLORS[i];
-    pen.fillRect(at(each.fromPull), SCALE.y, at(each.toPull) - at(each.fromPull) - 2, SCALE.height);
-  });
-  // Each name stands over its part, from the right, moved over a little where a part is narrower than its name.
-  let free = SCALE.x + SCALE.width;
-  for (const each of [...NAMES_ALONG_THE_PULL].reverse()) {
-    pen.font = '800 20px "Segoe UI", system-ui, -apple-system, sans-serif';
-    const wide = pen.measureText(each.name).width;
-    const right = Math.min(free, at((each.fromPull + each.toPull) / 2) + wide / 2);
-    write(pen, each.name, right, PLANK.y + 22, { size: 20, align: 'right', weight: 800, color: name === each.name ? COLORS.warm : COLORS.text });
-    free = right - wide - 7;
-  }
-  // From here up a full hit chips a stone.
-  const chips = at(pullForWeight(weightForSpeed(CHIPPING_STARTS_AT)));
-  pen.fillStyle = COLORS.chip;
-  pen.fillRect(chips, SCALE.y + 6, at(1) - chips - 2, SCALE.height - 6);
-  if (called) {
-    const x = at(pull);
-    pen.fillStyle = COLORS.text;
-    pen.strokeStyle = COLORS.ink;
-    pen.lineWidth = 2;
-    pen.beginPath();
-    pen.moveTo(x, SCALE.y + 4);
-    pen.lineTo(x - 11, SCALE.y + 24);
-    pen.lineTo(x + 11, SCALE.y + 24);
-    pen.closePath();
-    pen.fill();
-    pen.stroke();
-    write(pen, `${name} ${called.speed.toFixed(2)}`, SCALE.x + SCALE.width, PLANK.y + 80, { size: 28, weight: 900, align: 'right', color: COLORS.warm });
-  }
-  write(pen, turn === 1 ? 'T: CURLS DOWN' : 'T: CURLS UP', turnButton.x, turnButton.y + 23, { size: 20, color: COLORS.text });
+let from = SCALE.x;
+const partsOfTheScale = NAMED_WEIGHTS.map(({ name, from: slowest }, i) => {
+  const { wide, color } = PARTS[name];
+  const part = { name, color, x: from, wide, slowest, fastest: NAMED_WEIGHTS[i + 1]?.from ?? WEIGHT_ZONES.at(-1).fastest };
+  from += wide;
+  return part;
+});
+
+/** Where on the plank a speed stands, in pixels: always further right for a faster one. */
+export function placeOnScale(speed) {
+  const part = partsOfTheScale.findLast(({ slowest }) => speed >= slowest) ?? partsOfTheScale[0];
+  return part.x + part.wide * Math.max(0, Math.min(1, (speed - part.slowest) / (part.fastest - part.slowest)));
 }
 
-export function drawCalledAndThrown(pen, called, thrown) {
-  const words = `${nameOfWeight(called)} ${called.toFixed(2)}`;
-  write(pen, words, 20, PLANK.y + 61, { size: sizeToFit(pen, words, 330, 50), weight: 900, color: COLORS.text });
-  write(pen, 'THROWN', 382, PLANK.y + 32, { size: 22, weight: 800, color: COLORS.warm });
-  write(pen, thrown.toFixed(2), 382, PLANK.y + 75, { size: 46, weight: 900, color: COLORS.warm });
+/** The scale with the weight called, and once the stone is gone the weight thrown. Either may be null. */
+export function drawWeightScale(pen, called, thrown) {
+  const lit = called === null ? null : nameOfWeight(called);
+  pen.fillStyle = '#120d18';
+  pen.fillRect(SCALE.x - 3, SCALE.y - 3, SCALE.width + 6, SCALE.height + 6);
+  for (const { name, color, x, wide } of partsOfTheScale) {
+    const isLit = name === lit;
+    pen.fillStyle = isLit ? color : '#3a3249';
+    pen.fillRect(x + 1, SCALE.y, wide - 2, SCALE.height);
+    write(pen, name, x + wide / 2, SCALE.y + 20, { size: 20, align: 'center', weight: 900, color: isLit ? COLORS.ink : '#c9c0dc' });
+  }
+  // From here up a full hit chips a stone.
+  const chips = placeOnScale(CHIPPING_STARTS_AT);
+  pen.fillStyle = COLORS.chip;
+  pen.fillRect(chips, SCALE.y + SCALE.height, SCALE.x + SCALE.width - chips, 3);
+  if (called !== null) drawMark(pen, placeOnScale(called), 'CALLED', CALLED, -1);
+  if (thrown !== null) drawMark(pen, placeOnScale(thrown), 'THROWN', THROWN, 1);
+}
+
+/** An arrow at the scale's edge with its word, above it (`side` -1) or below it (1). */
+function drawMark(pen, x, word, color, side) {
+  const edge = side < 0 ? SCALE.y - 1 : SCALE.y + SCALE.height + 1;
+  pen.fillStyle = color;
+  pen.strokeStyle = COLORS.ink;
+  pen.lineWidth = 1.5;
+  pen.beginPath();
+  pen.moveTo(x, edge);
+  pen.lineTo(x - 10, edge + side * 17);
+  pen.lineTo(x + 10, edge + side * 17);
+  pen.closePath();
+  pen.fill();
+  pen.stroke();
+  const isNearTheEnd = x > SCALE.x + SCALE.width - 110;
+  write(pen, word, x + (isNearTheEnd ? -15 : 15), side < 0 ? SCALE.y - 7 : SCALE.y + SCALE.height + 21, { size: 20, weight: 900, align: isNearTheEnd ? 'right' : 'left', color });
+}
+
+/** While you aim: the pull on the scale, and which way the stone will turn. */
+export function drawPullOnTheScale(pen, pull, turn) {
+  drawWeightScale(pen, weightFromPull(pull)?.speed ?? null, null);
+  write(pen, turn === 1 ? 'T: CURLS DOWN' : 'T: CURLS UP', turnButton.x, SCALE.y + SCALE.height + 22, { size: 20, color: COLORS.text });
 }
 
 /** Only while there is something to spend them on: before you throw, and when a pair at work is nearly done. */
@@ -70,7 +81,7 @@ export function drawSweepersLeft(pen, energy, plan = null) {
   pen.fillRect(x, PLANK.y + 38, width * energy, 14);
 }
 
-export const askToSweep = (pen) => write(pen, 'HOLD SPACE TO SWEEP', 1262, PLANK.y + 70, { size: 30, weight: 800, align: 'right', color: COLORS.warm });
+export const askToSweep = (pen) => write(pen, 'HOLD SPACE TO SWEEP', 20, PLANK.y + 69, { size: 30, weight: 800, color: COLORS.warm });
 
 /** Two lines, each with its ring from the ice: { swept, unswept } in words, and the metres between the rings, or null. */
 export function drawWhatEachMeans(pen, { swept, unswept }, metres) {
@@ -80,10 +91,10 @@ export function drawWhatEachMeans(pen, { swept, unswept }, metres) {
     pen.strokeStyle = ring;
     pen.lineWidth = 6;
     pen.beginPath();
-    pen.arc(622, y, 13, 0, 7);
+    pen.arc(34, y, 13, 0, 7);
     pen.fill();
     pen.stroke();
-    write(pen, `${name}: ${words}`, 648, y + 11, { size: 31, weight: 900, color });
+    write(pen, `${name}: ${words}`, 58, y + 11, { size: 30, weight: 900, color });
   });
   if (metres === null) return;
   write(pen, 'SWEEPING', 1264, PLANK.y + 29, { size: 22, weight: 800, align: 'right', color: COLORS.quiet });

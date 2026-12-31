@@ -16,7 +16,7 @@ export const HOUSE = {
 /** The plank along the bottom, where your stones stand. */
 export const PLANK = { x: 0, y: 714, width: 1280, height: 86 };
 /** The whole length of the sheet in small, on the plank, only while a stone is still on its way to the ice in view. */
-export const STRIP = { x: 640, y: PLANK.y + 12, width: 620, height: 16, fromX: SHEET.releaseLine - 0.5, toX: 2.2 };
+export const STRIP = { x: 20, y: PLANK.y + 12, width: 500, height: 16, fromX: SHEET.releaseLine - 0.5, toX: 2.2 };
 /** Where signs stand: on the ice before the hog line. */
 export const SIGN = { x: 6, y: 98, width: 156, height: 450 };
 /** Between throws a sign may be a little wider: the camera makes room for it. */
