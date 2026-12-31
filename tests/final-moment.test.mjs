@@ -2,11 +2,14 @@
 // granite must be what decides it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { nextMatch, payBills } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
 import { oneLongMatch } from '../game/src/club/one-match-of-eight-ends.js';
 import { luckFromSeed } from '../game/src/luck/same-seed-same-luck.js';
 import { startPlaying } from '../game/src/turns/you-and-the-rival-take-turns.js';
 import { sayWhatItMeans } from '../game/src/turns/what-each-path-means-for-the-end.js';
 import { autopilot, runOn } from './autopilot.mjs';
+import { payByNeed } from './pay-by-need.mjs';
 import { TURNS_AT_MOST, playTo, turnsInItsLastMetre } from './moments.mjs';
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 
@@ -63,6 +66,27 @@ test('the match comes to the same last stone the search found, though other ends
   assert.ok(turnsInItsLastMetre(ifSwept.points) < TURNS_AT_MOST);
   assert.ok(Math.hypot(ifSwept.stop.x, ifSwept.stop.y) <= SHEET.ringRadii[1]);
   assert.ok(ifUnswept.stop.x < ifSwept.stop.x - 1);
-  assert.equal(game.slide.whyUnswept, 'chips stop it 1.2 m short');
+  assert.equal(game.slide.whyUnswept, 'chips: 1.2 m short');
   assert.equal(game.match.ice.pieces.length, game.match.piecesBefore.length, 'pushed aside, none lost');
+});
+
+test('look trial: without loose pieces the final of good-12 comes to the very same last stone, and leaves nothing on the ice', () => {
+  const winter = JSON.parse(readFileSync(new URL('./winter-for-the-photographs.json', import.meta.url), 'utf8'))[11];
+  const page = { winter, choice: { regrind: [], flood: false, rest: false } };
+  payByNeed(page);
+  const paid = { ...payBills(winter, page.choice), seed: 32 };
+  const game = startPlaying({ ...nextMatch(paid), leavesPieces: false, luck: luckFromSeed(32 + paid.played * 7919) });
+  const changesMind = [
+    { end: 7, nth: 1, seed: 707, style: 'guards' },
+    { end: 8, nth: 2, seed: 2001, style: 'waits' },
+    { end: 8, nth: 4, seed: 4002, style: 'fills' },
+    { end: 8, nth: 6, seed: 6003, style: 'guards' },
+    { end: 8, nth: 8, seed: 8001, style: 'waits' },
+  ];
+  const found = playTo(game, { seed: 32, moment: 'decider', stones: 5, mostStones: 7, inRings: 2, leastChips: 2, clearBy: 0.5, style: 'waits', keepsChipped: true, changesMind });
+  assert.deepEqual(found.score, [4, 6]);
+  assert.deepEqual(found.lay, ['rival 3: -3.19, 0.33', 'your 3: -1.37, -0.49', 'your 6: 1.71, -0.44', 'your 7: 1.21, -0.66', 'rival 5: 0.84, 1.54', 'rival 6: -0.32, 0.34']);
+  assert.equal(sayWhatItMeans(game.slide.ifSwept, game.match), 'YOU WIN 7-6');
+  assert.equal(sayWhatItMeans(game.slide.ifUnswept, game.match), 'YOU LOSE 4-7');
+  assert.equal(game.match.ice.pieces.length, 0);
 });

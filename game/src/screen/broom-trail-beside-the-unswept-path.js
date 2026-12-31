@@ -62,10 +62,9 @@ export function drawBroomTrail(pen, trail) {
     const wide = 2 * DRAWN_RADIUS * HOUSE.scale;
     for (const piece of trail) {
       if (piece.length < 2) continue;
-      stroke(pen, piece, inHouse, 'rgba(52,128,206,.42)', wide * 1.3);
-      stroke(pen, piece, inHouse, '#ffffff', wide * 1.16);
-      stroke(pen, piece, inHouse, '#bfe3fb', wide * 0.98);
-      brushStrokes(piece, DRAWN_RADIUS * 0.92).forEach((mark, i) => stroke(pen, mark, inHouse, i % 3 ? 'rgba(255,255,255,.72)' : 'rgba(92,164,226,.42)', i % 3 ? 2.6 : 1.8));
+      // Wet from the brooms: smooth and deep blue, with a bright edge on the far side and fine brush marks in it.
+      for (const [paint, share] of [['rgba(70,120,205,.12)', 1.42], ['rgba(70,120,205,.2)', 1.26], ['#f6fbff', 1.12], ['#b4d9f7', 1], ['#c9e6fb', 0.7], ['#dcf0fd', 0.36]]) stroke(pen, piece, inHouse, paint, wide * share);
+      brushStrokes(piece, DRAWN_RADIUS * 0.9).forEach((mark, i) => stroke(pen, mark, inHouse, i % 2 ? 'rgba(255,255,255,.55)' : 'rgba(80,146,214,.2)', 1.6));
     }
   });
 }

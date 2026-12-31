@@ -15,7 +15,7 @@ import { sayPieces, sayWhyUnswept, whatPiecesDoTo } from '../game/src/turns/what
 import { layPieces, piecesFrom } from '../game/src/stones/loose-chips-bend-the-next-stone.js';
 import { createIce } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { previewPath } from '../game/src/shots/drag-sets-line-and-weight.js';
-import { isLastStone, isSeenAtOnce, pathsShown, whatMustShow } from '../game/src/screen/draw-the-match.js';
+import { howTheSkipFeels, isLastStone, isSeenAtOnce, pathsShown, whatMustShow } from '../game/src/screen/draw-the-match.js';
 import { BODY, placeThePair, standsAt } from '../game/src/screen/sweepers-scrub-ahead-of-the-stone.js';
 import { drawPullOnTheScale, drawWeightScale, placeOnScale } from '../game/src/screen/called-weight-and-tired-sweepers.js';
 import { SKIP_BODY, STANDS_AT, roomForTheSkip, whatTheSkipLeavesClear } from '../game/src/screen/rival-skip-behind-the-house.js';
@@ -130,7 +130,7 @@ test('no sign stands on the ice, and above every one of them the street still sh
 
 test('the neighbours are few and large, and lean in only for the last stone of the last end', () => {
   const { people, wide } = crowdSize();
-  assert.ok(people <= 12 && wide >= 48);
+  assert.ok(people >= 6 && people <= 7 && wide >= 50);
   const at = (nth, endNumber, phase = 'aim') => isLastStone({ phase, match: { nth, endNumber, endsToPlay: 8 } });
   assert.ok(at(10, 8) && at(10, 9, 'slide'));
   assert.ok(!at(9, 8) && !at(10, 7) && !at(10, 8, 'end'));
@@ -168,8 +168,8 @@ test('the brush marks lie across the way swept, within its edges, all along it',
 test('UNSWEPT says why only when the pieces are the cause: the swept way is free of them, and they make most of the gap', () => {
   const stop = { x: 0, y: 0 };
   const effect = { short: 1.32, aside: 0.4, path: { stop }, clean: { stop } };
-  assert.equal(sayWhyUnswept(effect, null, 1.5), 'chips stop it 1.3 m short');
-  assert.equal(sayWhyUnswept({ ...effect, short: 0.2, aside: 0.61 }, null, 0.9), 'chips pull it 0.6 m wide');
+  assert.equal(sayWhyUnswept(effect, null, 1.5), 'chips: 1.3 m short');
+  assert.equal(sayWhyUnswept({ ...effect, short: 0.2, aside: 0.61 }, null, 0.9), 'chips: 0.6 m wide');
   assert.equal(sayWhyUnswept(null, null, 1.5), null, 'no pieces in its way');
   assert.equal(sayWhyUnswept(effect, effect, 1.5), null, 'the swept stone crosses them too');
   assert.equal(sayWhyUnswept(effect, null, 4), null, 'the brooms did most of it');
@@ -179,10 +179,10 @@ test('UNSWEPT says why only when the pieces are the cause: the swept way is free
 test('the reason stands under the name where there is room, and the name alone where there is not', () => {
   const written = (hidden) => {
     const { pen, words } = notingPen();
-    nameARing(pen, { x: -1, y: 0 }, 'UNSWEPT', '#333333', hidden, { from: 0, to: 0, top: 0, bottom: 0 }, { why: 'chips stop it 1.3 m short' });
+    nameARing(pen, { x: -1, y: 0 }, 'UNSWEPT', '#333333', hidden, { from: 0, to: 0, top: 0, bottom: 0 }, { why: 'chips: 1.3 m short' });
     return [...new Set(words.map(({ said }) => said))];
   };
-  assert.deepEqual(written([]), ['UNSWEPT', 'chips stop it 1.3 m short']);
+  assert.deepEqual(written([]), ['UNSWEPT', 'chips: 1.3 m short']);
   assert.deepEqual(written([[640, 420, 2000]]), []);
 });
 
@@ -309,4 +309,14 @@ test('the gap written at a hit gives way once a struck stone slides under it, an
   assert.equal(isRunOver(spot, [{ x: -1, y: 0.5, inPlay: false }]), false);
   assert.equal(isRunOver(spot, [{ x: 1, y: 0.5, inPlay: true }]), false);
   assert.equal(isRunOver(null, [{ x: -1, y: 0.5, inPlay: true }]), false);
+});
+
+test('the rival skip feels the other way round from the roof, and follows the brooms while they decide', () => {
+  const slide = (team) => ({ ifSwept: { team }, isSwept: true, touch: null, stone: { inPlay: true } });
+  assert.equal(howTheSkipFeels('calm', slide(0)), 'worry');
+  assert.equal(howTheSkipFeels('calm', slide(1)), 'joy');
+  assert.equal(howTheSkipFeels('cheer', null), 'worry');
+  assert.equal(howTheSkipFeels('groan', null), 'joy');
+  assert.equal(howTheSkipFeels('gasp', slide(0)), 'gasp');
+  assert.equal(howTheSkipFeels('calm', null), 'calm');
 });

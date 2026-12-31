@@ -35,7 +35,7 @@ export function drawMatch(pen, game) {
   const isPlaying = !['plan', 'end', 'result'].includes(phase);
   const yours = isPlaying && (slide ? slide.stone.team === YOU : isYourTurn(game));
   const mood = howTheRoofFeels(game);
-  drawRooftop(pen, game.clock, mood, match.sets[YOU].reduce((sum, stone) => sum + stone.chips, 0), isLastStone(game));
+  drawRooftop(pen, game.clock, mood, match.sets[YOU].reduce((sum, stone) => sum + stone.chips, 0), isLastStone(game), slide?.stone.inPlay ? inHouse(slide.stone.x, slide.stone.y)[0] : null);
   if (phase === 'plan' && match.endNumber === 1) drawRuleLine(pen);
   drawScoreboard(pen, match, game.rivalName, phase === 'aim');
   if (phase === 'result') {
@@ -51,7 +51,7 @@ export function drawMatch(pen, game) {
   drawLooseChips(pen, match.ice, game.hardHit, slide ? match.piecesBefore : null);
   if (path) drawAimLine(pen, path, game.line);
   if (game.hardHit) drawFlash(pen, game.hardHit);
-  const skip = drawRivalSkip(pen, game, mood, whatTheSkipLeavesClear(match.ice.stones, pathsShown(slide)));
+  const skip = drawRivalSkip(pen, game, howTheSkipFeels(mood, slide), whatTheSkipLeavesClear(match.ice.stones, pathsShown(slide)));
   const people = isPairOut(game) ? drawSweepersAtWork(pen, slide, match.ice.sweeperEnergy / FRESH_ENERGY, match.ice.seconds, whatMustShow(game)) : [];
   // The paths lie over the brooms and the stones over everyone, so nobody ever hides them.
   if (areBothPathsShown(slide)) drawBothPaths(pen, slide);
@@ -86,6 +86,13 @@ const areBothPathsShown = (slide) => Boolean(slide?.ifSwept) && (slide.isSwept |
 
 /** The ways drawn on the ice now, each { points, stop }. */
 export const pathsShown = (slide) => (areBothPathsShown(slide) ? [slide.ifSwept, slide.ifUnswept, slide.ifSwept.decisive].filter(Boolean) : arePiecesAhead(slide) ? [slide.piecesEffect.path, slide.piecesEffect.clean] : []);
+
+/** The other way round from the roof. While the brooms decide a throw, by where the end would stand with them. */
+export function howTheSkipFeels(mood, slide) {
+  if (mood === 'gasp') return 'gasp';
+  if (areBothPathsShown(slide)) return slide.ifSwept.team === YOU ? 'worry' : slide.ifSwept.team === null ? 'calm' : 'joy';
+  return { cheer: 'worry', groan: 'joy' }[mood] ?? 'calm';
+}
 
 /** Until the stone has crossed the last of them. */
 const arePiecesAhead = (slide) => Boolean(slide?.piecesEffect) && slide.touch === null && slide.stone.inPlay && slide.stone.x < slide.piecesEffect.until;

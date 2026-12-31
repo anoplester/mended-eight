@@ -106,10 +106,11 @@ function paintHouse(pen, { left, right, top, bottom, high }, luck) {
   }
   const [a, b, c, d] = up;
   const snow = pen.createLinearGradient(a[0], a[1], b[0] - 60, c[1]);
-  snow.addColorStop(0, '#848dc2');
-  snow.addColorStop(1, '#5a6199');
+  snow.addColorStop(0, '#a9a8cc');
+  snow.addColorStop(0.35, '#7f88bd');
+  snow.addColorStop(1, '#4f5690');
   face(pen, snow, [a, b, c, d]);
-  pen.strokeStyle = '#9aa3d2';
+  pen.strokeStyle = '#d3c4c0';
   pen.lineWidth = 1.6;
   pen.beginPath();
   for (const point of left > EYE.x ? [a, d] : [d, c]) pen.lineTo(...point);

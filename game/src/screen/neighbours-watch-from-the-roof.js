@@ -1,228 +1,112 @@
-// The people of the house, come up to watch in the cold, shoulder to shoulder behind the far boards with the drop at their backs.
-// No two are dressed alike: caps, bobble hats, fur hats and headscarves, scarves on the wind, a flask, a lantern, a mug. They lean
-// in for the last stone, jump with both arms up at a good shot, hold their heads at a bad one or a lost end, and start back
-// when granite flies.
+// The people of the house, come up to watch in the cold: seven of them, leaning on the far boards with the drop at their backs.
+// They follow the stone with their eyes. For the last stone each has their own way of bearing it; they throw both arms up at a
+// good shot, hold their heads at a bad one or a lost end, and start back when granite flies.
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
-import { HOUSE, ROOF_EDGE } from './where-things-go-on-screen.js';
-import { offTheIce } from './what-stands-on-the-snowy-roof.js';
+import { HOUSE } from './where-things-go-on-screen.js';
+import { drawCoat, drawHead, drawMitten } from './faces-hats-and-coats.js';
+import { ball, cloth, softShadow, tube } from './painted-in-warm-light.js';
 
-const LINE = '#1d1524';
-const SKINS = ['#f0bd97', '#d79b72', '#a86d4b', '#f3c9a8', '#8a5638'];
-/** Coat, its shaded side, the hat and its trim, the scarf; which hat, and what they hold. */
+/** `bears` is what each does while the last stone runs. */
 const PEOPLE = [
-  { coat: '#b34a3a', dark: '#7a2c2c', hat: '#e8d3a0', trim: '#fff6e0', scarf: '#3f8f86', wears: 'bobble', holds: 'flask' },
-  { coat: '#2f6f8f', dark: '#1d4660', hat: '#6b4630', trim: '#9b7350', scarf: '#e8a33a', wears: 'fur' },
-  { coat: '#d99a35', dark: '#9b6418', hat: '#7a3f8f', trim: '#c9a0dc', scarf: '#7a3f8f', wears: 'headscarf', holds: 'lantern' },
-  { coat: '#4c5a9c', dark: '#30396c', hat: '#c0392b', trim: '#fff1d2', scarf: '#fff1d2', wears: 'bobble' },
-  { coat: '#4f8a5b', dark: '#2f5a3c', hat: '#4a4f63', trim: '#6d7390', scarf: '#d2574a', wears: 'cap', holds: 'mug' },
-  { coat: '#8a4d86', dark: '#5b2f5e', hat: '#efe3cf', trim: '#ffffff', scarf: '#efc24a', wears: 'fur' },
-  { coat: '#c96a2b', dark: '#8a4117', hat: '#2f7f86', trim: '#bfe6ea', scarf: '#2f7f86', wears: 'bobble', holds: 'lantern' },
-  { coat: '#5d6478', dark: '#3c4154', hat: '#b03a4c', trim: '#f0b8c0', scarf: '#b03a4c', wears: 'headscarf' },
-  { coat: '#a83f5c', dark: '#6f2740', hat: '#5b4632', trim: '#7d6248', scarf: '#9ad0c2', wears: 'cap', holds: 'flask' },
-  { coat: '#3a8178', dark: '#22544f', hat: '#ffab2e', trim: '#fff1d2', scarf: '#ffab2e', wears: 'bobble' },
+  { skin: '#f2c19c', hair: '#8b3f1f', style: 'long', hat: 'bobble', hatColor: '#3f8f86', trim: '#fff0d2', coat: '#c2483a', stripe: '#f2c86a', scarf: '#fff0d2', mitten: '#3f8f86', bears: 'clasps' },
+  { skin: '#e8b08a', hair: '#e6e4ea', beard: 'full', hat: 'fur', hatColor: '#6d4631', trim: '#c79c6c', coat: '#2f6b8f', stripe: '#d9e6ee', scarf: '#d8432f', mitten: '#8a5a3a', bears: 'flask' },
+  { skin: '#8a5638', hair: '#2a1a1e', style: 'curls', hat: 'headscarf', hatColor: '#a5397f', trim: '#ffd9a0', coat: '#e0a030', stripe: '#a5397f', scarf: null, mitten: '#fff0d2', glasses: true, bears: 'lantern' },
+  { skin: '#f6cda9', hair: '#d9932f', style: 'none', hat: 'beanie', hatColor: '#c8323f', trim: '#ffffff', coat: '#4a58a6', stripe: '#ffd36a', scarf: '#ffffff', mitten: '#c8323f', freckles: true, bears: 'up' },
+  { skin: '#b8764f', hair: '#33211f', beard: 'moustache', hat: 'cap', hatColor: '#54607a', trim: '#3c465c', coat: '#4d8a58', stripe: '#dfe9c8', scarf: '#e08a2a', mitten: '#3a4152', bears: 'hat' },
+  { skin: '#f3c4a2', hair: '#a9a3b4', style: 'none', hat: 'fur', hatColor: '#efe3d4', trim: '#ffffff', coat: '#83478a', stripe: '#f0c0dc', scarf: '#efc24a', mitten: '#ffffff', glasses: true, bears: 'mouth' },
+  { skin: '#7a4a30', hair: '#241719', style: 'none', hat: 'bobble', hatColor: '#ffab2e', trim: '#fff3d8', coat: '#2f8a80', stripe: '#ffab2e', scarf: '#c8323f', mitten: '#ffab2e', bears: 'clasps' },
 ];
-const [FIRST, APART] = [218, 92];
-/** Behind the boards, facing down the picture to the ice. */
-const crowd = PEOPLE.map((one, i) => ({ ...one, x: FIRST + i * APART + 9 * Math.sin(i * 2.3), y: ROOF_EDGE.top + 21 + 1.5 * Math.sin(i * 1.9), facing: Math.PI / 2 + 0.16 * Math.sin(i * 3.1), skin: SKINS[(i * 3) % SKINS.length] }));
+const [FIRST, APART, SIZE] = [262, 122, 1.0];
+const crowd = PEOPLE.map((one, i) => ({ ...one, x: FIRST + i * APART + 8 * Math.sin(i * 2.3), y: HOUSE.y - 27 + 1.2 * Math.sin(i * 1.9) }));
 
-/** `mood` is 'calm', 'gasp', 'cheer' or 'groan'. With `isLastStone` they lean in over the boards while nothing has happened yet. */
-export function drawNeighbours(pen, clock, mood, isLastStone = false) {
-  offTheIce(pen, () => {
-    crowd.forEach((one, i) => drawOne(pen, one, i, clock, mood === 'calm' && isLastStone ? 'lean' : mood));
-    crowd.forEach((one, i) => drawBreath(pen, one, i, clock));
+/** `mood` is 'calm', 'gasp', 'cheer' or 'groan'. With `isLastStone` they bear it, each in their own way, while nothing has happened yet. `watched` is where the stone is, in pixels along the picture. */
+export function drawNeighbours(pen, clock, mood, isLastStone = false, watched = null) {
+  const does = mood === 'calm' && isLastStone ? 'bear' : mood;
+  crowd.forEach((one, i) => {
+    // Each has a small picture of their own, painted anew fifteen times a second and never all in one frame.
+    const now = `${Math.floor(clock * 15 + i / crowd.length)} ${does} ${watched === null}`;
+    const left = one.x - SPOT.wide / 2;
+    one.canvas ??= new OffscreenCanvas(SPOT.wide * SPOT.sharp, SPOT.tall * SPOT.sharp);
+    if (one.painted !== now) {
+      const own = one.canvas.getContext('2d');
+      own.setTransform(SPOT.sharp, 0, 0, SPOT.sharp, -left * SPOT.sharp, -SPOT.y * SPOT.sharp);
+      own.clearRect(left, SPOT.y, SPOT.wide, SPOT.tall);
+      drawOne(own, one, i, clock, does, watched);
+      one.painted = now;
+    }
+    pen.drawImage(one.canvas, left, SPOT.y, SPOT.wide, SPOT.tall);
   });
 }
+const SPOT = { y: HOUSE.y - 80, wide: 116, tall: 84, sharp: 1.5 };
 
-function drawOne(pen, one, i, clock, mood) {
-  // Up in the air they come nearer to us, and their shadow stays behind.
-  const hop = mood === 'cheer' ? Math.abs(Math.sin(clock * 6.5 + i * 1.3)) : 0;
-  const forward = { gasp: -5, groan: 1, lean: 5, cheer: 0, calm: 0.8 * Math.sin(clock * 0.8 + i) }[mood];
+function drawOne(pen, one, i, clock, mood, watched) {
+  const hop = mood === 'cheer' ? 5 * Math.abs(Math.sin(clock * 6.5 + i * 1.3)) : 0;
+  const sway = mood === 'bear' ? 1.2 * Math.sin(clock * 5 + i) : 0.9 * Math.sin(clock * 0.8 + i);
+  const to = watched === null ? glance(i, clock) : Math.max(-0.9, Math.min(0.9, (watched - one.x) / 260));
+  const face = { calm: 'calm', bear: one.bears === 'up' ? 'joy' : one.bears === 'hat' || one.bears === 'mouth' ? 'worry' : 'hope', cheer: 'joy', groan: 'worry', gasp: 'gasp' }[mood];
   pen.save();
-  pen.translate(one.x, one.y);
-  pen.fillStyle = 'rgba(20,18,56,.5)';
+  // They lean in over the boards, never over the ice.
   pen.beginPath();
-  pen.ellipse(5 + 6 * hop, 5 + 6 * hop, 27, 15, 0, 0, 7);
-  pen.fill();
-  // Drawn facing right, turned to the ice.
-  pen.rotate(one.facing + (mood === 'calm' ? glance(i, clock) : 0));
-  pen.scale(1 + 0.1 * hop, 1 + 0.1 * hop);
-  pen.translate(forward, 0);
-  pen.lineJoin = 'round';
-  pen.lineCap = 'round';
-  drawCoat(pen, one);
-  drawArms(pen, one, mood, clock, i);
-  drawScarf(pen, one, clock, i);
-  pen.translate(mood === 'lean' ? 4 : mood === 'groan' ? 3 : 0, 0);
-  drawHead(pen, one, mood);
+  pen.rect(0, 0, HOUSE.x + HOUSE.width + 40, HOUSE.y - 1);
+  pen.clip();
+  pen.translate(one.x + sway, one.y - hop);
+  pen.scale(SIZE, SIZE);
+  softShadow(pen, 14, 16, 42, 20, 0.5);
+  drawCoat(pen, one, [0, 19], [0, 46], 28);
+  pen.save();
+  pen.rotate((mood === 'groan' ? 0.12 : 0.05 * Math.sin(clock * 0.9 + i * 2)) * (i % 2 ? 1 : -1));
+  drawHead(pen, one, face, [to, 0.8], clock + i);
+  pen.restore();
+  pen.restore();
+  drawHands(pen, one, i, clock, mood, hop, sway);
+}
+
+/** Arms and mittens in front of the boards, or in the air. */
+function drawHands(pen, one, i, clock, mood, hop, sway) {
+  const wave = 3 * Math.sin(clock * 11 + i);
+  const does = mood === 'bear' ? one.bears : mood;
+  const up = (side) => [side * (29 + wave * 0.4), -17 + wave];
+  const rail = [[-21, 19], [21, 19]];
+  const [left, right] = { cheer: [up(-1), up(1)], up: [up(-1), up(1)], groan: [[-17, -6], [17, -6]], gasp: [[-13, 11], [13, 11]], hat: [[-15, -15], [21, 19]], mouth: [[-7, 14], [7, 14]], clasps: [[-4.8, 19.5], [4.8, 19.5]], flask: [rail[0], [20, 17]], lantern: [rail[0], [27, 6]] }[does] ?? rail;
+  pen.save();
+  pen.translate(one.x + sway, one.y - hop);
+  pen.scale(SIZE, SIZE);
+  for (const [side, hand] of [[-1, left], [1, right]]) {
+    const isHigh = hand[1] < 12;
+    const isAtFace = Math.abs(hand[0]) < 20 && isHigh;
+    tube(pen, isHigh ? [[side * 22, 22], [side * (isAtFace ? 26 : 27), 12], hand] : [[side * 24, 12], [side * 27, 20], hand], one.coat, 9);
+    if (side === 1 && does === 'flask') drawFlask(pen, hand);
+    if (side === 1 && does === 'lantern') drawLantern(pen, hand, clock);
+    drawMitten(pen, ...hand, one.mitten, 5.6);
+  }
   pen.restore();
 }
 
-/** Between shots nobody stands still for long: now and then one turns to a neighbour. */
+function drawFlask(pen, [x, y]) {
+  pen.beginPath();
+  pen.roundRect(x - 4, y - 17, 9, 17, 3);
+  cloth(pen, '#aab6d2', [x - 4, y - 17, 9, 17]);
+  pen.beginPath();
+  pen.roundRect(x - 3, y - 21, 7, 5, 2);
+  cloth(pen, '#d8432f', [x - 3, y - 21, 7, 5]);
+}
+
+function drawLantern(pen, [x, y], clock) {
+  const glow = pen.createRadialGradient(x, y + 10, 1, x, y + 10, 34);
+  glow.addColorStop(0, `rgba(255,222,140,${0.8 + 0.12 * Math.sin(clock * 5)})`);
+  glow.addColorStop(1, 'rgba(255,180,80,0)');
+  pen.fillStyle = glow;
+  pen.fillRect(x - 34, y - 24, 68, 68);
+  ball(pen, x, y + 10, 6.5, 7.5, '#ffd978');
+}
+
+/** Between shots nobody looks one way for long. */
 function glance(i, clock) {
   const every = 5 + luckFromSeed(i + 40)() * 5;
-  const at = (clock + i * 2.7) % every;
-  return at < 1.4 ? 0.6 * Math.sin((at / 1.4) * Math.PI) * (i % 2 ? 1 : -1) : 0;
-}
-
-/** Broad shoulders, with a seam and the shade on the side away from the light. */
-function drawCoat(pen, { coat, dark }) {
-  const cloth = pen.createLinearGradient(-4, 26, 2, -26);
-  cloth.addColorStop(0, coat);
-  cloth.addColorStop(0.55, coat);
-  cloth.addColorStop(1, dark);
-  pen.fillStyle = cloth;
-  edge(pen, 2.4);
-  pen.beginPath();
-  pen.ellipse(-3, 0, 12.5, 25, 0, 0, 7);
-  pen.fill();
-  pen.stroke();
-  pen.strokeStyle = dark;
-  pen.lineWidth = 1.8;
-  for (const side of [-1, 1]) {
-    pen.beginPath();
-    pen.arc(-3, side * 13, 8, -1.2, 1.2);
-    pen.stroke();
-  }
-}
-
-/** Mittens, where the mood puts them: round what they hold, on the boards, in the air, flung out or on the hat. */
-function drawArms(pen, { coat, trim, holds }, mood, clock, i) {
-  const wave = 3 * Math.sin(clock * 11 + i);
-  const [ahead, aside] = { calm: [14, 12], lean: [15, 17], cheer: [13 + wave, 27], gasp: [9, 24], groan: [5, 11] }[mood];
-  const keeps = holds && (mood === 'calm' || mood === 'lean') ? holds : null;
-  for (const side of [-1, 1]) {
-    const hand = keeps && side === 1 ? [16, 9] : [ahead, side * aside];
-    for (const [paint, wide] of [[LINE, 12.5], [coat, 8.5]]) {
-      pen.strokeStyle = paint;
-      pen.lineWidth = wide;
-      pen.beginPath();
-      pen.moveTo(0, side * 20);
-      pen.lineTo(...hand);
-      pen.stroke();
-    }
-    if (keeps && side === 1) drawWhatTheyHold(pen, keeps, hand, clock, i);
-    pen.fillStyle = trim;
-    edge(pen, 1.8);
-    disc(pen, ...hand, 4.6);
-    pen.stroke();
-  }
-}
-
-function drawWhatTheyHold(pen, holds, [x, y], clock, i) {
-  if (holds === 'lantern') {
-    const bright = 0.75 + 0.15 * Math.sin(clock * 5 + i * 3);
-    const glow = pen.createRadialGradient(x, y + 8, 1, x, y + 8, 30);
-    glow.addColorStop(0, `rgba(255,214,120,${bright})`);
-    glow.addColorStop(1, 'rgba(255,180,80,0)');
-    pen.fillStyle = glow;
-    pen.fillRect(x - 30, y - 22, 60, 60);
-    pen.fillStyle = '#ffe9a6';
-    edge(pen, 2.2);
-    disc(pen, x, y + 9, 6);
-    pen.stroke();
-    return;
-  }
-  pen.fillStyle = holds === 'flask' ? '#c4cde8' : '#e9e2d6';
-  edge(pen, 2);
-  pen.beginPath();
-  if (holds === 'flask') pen.roundRect(x - 3, y + 1, 8, 16, 3);
-  else pen.arc(x + 1, y + 7, 6, 0, 7);
-  pen.fill();
-  pen.stroke();
-  pen.fillStyle = holds === 'flask' ? '#d2402f' : '#6a3b22';
-  if (holds === 'flask') pen.fillRect(x - 1.5, y + 13, 5, 4);
-  else disc(pen, x + 1, y + 7, 3.8);
-}
-
-/** Wound round the neck, one end blown back over the shoulder. */
-function drawScarf(pen, { scarf }, clock, i) {
-  const flap = 3 * Math.sin(clock * 2.6 + i * 1.7);
-  for (const [paint, wide] of [[LINE, 8.5], [scarf, 5.5]]) {
-    pen.strokeStyle = paint;
-    pen.lineWidth = wide;
-    pen.beginPath();
-    pen.arc(1, 0, 11.5, 1.1, 5.2);
-    pen.moveTo(-5, 9);
-    pen.quadraticCurveTo(-13, 11, -17, 14 + flap);
-    pen.stroke();
-  }
-}
-
-function drawHead(pen, { hat, trim, wears, skin }, mood) {
-  // The face looks out from under the hat, towards the ice.
-  pen.fillStyle = skin;
-  edge(pen, 2);
-  pen.beginPath();
-  pen.ellipse(5, 0, 8.6, 9, 0, 0, 7);
-  pen.fill();
-  pen.stroke();
-  pen.fillStyle = LINE;
-  for (const side of [-1, 1]) disc(pen, 10.4, side * 3.6, mood === 'gasp' ? 1.9 : 1.4);
-  if (mood === 'gasp' || mood === 'cheer') disc(pen, 13, 0, 1.6);
-  pen.fillStyle = hat;
-  edge(pen, 2.2);
-  if (wears === 'fur') {
-    pen.fillStyle = trim;
-    pen.beginPath();
-    for (let turn = 0; turn < 12; turn += 1) pen.arc(-1.5 + 9.5 * Math.cos((turn * Math.PI) / 6), 9.5 * Math.sin((turn * Math.PI) / 6), 3, (turn * Math.PI) / 6 - 1.3, (turn * Math.PI) / 6 + 1.3);
-    pen.closePath();
-    pen.fill();
-    pen.stroke();
-    pen.fillStyle = hat;
-    disc(pen, -1.5, 0, 7);
-    return;
-  }
-  if (wears === 'cap') {
-    pen.beginPath();
-    pen.ellipse(6, 0, 6.5, 8.5, 0, 0, 7);
-    pen.fill();
-    pen.stroke();
-  }
-  pen.beginPath();
-  pen.ellipse(-2, 0, 9.6, 10.6, 0, 0, 7);
-  pen.fill();
-  pen.stroke();
-  pen.strokeStyle = trim;
-  pen.lineWidth = 2.6;
-  pen.beginPath();
-  if (wears === 'bobble') pen.arc(-4, 0, 11, -0.72, 0.72);
-  else if (wears === 'cap') for (const turn of [-0.9, 0.9, 2.2, -2.2]) {
-    pen.moveTo(-2, 0);
-    pen.lineTo(-2 + 7 * Math.cos(turn), 7 * Math.sin(turn));
-  } else {
-    pen.moveTo(-10, 0);
-    pen.lineTo(6, 0);
-  }
-  pen.stroke();
-  if (wears !== 'bobble') return;
-  pen.fillStyle = trim;
-  edge(pen, 1.6);
-  disc(pen, -4, 0, 4.2);
-  pen.stroke();
-}
-
-/** Warm breath in cold air, a puff every few seconds each. */
-function drawBreath(pen, { x, y, facing }, i, clock) {
-  const every = 2.6 + luckFromSeed(i + 1)() * 1.6;
-  const age = (((clock + i * 0.83) % every) / every) * 1.6;
-  if (age >= 1) return;
-  pen.fillStyle = `rgba(232,236,255,${0.5 * (1 - age)})`;
-  const out = 19 + 8 * age;
-  disc(pen, x + Math.cos(facing) * out + 9 * age, y + Math.sin(facing) * out, 3 + 5 * age);
-}
-
-function edge(pen, wide) {
-  pen.strokeStyle = LINE;
-  pen.lineWidth = wide;
-}
-
-function disc(pen, x, y, radius) {
-  pen.beginPath();
-  pen.arc(x, y, radius, 0, 7);
-  pen.fill();
+  return 0.75 * Math.sin((((clock + i * 2.7) % every) / every) * 2 * Math.PI);
 }
 
 /** Where they stand: for the tests. */
 export const standsOffTheIce = () => crowd.every(({ x, y }) => y < HOUSE.y - 7 || x > HOUSE.x + HOUSE.width + 7);
 /** How many there are and how wide each is, in pixels: for the tests. */
-export const crowdSize = () => ({ people: crowd.length, wide: 50 });
+export const crowdSize = () => ({ people: crowd.length, wide: 52 * SIZE });

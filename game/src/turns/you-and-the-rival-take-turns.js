@@ -32,8 +32,8 @@ const TRACK_EVERY_STEPS = 12;
 const BROOMS_DOWN_IN = 0.25;
 
 /** Phases: plan, weighing, choice, aim, thinking, call, slide, look, end, result. */
-export function startPlaying({ endsToPlay, hammer = YOU, chips, masses, legs, chipBite, luck, rivalName = 'The Neighbours', temper = 'full', shaky = [1, 1], onward = 'PLAY AGAIN', opening = null, fillsThePurse = true, now = () => performance.now() }) {
-  const game = { match: startMatch(SHEET, { endsToPlay, hammer, chips, masses, legs, chipBite }), luck, now, rivalName, temper, shaky, onward, opening, fillsThePurse, clock: 0, phase: 'plan', wait: 0, grades: [], swings: [], turn: 1, held: 1 };
+export function startPlaying({ endsToPlay, hammer = YOU, chips, masses, legs, chipBite, leavesPieces, luck, rivalName = 'The Neighbours', temper = 'full', shaky = [1, 1], onward = 'PLAY AGAIN', opening = null, fillsThePurse = true, now = () => performance.now() }) {
+  const game = { match: startMatch(SHEET, { endsToPlay, hammer, chips, masses, legs, chipBite, leavesPieces }), luck, now, rivalName, temper, shaky, onward, opening, fillsThePurse, clock: 0, phase: 'plan', wait: 0, grades: [], swings: [], turn: 1, held: 1 };
   startEnd(game);
   return game;
 }

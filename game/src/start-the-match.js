@@ -20,6 +20,9 @@ const pen = canvas.getContext('2d');
 // A page address ending in ?seed=5 plays that winter from its start, and leaves the kept one alone.
 const givenSeed = Number(new URLSearchParams(location.search).get('seed')) || null;
 
+// For the look trial only: ?pieces=none plays by good-12's rules, where a hard hit leaves nothing on the ice.
+const leavesPieces = new URLSearchParams(location.search).get('pieces') !== 'none';
+
 /** One of these two is on screen; the other is null. */
 let game = null;
 let page = null;
@@ -50,6 +53,7 @@ function startMatchOf(it) {
   const whichMatch = isLast ? `THE FINAL, ${ends} ENDS` : `MATCH ${it.played + 1} OF ${MATCHES_IN_A_WINTER}${ends > endsOfMatch(0) ? `, ${ends} ENDS` : ''}`;
   return startPlaying({
     ...nextMatch(it),
+    leavesPieces,
     luck: luckFromSeed(it.seed + it.played * 7919),
     opening: { headline: `${whichMatch}: ${club.name.toUpperCase()}`, below: club.line },
     onward: isLast ? 'END OF WINTER' : 'PAY THE BILLS',
@@ -67,7 +71,7 @@ function changeToLongMatch() {
   const seed = givenSeed ?? newSeed();
   const { line, ...setup } = oneLongMatch(seed);
   page = null;
-  game = startPlaying({ ...setup, luck: luckFromSeed(seed), opening: { headline: `ONE MATCH OF ${setup.endsToPlay} ENDS: ${setup.rivalName.toUpperCase()}`, below: line }, onward: 'TO THE WINTER', fillsThePurse: false });
+  game = startPlaying({ ...setup, leavesPieces, luck: luckFromSeed(seed), opening: { headline: `ONE MATCH OF ${setup.endsToPlay} ENDS: ${setup.rivalName.toUpperCase()}`, below: line }, onward: 'TO THE WINTER', fillsThePurse: false });
 }
 
 function closeMatch() {

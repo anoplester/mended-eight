@@ -14,7 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { nextMatch, payBills } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
+import { nextMatch, payBills, startWinter } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
 import { luckFromSeed } from '../game/src/luck/same-seed-same-luck.js';
 import { oneLongMatch } from '../game/src/club/one-match-of-eight-ends.js';
 import { distanceToButton, touchesHouse } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
@@ -69,6 +69,12 @@ for (const through of ['bank', 'bend']) {
     promiseOf: (lying, pieces) => SEARCHES.clear.promiseOf(lying) + 0.5 * Math.min(5, pieces.filter(({ x, y }) => x > -4.5 && x < -0.3 && Math.abs(y) < 0.8).length) - 0.5 * Math.max(0, pieces.length - 12),
   };
 }
+// The same as `bank`, in the last end of the first match of a winter: four ends, so few pieces lie there.
+SEARCHES.few = {
+  ...SEARCHES.bank, isLong: false, isFirst: true, ends: [4, 4], mostPieces: 5, hands: 8, kept: 4, looked: 10, endBefore: 6,
+  wanted: { ...SEARCHES.bank.wanted, stones: 5, mostStones: 8, mostPieces: 5 },
+  promiseOf: (lying, pieces) => SEARCHES.clear.promiseOf(lying) + (pieces.length > 2 && pieces.some(({ x, y }) => x > -4.8 && x < -0.3 && Math.abs(y) < 1) ? 6 : 0),
+};
 const bothSides = (lying) => [0, 1].map((team) => lying.filter((stone) => stone.team === team).length);
 
 /** The same luck as ever, but it can be taken up again from where it was. */
@@ -98,7 +104,7 @@ function tryTheEnd(start, { looked = LOOKED_AT_LAST, wanted, styles, hands, kept
         next.push({ game: trial, changesMind: [...changesMind, change], worth: promiseOf(trial.match.ice.stones.filter((stone) => stone.inPlay), trial.match.ice.pieces) });
       }
     }
-    kept = next.sort((a, b) => b.worth - a.worth).slice(0, nth === 8 ? looked : most);
+    kept = next.filter(({ game }) => game.match.ice.pieces.length <= (wanted.mostPieces ?? Infinity)).sort((a, b) => b.worth - a.worth).slice(0, nth === 8 ? looked : most);
   }
   for (const { game, changesMind } of kept) {
     const asked = game.phase;
@@ -118,14 +124,16 @@ function startTheFinal(winter, seed) {
 
 /** The same match as the page plays at ?seed=<seed> once E is pressed. */
 const startTheLongMatch = (seed) => startPlaying({ ...oneLongMatch(seed), luck: countedLuck(seed) });
-const startOf = ({ isLong }, winter, seed) => (isLong ? startTheLongMatch(seed) : startTheFinal(winter, seed));
+/** The same match as the page plays first at ?seed=<seed>. */
+const startTheFirstMatch = (seed) => startPlaying({ ...nextMatch(startWinter(seed)), luck: countedLuck(seed) });
+const startOf = ({ isLong, isFirst }, winter, seed) => (isFirst ? startTheFirstMatch(seed) : isLong ? startTheLongMatch(seed) : startTheFinal(winter, seed));
 
 function searchOneMatch(winter, seed, search, tell) {
   const { wanted, ends, lead, endBefore = 0, mostPieces = Infinity } = search;
   const looked = new Set();
   const isAStart = ({ match, phase }) => {
     const ahead = match.score[0] - match.score[1];
-    return phase === 'aim' && match.nth === 2 && match.hammer === 0 && ahead >= lead[0] && ahead <= lead[1];
+    return phase === 'aim' && match.nth === 2 && match.ice.pieces.length <= mostPieces && match.hammer === 0 && ahead >= lead[0] && ahead <= lead[1];
   };
   const lookAround = (game) => {
     const { match, phase } = game;
@@ -166,7 +174,7 @@ const inANewWorker = (job, hear) =>
 
 if (isMainThread) {
   const [which, ...numbers] = process.argv.slice(2);
-  if (!(which in SEARCHES)) throw new Error('say which: choice, decider, clear, bank or bend');
+  if (!(which in SEARCHES)) throw new Error('say which: choice, decider, clear, bank, bend or few');
   const [first = 1, count = 200, minutes = 10] = numbers.map(Number);
   const lanes = Math.min(count, Number(process.env.LANES) || Math.max(1, Math.floor((availableParallelism() * 2) / 3)));
   const stop = setTimeout(() => process.exit(0), minutes * 60000);

@@ -76,5 +76,5 @@ export function sayWhyUnswept(effect, swept, apart) {
   if (effect === null || swept !== null || effect.path.stop === null || effect.clean.stop === null) return null;
   const { short, aside } = effect;
   if (Math.max(short, aside) < MOST_OF_IT * apart) return null;
-  return short >= aside ? `chips stop it ${short.toFixed(1)} m short` : `chips pull it ${aside.toFixed(1)} m wide`;
+  return short >= aside ? `chips: ${short.toFixed(1)} m short` : `chips: ${aside.toFixed(1)} m wide`;
 }
