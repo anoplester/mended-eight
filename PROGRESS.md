@@ -25,7 +25,7 @@ has judged it by ear yet); good-7 the main picture with a real choice, crests, f
 - Pieces that nearly touch are drawn as one heap (`heapsOf`); each still counts in the slide. Struck stones leave short streaks. The brush trail ends at a hit.
 - How a turn is measured (`turnsInItsLastMetre`): between headings taken over stretches as long as a stone's radius, 14.5 cm. Over shorter stretches every curling draw
   in this game twists more in its last centimetres (up to about 38 degrees in the last one), and that is physics, which was not to change.
-- KIT CHECK: with the good-7 bundle `thinking_reproduces` may fail, as at good-13 and for the same reason: the bundle is older than the newest lines. The entrant
+- KIT CHECK: with the good-7 bundle 18 passed, 1 failed: `thinking_reproduces` (42.5% of the lines are not in that bundle, 40% is allowed), as at good-13 and for the same reason: the bundle is older than the newest lines. The entrant
   allowed that one failure for this tag, and no other.
 - Checked before the merge: 133 tests; a four-end match with its bills and an eight-end match on the page, no errors, nothing stuck; a winter saved by good-7 loaded. At
   768 x 480 no word under 12 px and no two overlapped in 17,627 drawn frames. With 30 pieces: 17 ms a frame in the middle, 19 ms at the 95th percentile, 25 ms at worst.
