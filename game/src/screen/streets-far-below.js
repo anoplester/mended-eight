@@ -1,7 +1,8 @@
-// What lies beyond the roof's edge: a deep street at night, many floors down. Houses stand along it with rows of lit windows
-// on the walls that face us and snow on their roofs, lamps line the kerbs, cars creep and a tram goes by. All of it is small,
-// dim and blue with distance, so the roof is plainly high above it.
+// What lies beyond the roof's edge: a deep street at night, many floors down. Tall houses and low ones stand along it, with snow on
+// their ledges and roofs, water tanks up there, lit windows, and shop fronts that throw their light on the street. Lamps line the
+// kerbs, cars creep and a tram goes by. All of it is small, dim, soft and blue with distance, so the ice stays the brightest thing.
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
+import { ball, tone } from './painted-in-warm-light.js';
 import { CORNER, HOUSE, PICTURE, ROOF_EDGE } from './where-things-go-on-screen.js';
 
 /** Where the drop begins: outside the low wall behind the house, and above the one along the far side. */
@@ -14,6 +15,19 @@ const SIDE_STREETS = [176, 372];
 /** The drop is seen from over the middle of the ice, so everything tall leans away from there. */
 const EYE = { x: 640, y: 420 };
 const RAILS = 9;
+/** The houses behind our own: from where to where down the picture, how high (a share of the way up to us) and what stands on the roof. Tall and low by turns. */
+export const HOUSES = [
+  { top: 114, bottom: 163, high: 0.052, has: ['tank'] },
+  { top: 190, bottom: 268, high: 0.135, has: [] },
+  { top: 273, bottom: 356, high: 0.042, has: ['tank', 'block'] },
+  { top: 388, bottom: 450, high: 0.102, has: ['tank'] },
+  { top: 455, bottom: 528, high: 0.034, has: ['block', 'tank'] },
+  { top: 534, bottom: 612, high: 0.118, has: [] },
+];
+/** A floor, and the taller one with the shop in it, as shares of the way up to us. */
+const FLOOR = 0.0145;
+const SHOP = 0.021;
+const AWNINGS = ['#a8434a', '#3f7f7a', '#c09a4a', '#6a4f9a'];
 const TRAM = { long: 74, wide: 11, every: 26, speed: 34 };
 
 const inTheDrop = (pen) => {
@@ -34,8 +48,21 @@ function face(pen, color, points) {
   pen.fill();
 }
 
-/** The still part, painted once. */
+/** The still part, painted once, then laid down a little out of focus, for it is far away. */
 export function paintStreets(pen) {
+  const { a: sharp } = pen.getTransform();
+  const far = new OffscreenCanvas(PICTURE.width * sharp, PICTURE.height * sharp);
+  const own = far.getContext('2d');
+  own.scale(sharp, sharp);
+  paintFarBelow(own);
+  pen.save();
+  inTheDrop(pen);
+  pen.filter = `blur(${0.55 * sharp}px)`;
+  pen.drawImage(far, 0, 0, PICTURE.width, PICTURE.height);
+  pen.restore();
+}
+
+function paintFarBelow(pen) {
   pen.save();
   inTheDrop(pen);
   pen.fillStyle = '#191840';
@@ -47,12 +74,13 @@ export function paintStreets(pen) {
   const luck = luckFromSeed(58);
   const kerb = GREAT.at + GREAT.wide / 2 + 7;
   // The farthest from us first: a nearer house may stand before a farther one.
-  for (let x = -30; x < GREAT.at - GREAT.wide / 2 - 40; x += 78) paintHouse(pen, { left: x, right: x + 70, top: -60, bottom: LESSER.at - LESSER.wide / 2 - 6, high: 0.075 + 0.03 * luck() }, luck);
-  paintHouse(pen, { left: kerb, right: kerb + 160, top: -60, bottom: LESSER.at - LESSER.wide / 2 - 6, high: 0.09 }, luck);
-  for (const [top, bottom] of [[93, 163], [190, 270], [275, 358], [388, 452], [457, 530], [535, 610]]) paintHouse(pen, { left: kerb, right: kerb + 160, top, bottom, high: 0.085 + 0.045 * luck() }, luck);
+  for (let x = -30, i = 0; x < GREAT.at - GREAT.wide / 2 - 40; x += 78, i += 1) paintHouse(pen, { left: x, right: x + 70, top: -60, bottom: LESSER.at - LESSER.wide / 2 - 6, high: [0.06, 0.11, 0.045, 0.085][i % 4], has: [] }, luck);
+  paintHouse(pen, { left: kerb, right: kerb + 160, top: -60, bottom: LESSER.at - LESSER.wide / 2 - 6, high: 0.075, has: [] }, luck);
+  const fromUs = ({ top, bottom }) => Math.abs((top + bottom) / 2 - EYE.y);
+  for (const house of [...HOUSES].sort((a, b) => fromUs(b) - fromUs(a))) paintHouse(pen, { left: kerb, right: kerb + 160, ...house }, luck);
   paintLamps(pen);
   // Cold air lies between, and right under our own wall the drop is black.
-  pen.fillStyle = 'rgba(24,26,84,.07)';
+  pen.fillStyle = 'rgba(20,20,70,.2)';
   pen.fillRect(0, 0, PICTURE.width, PICTURE.height);
   const [beside, under] = [pen.createLinearGradient(DROP.x, 0, DROP.x + 26, 0), pen.createLinearGradient(0, DROP.y, 0, DROP.y - 26)];
   for (const shade of [beside, under]) for (const [at, dark] of [[0, 0.96], [0.4, 0.62], [1, 0]]) shade.addColorStop(at, `rgba(5,4,20,${dark})`);
@@ -75,7 +103,7 @@ function paintStreet(pen, { at, wide, isAlong, from }) {
   // Slush between the wheel tracks, and light lying on the wet road.
   lay('rgba(160,168,220,.18)', -wide / 4, wide / 9);
   lay('rgba(160,168,220,.18)', wide / 4, wide / 9);
-  lay('rgba(255,180,90,.3)', 0, wide * 0.8);
+  lay('rgba(255,180,90,.2)', 0, wide * 0.8);
 }
 
 function paintRails(pen) {
@@ -83,54 +111,151 @@ function paintRails(pen) {
   for (const side of [-RAILS, RAILS]) for (const rail of [-2.6, 2.6]) pen.fillRect(GREAT.at + side + rail - 0.5, 0, 1, PICTURE.height);
 }
 
-/** One house: the walls we can see, floor upon floor of windows, then its snowy roof. */
-function paintHouse(pen, { left, right, top, bottom, high }, luck) {
+/** One house: a lit shop on the street, floor upon floor of windows with snow on the ledges between, and what stands on its snowy roof. */
+function paintHouse(pen, { left, right, top, bottom, high, has }, luck) {
   const corners = (h) => [raised(left, top, h), raised(right, top, h), raised(right, bottom, h), raised(left, bottom, h)];
-  const [low, up] = [corners(0), corners(high)];
+  const up = corners(high);
+  const isBesideUs = left > EYE.x;
   const walls = [
-    left > EYE.x && { from: [left, top], to: [left, bottom], base: [low[0], low[3]], roof: [up[0], up[3]], color: '#3d315f' },
-    bottom < EYE.y && { from: [left, bottom], to: [right, bottom], base: [low[3], low[2]], roof: [up[3], up[2]], color: '#322850' },
-    top > EYE.y && { from: [left, top], to: [right, top], base: [low[0], low[1]], roof: [up[0], up[1]], color: '#322850' },
+    isBesideUs && { from: [left, top], to: [left, bottom], color: '#3d315f', isOnTheStreet: true },
+    bottom < EYE.y && { from: [left, bottom], to: [right, bottom], color: '#2e2550', isOnTheStreet: !isBesideUs },
+    top > EYE.y && { from: [left, top], to: [right, top], color: '#2e2550', isOnTheStreet: false },
   ].filter(Boolean);
-  const floors = Math.round(high * 62);
-  for (const { from, to, base, roof, color } of walls) {
-    face(pen, color, [...base, ...roof.toReversed()]);
-    const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    const windows = Math.floor(long / 8);
-    for (let floor = 0; floor < floors; floor += 1) for (let i = 0; i < windows; i += 1) {
-      const isLit = luck() < 0.5;
-      const spot = (along, level) => raised(from[0] + ((to[0] - from[0]) * along) / windows, from[1] + ((to[1] - from[1]) * along) / windows, (high * level) / floors);
-      const color = isLit ? ['#ffd277', '#ffbe55', '#ffe3a0', '#f7a94a'][Math.floor(luck() * 4)] : '#221c42';
-      face(pen, color, [spot(i + 0.25, floor + 0.28), spot(i + 0.78, floor + 0.28), spot(i + 0.78, floor + 0.78), spot(i + 0.25, floor + 0.78)]);
-    }
-  }
+  for (const wall of walls) paintWall(pen, wall, high, luck);
   const [a, b, c, d] = up;
-  const snow = pen.createLinearGradient(a[0], a[1], b[0] - 60, c[1]);
-  snow.addColorStop(0, '#a9a8cc');
-  snow.addColorStop(0.35, '#7f88bd');
-  snow.addColorStop(1, '#4f5690');
+  const snow = pen.createLinearGradient(a[0], a[1], a[0] + 100, d[1]);
+  for (const [at, color] of [[0, '#a7a6cb'], [0.4, '#7780b6'], [1, '#4a5189']]) snow.addColorStop(at, color);
   face(pen, snow, [a, b, c, d]);
-  pen.strokeStyle = '#d3c4c0';
-  pen.lineWidth = 1.6;
-  pen.beginPath();
-  for (const point of left > EYE.x ? [a, d] : [d, c]) pen.lineTo(...point);
-  pen.stroke();
+  // The rim round the roof: lit where it faces the evening, a dark gutter of shade inside it.
+  pen.lineWidth = 2.6;
+  for (const [color, off] of [['rgba(30,26,78,.55)', 3], ['#c9c4d8', 0]]) {
+    pen.strokeStyle = color;
+    pen.beginPath();
+    for (const [x, y] of [b, a, d]) pen.lineTo(x + off, y + off);
+    pen.stroke();
+  }
+  const room = d[1] - a[1];
+  has.forEach((what, i) => {
+    const [x, y] = [left + 17 + i * 34 + 5 * luck(), top + room * (i % 2 ? 0.68 : 0.36)];
+    if (what === 'tank') paintTank(pen, x, y, high);
+    else paintBlock(pen, x, y, high, luck);
+  });
   // A chimney or two, each with its shadow.
   for (let i = 0; i < 2; i += 1) {
-    const [x, y] = [a[0] + 9 + luck() * Math.min(32, b[0] - a[0] - 16), a[1] + 8 + luck() * Math.max(4, d[1] - a[1] - 20)];
+    const [x, y] = [a[0] + 9 + luck() * Math.min(60, b[0] - a[0] - 16), a[1] + room - 14 + luck() * 4];
     pen.fillStyle = 'rgba(28,26,72,.6)';
-    pen.fillRect(x + 2, y + 2, 7, 6);
+    pen.fillRect(x + 2, y + 2, 8, 6);
     pen.fillStyle = '#54344a';
     pen.fillRect(x, y, 6, 5);
+    pen.fillStyle = '#b9b8d6';
+    pen.fillRect(x, y, 6, 1.6);
   }
+}
+
+/** One wall that faces us, `high` tall, along the ground from `from` to `to`. */
+function paintWall(pen, { from, to, color, isOnTheStreet }, high, luck) {
+  const spot = (along, level) => raised(from[0] + (to[0] - from[0]) * along, from[1] + (to[1] - from[1]) * along, level);
+  const [low, tall] = [spot(0, 0), spot(0, high)];
+  const paint = pen.createLinearGradient(...low, ...tall);
+  // Warm from the street below, blue towards the roof.
+  for (const [at, share] of [[0, 0.16], [0.3, 0], [1, -0.16]]) paint.addColorStop(at, tone(color, share));
+  face(pen, paint, [spot(0, 0), spot(1, 0), spot(1, high), spot(0, high)]);
+  const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const windows = Math.floor(long / 8);
+  const floors = Math.max(1, Math.floor((high - SHOP) / FLOOR));
+  const rise = (high - SHOP) / floors;
+  for (let floor = 0; floor < floors; floor += 1) {
+    const at = SHOP + floor * rise;
+    for (let i = 0; i < windows; i += 1) {
+      const isLit = luck() < 0.4;
+      const glass = isLit ? ['#e8b866', '#dba04a', '#efcd8a', '#c98a40'][Math.floor(luck() * 4)] : '#1f1a3e';
+      face(pen, glass, [spot((i + 0.25) / windows, at + 0.24 * rise), spot((i + 0.78) / windows, at + 0.24 * rise), spot((i + 0.78) / windows, at + 0.78 * rise), spot((i + 0.25) / windows, at + 0.78 * rise)]);
+    }
+    if (floor % 2 === 0) ledge(pen, spot(0, at), spot(1, at));
+  }
+  if (isOnTheStreet) paintShops(pen, spot, long, luck);
+}
+
+/** Snow along a ledge, with the shade under it. */
+function ledge(pen, a, b) {
+  for (const [color, off, wide] of [['rgba(18,14,50,.6)', -1.4, 1.6], ['#b3b8de', 0, 1.9]]) {
+    pen.strokeStyle = color;
+    pen.lineWidth = wide;
+    pen.beginPath();
+    pen.moveTo(a[0] + off, a[1]);
+    pen.lineTo(b[0] + off, b[1]);
+    pen.stroke();
+  }
+}
+
+/** Shop after shop along the street: bright glass, an awning over it, and its light lying on the pavement and the road. */
+function paintShops(pen, spot, long, luck) {
+  const shops = Math.max(1, Math.round(long / 27));
+  for (let i = 0; i < shops; i += 1) {
+    const [a, b] = [(i + 0.1) / shops, (i + 0.9) / shops];
+    const isOpen = luck() < 0.8;
+    const awning = AWNINGS[Math.floor(luck() * AWNINGS.length)];
+    face(pen, isOpen ? '#ffd68c' : '#2a2246', [spot(a, 0.002), spot(b, 0.002), spot(b, 0.6 * SHOP), spot(a, 0.6 * SHOP)]);
+    pen.strokeStyle = 'rgba(70,34,40,.8)';
+    pen.lineWidth = 1;
+    for (const share of [0.34, 0.67]) {
+      pen.beginPath();
+      pen.moveTo(...spot(a + (b - a) * share, 0));
+      pen.lineTo(...spot(a + (b - a) * share, 0.6 * SHOP));
+      pen.stroke();
+    }
+    face(pen, awning, [spot(a, 0.55 * SHOP), spot(b, 0.55 * SHOP), spot(b, 0.95 * SHOP), spot(a, 0.95 * SHOP)]);
+    if (!isOpen) continue;
+    const [x, y] = spot((a + b) / 2, 0);
+    const light = pen.createRadialGradient(x, y, 1, x, y, 30);
+    for (const [at, strength] of [[0, 0.72], [0.35, 0.36], [1, 0]]) light.addColorStop(at, `rgba(255,186,96,${strength})`);
+    pen.save();
+    // Only on the street's side of the wall.
+    pen.beginPath();
+    const [first, last] = [spot(0, 0), spot(1, 0)];
+    if (first[0] === last[0]) pen.rect(x - 32, y - 32, 32, 64);
+    else pen.rect(x - 32, y, 64, 32);
+    pen.clip();
+    pen.fillStyle = light;
+    pen.fillRect(x - 32, y - 32, 64, 64);
+    pen.restore();
+  }
+}
+
+/** A wooden water tank on its legs, with a snowy lid. */
+function paintTank(pen, x, y, high) {
+  const [low, top] = [raised(x, y, high), raised(x, y, high + 0.026)];
+  pen.fillStyle = 'rgba(24,20,66,.5)';
+  pen.beginPath();
+  pen.ellipse(low[0] + 6, low[1] + 7, 13, 10, 0.4, 0, 7);
+  pen.fill();
+  for (let i = 0; i <= 6; i += 1) ball(pen, low[0] + ((top[0] - low[0]) * i) / 6, low[1] + ((top[1] - low[1]) * i) / 6, 9.5, 9.5, '#6b4238', { edge: 0 });
+  ball(pen, ...top, 10, 10, '#8d95c4', { edge: 0.5 });
+  ball(pen, top[0] - 0.6, top[1] - 0.6, 3, 3, '#d5d4e6', { edge: 0 });
+}
+
+/** A smaller house of two floors on top of the roof. */
+function paintBlock(pen, x, y, high, luck) {
+  const box = (h) => [raised(x - 11, y - 10, h), raised(x + 15, y - 10, h), raised(x + 15, y + 10, h), raised(x - 11, y + 10, h)];
+  const [low, top] = [box(high), box(high + 0.03)];
+  pen.fillStyle = 'rgba(24,20,66,.45)';
+  pen.fillRect(low[0][0] + 5, low[0][1] + 6, 30, 22);
+  face(pen, '#4a3a6a', [low[0], low[3], top[3], top[0]]);
+  for (const side of [0.16, 0.6]) face(pen, luck() < 0.7 ? '#e8b866' : '#1f1a3e', [[side, 0.3], [side + 0.24, 0.3], [side + 0.24, 0.72], [side, 0.72]].map(([along, up]) => raised(x - 11, y - 10 + 20 * along, high + 0.03 * up)));
+  face(pen, '#959cc9', top);
+  pen.strokeStyle = '#c9c4d8';
+  pen.lineWidth = 1.6;
+  pen.beginPath();
+  for (const point of [top[1], top[0], top[3]]) pen.lineTo(...point);
+  pen.stroke();
 }
 
 /** Lamps on both kerbs, each with its small pool of light. */
 function paintLamps(pen) {
   const lamp = (x, y, wide) => {
     const pool = pen.createRadialGradient(x, y, 0, x, y, wide);
-    pool.addColorStop(0, 'rgba(255,214,130,.95)');
-    pool.addColorStop(0.25, 'rgba(255,184,92,.6)');
+    pool.addColorStop(0, 'rgba(255,214,130,.8)');
+    pool.addColorStop(0.25, 'rgba(255,184,92,.42)');
     pool.addColorStop(1, 'rgba(255,160,70,0)');
     pen.fillStyle = pool;
     pen.fillRect(x - wide, y - wide, 2 * wide, 2 * wide);

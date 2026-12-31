@@ -4,6 +4,7 @@
 import { CHIPPING_STARTS_AT, WEIGHT_ZONES, weightFromPull } from '../shots/drag-sets-line-and-weight.js';
 import { NAMED_WEIGHTS, nameOfWeight } from '../shots/curling-names-for-the-weight.js';
 import { PATH_COLORS } from './broom-trail-beside-the-unswept-path.js';
+import { tone } from './painted-in-warm-light.js';
 import { COLORS, PLANK, write } from './where-things-go-on-screen.js';
 
 const SCALE = { x: 545, y: PLANK.y + 30, width: 500, height: 26 };
@@ -34,8 +35,12 @@ export function drawWeightScale(pen, called, thrown) {
   pen.fillRect(SCALE.x - 3, SCALE.y - 3, SCALE.width + 6, SCALE.height + 6);
   for (const { name, color, x, wide } of partsOfTheScale) {
     const isLit = name === lit;
-    pen.fillStyle = isLit ? color : '#3a3249';
-    pen.fillRect(x + 1, SCALE.y, wide - 2, SCALE.height);
+    pen.beginPath();
+    pen.rect(x + 1, SCALE.y, wide - 2, SCALE.height);
+    const paint = pen.createLinearGradient(0, SCALE.y, 0, SCALE.y + SCALE.height);
+    for (const [at, share] of [[0, 0.28], [0.3, 0], [1, -0.18]]) paint.addColorStop(at, tone(isLit ? color : '#3a3249', isLit ? share : share * 0.5));
+    pen.fillStyle = paint;
+    pen.fill();
     write(pen, name, x + wide / 2, SCALE.y + 20, { size: 20, align: 'center', weight: 900, color: isLit ? COLORS.ink : '#c9c0dc' });
   }
   // From here up a full hit chips a stone.
@@ -77,7 +82,9 @@ export function drawSweepersLeft(pen, energy, plan = null) {
   write(pen, 'SWEEPERS', x, PLANK.y + 27, { size: 22, weight: 800 });
   pen.fillStyle = '#120d18';
   pen.fillRect(x - 2, PLANK.y + 36, width + 4, 18);
-  pen.fillStyle = color;
+  const paint = pen.createLinearGradient(0, PLANK.y + 38, 0, PLANK.y + 52);
+  for (const [at, share] of [[0, 0.4], [0.4, 0], [1, -0.25]]) paint.addColorStop(at, tone(color, share));
+  pen.fillStyle = paint;
   pen.fillRect(x, PLANK.y + 38, width * energy, 14);
 }
 

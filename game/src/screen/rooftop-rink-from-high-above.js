@@ -10,7 +10,8 @@ import { drawSteam, paintRoof } from './what-stands-on-the-snowy-roof.js';
 import { drawMendingBench } from './mending-bench-and-roof-cat.js';
 import { drawNeighbours } from './neighbours-watch-from-the-roof.js';
 
-const RING_COLORS = ['#2a68b8', '#f7fafd', '#d8432f', '#f7fafd'];
+/** Stronger than they should look: the evening light over them takes a little away. */
+const RING_COLORS = ['#1c60c4', '#fbfdff', '#e2341f', '#fbfdff'];
 /** Sharper than the page on most screens, so it stays crisp when the picture is scaled up. */
 const DETAIL = 1.5;
 /** The painted ice, in metres round the button, and the pixels it has for each. */
@@ -28,6 +29,17 @@ export function drawRooftop(pen, clock = 0, mood = 'calm', granite = 0, isLastSt
   drawNeighbours(pen, clock, mood, isLastStone, watched);
   drawSteam(pen, clock);
   drawLamps(pen, clock);
+}
+
+/**
+ * The painted ice in small inside `box`, light and all: the very same picture as the big one. `toX` is the metres from the button at the
+ * box's right edge, `scale` the pixels a metre.
+ */
+export function drawIceInSmall(pen, box, toX, scale) {
+  still ??= paintOnce(PICTURE.width, PICTURE.height, DETAIL, paintEverythingStill);
+  const [right, middle] = inHouse(toX, 0);
+  const [wide, tall] = [(box.width / scale) * HOUSE.scale, (box.height / scale) * HOUSE.scale];
+  pen.drawImage(still, (right - wide) * DETAIL, (middle - tall / 2) * DETAIL, wide * DETAIL, tall * DETAIL, box.x, box.y, box.width, box.height);
 }
 
 /** The roof and the streets, then the ice, the evening light on it and its sheen, all in one picture: one is quicker to lay down than four. */
@@ -170,6 +182,11 @@ function paintLight(own) {
 /** The polish on the ice: long soft bands of sky that lie across it from the upper left, and no hard edge anywhere. */
 function paintSheen(own) {
   const { width, height } = HOUSE;
+  // Hardly any of it over the rings: their colours stay clean.
+  const [bx, by] = inHouse(0, 0);
+  const clear = own.createRadialGradient(bx - HOUSE.x, by - HOUSE.y, 0, bx - HOUSE.x, by - HOUSE.y, SHEET.houseRadius * HOUSE.scale * 1.02);
+  for (const [at, strength] of [[0, 0.78], [0.97, 0.78], [1, 0]]) clear.addColorStop(at, `rgba(0,0,0,${strength})`);
+  own.save();
   own.translate(width / 2, height / 2);
   own.rotate(-0.52);
   for (const [at, wide, strength] of [[-430, 150, 0.4], [-250, 46, 0.26], [40, 190, 0.3], [235, 40, 0.24], [470, 120, 0.22]]) {
@@ -180,6 +197,10 @@ function paintSheen(own) {
     own.fillStyle = band;
     own.fillRect(at - wide, -width, 2 * wide, 2 * width);
   }
+  own.restore();
+  own.globalCompositeOperation = 'destination-out';
+  own.fillStyle = clear;
+  own.fillRect(0, 0, width, height);
 }
 
 /** The near edge of the roof: one thick plank. Your stones stand here. */
