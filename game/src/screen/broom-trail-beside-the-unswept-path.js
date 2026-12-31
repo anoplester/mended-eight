@@ -76,14 +76,17 @@ export function drawStruckPath(pen, { team, points, stop }) {
     stroke(pen, points, inHouse, 'rgba(255,255,255,.7)', 5.5);
     stroke(pen, points, inHouse, color, 3);
     if (stop === null) return;
-    pen.globalAlpha = 0.6;
+    // Faint, with a white edge, so it still shows on the blue ring.
+    pen.globalAlpha = 0.7;
     pen.fillStyle = 'rgba(255,255,255,.4)';
-    pen.strokeStyle = color;
-    pen.lineWidth = 3.5;
     pen.beginPath();
     pen.arc(...inHouse(stop.x, stop.y), DRAWN_RADIUS * HOUSE.scale, 0, 7);
     pen.fill();
-    pen.stroke();
+    for (const [paint, wide] of [['#ffffff', 7], [color, 3.5]]) {
+      pen.strokeStyle = paint;
+      pen.lineWidth = wide;
+      pen.stroke();
+    }
     pen.globalAlpha = 1;
   });
 }
