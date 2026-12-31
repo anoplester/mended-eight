@@ -14,7 +14,7 @@ place gets a human look, and the top 10 are hosted for anyone to play, so the ga
 |---|---|---|---|
 | 1. House from above, both teams' stones | (the picture itself) | 1, 2 | drawing files |
 | 1. Brush trail | two sweepers pushing granite into a bank, SWEPT and UNSWEPT, metres gained | 1 | sweeping-bends-the-line.js |
-| 1. End, hammer, score | END 2 OF 4, HAMMER, number plates | 1, 4 | scoreboard drawing file |
+| 1. End, hammer, score | END 2 OF 4, HAMMER, number plates under their end numbers, a small stone for each throw left | 1, 4 | scoreboard drawing file |
 | 2. Believable slide and curl | the path that bends on loose granite beside the one that does not | 1 | heavy-stones-slide-and-curl.js, loose-chips-bend-the-next-stone.js |
 | 2. Take-outs and draws both worth playing | TAKE-OUT, STONE 5 CHIPPED | 2 | hard-hits-chip-the-stone.js, rival-skip-draws-or-takes-out.js |
 | 2. Hammer and last-stone advantage | 1 TAKE ONE / 2 BLANK, KEEP HAMMER, with chances | 1 | take-one-or-blank-for-the-hammer.js |
@@ -70,8 +70,8 @@ Drawing is plain 2D canvas and sound is made in code, so no library or asset is 
 ## Shots
 Real renders of the real page playing fixed seeds (tests/photograph-the-match.js, run through Playwright). JPEG, 1280 x 800,
 under 256 KiB, never edited.
-1. Last stone of an eight-end match, 8-8: the sweepers push loose granite into a bank, swept you win 9-8, unswept it bends on the pieces and you lose 8-10.
-2. Hard hit in an extra end: pieces of both stones on their way to where they will lie, among those of earlier hits.
+1. Last stone of an eight-end match, 5-5: the sweepers push loose granite into a bank, swept you win 6-5, unswept the pieces stop it 1.2 m short and you lose 5-6.
+2. Hard hit in end 3 of 8: pieces of both stones on their way to where they will lie, among those of earlier hits.
 3. The bills on the ice: eight stones, each with its real draw, one marked for a regrind; flood, rest and the purse at the edge. Before match 8.
 4. Match result: who won, the throw that decided it, new chips, plans made, the last stones beside it. Match 8, won 7-2.
 
