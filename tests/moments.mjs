@@ -1,8 +1,9 @@
 // Plays a match up to a moment worth a picture: in the page for the photographs, or alone to look for good ones.
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { howHard } from '../game/src/hammer/say-which-option-is-better.js';
-import { distanceToButton, scoreEnd } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
+import { distanceToButton, isMatchOver, scoreEnd, touchesHouse } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
 import { shotsWorthTrying } from '../game/src/rivals/shots-worth-trying.js';
+import { STONES_PER_END } from '../game/src/match/five-of-eight-stones-each-end.js';
 import { copyIce, createStone, releaseStone, slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { pullForWeight, weightFromPull } from '../game/src/shots/drag-sets-line-and-weight.js';
 import { choose, flipTurn, letGo, passTime, pickStone, setAim } from '../game/src/turns/you-and-the-rival-take-turns.js';
@@ -14,8 +15,10 @@ import { autopilot, runOn } from './autopilot.mjs';
  * `changesMind` { end, nth, seed, style }: from that stone on, your side throws with another hand and other ideas; a list
  * changes hands more than once. The match is still played stone by stone, and comes out the same every time.
  * `closeScore` is the most points a side may lead by.
+ * 'cover' is a clear TAKE ONE or BLANK. 'decider' is your last stone of the match: won if swept, lost if not, with `stones` in
+ * play, `inRings` of them already in or touching the house, and at least `leastChips` on the stone thrown.
  */
-export function playTo(game, { seed, moment, keepsChipped, gap = 0, fromEnd = 2, stones = 0, playsFor = null, style = 'full', apart = 0.15, needsOtherHardness = true, closeScore = Infinity, near = [], giveUp = () => false, changesMind = null }) {
+export function playTo(game, { seed, moment, keepsChipped, gap = 0, fromEnd = 2, stones = 0, playsFor = null, style = 'full', apart = 0.15, needsOtherHardness = true, closeScore = Infinity, inRings = 0, leastChips = 0, near = [], giveUp = () => false, changesMind = null }) {
   let pilot = autopilot(seed, { keepsChipped, playsFor, style });
   const { match } = game;
   const changes = [changesMind ?? []].flat();
@@ -29,6 +32,12 @@ export function playTo(game, { seed, moment, keepsChipped, gap = 0, fromEnd = 2,
       const found = takeTheClearlyBetterPoint(game, { stones, apart, needsOtherHardness });
       if (found?.isTaken) return found;
       if (found) near.push(found);
+    }
+    if (moment === 'decider' && ['choice', 'aim'].includes(game.phase) && match.nth === STONES_PER_END && match.hammer === 0 && match.endNumber === match.endsToPlay) {
+      const found = throwTheStoneThatDecides(game, { stones, inRings, leastChips });
+      if (found?.isTaken) return found;
+      if (found) near.push(found);
+      return null;
     }
     pilot.act(game);
     if (moment === 'hit' && runOn(game, (now) => now.hardHit?.chipped.some((stone) => stone.team === 0) && now.slide?.stone.team === 0 && match.endNumber >= fromEnd && Math.abs(now.slide.touch?.gap ?? 0) >= gap && now.hardHit.x > -1.6 && match.ice.stones.filter((stone) => stone.inPlay).length >= stones)) {
@@ -79,8 +88,45 @@ function takeTheClearlyBetterPoint(game, { stones, apart, needsOtherHardness }) 
   return { ...moment, isTaken: swept < others - CLEARLY && unswept > others, swept, unswept, others, number: held.number, chips: held.chips, gained: game.slide.gained, closeness: Math.round(viewFor(game).scale) };
 }
 
-/** Every draw that takes the point when swept and loses the end when not, the surest first. */
-function drawsThatNeedTheBrooms(match, lying) {
+/** Who has won once the end has come out as `end`: 0 or 1, or null when it is level and an extra end follows. */
+export function winnerAfter(match, end) {
+  const score = match.score.map((points, team) => points + (team === end.team ? end.points : 0));
+  return isMatchOver(score, match.endNumber, match.endsToPlay) ? (score[0] > score[1] ? 0 : 1) : null;
+}
+
+/**
+ * The last stone of the match, yours: is there a throw with a chipped stone that wins the match swept and loses it
+ * unswept? Then throw it, up to the picture. The game's own choice of one point or a blank is taken as it comes.
+ */
+function throwTheStoneThatDecides(game, { stones, inRings, leastChips }) {
+  const { match, choice } = game;
+  const lying = match.ice.stones.filter((stone) => stone.inPlay);
+  const moment = {
+    end: match.endNumber, score: [...match.score], one: choice?.one.winsCountingMisses ?? null, blank: choice?.blank.winsCountingMisses ?? null,
+    inPlay: lying.length + 1, yours: lying.filter((stone) => stone.team === 0).length + 1, inRings: lying.filter((stone) => touchesHouse(stone, SHEET)).length,
+  };
+  if (moment.inPlay < stones || moment.inRings < inRings) return moment;
+  const isGood = ({ end }) => winnerAfter(match, end) === 0;
+  const throws = drawsThatNeedTheBrooms(match, lying, { leastChips, isGood, isKept: isGood, isBad: ({ end }) => winnerAfter(match, end) === 1 });
+  moment.draws = throws.length;
+  if (throws.length === 0) return moment;
+  const [{ held, turn, pull, line, seconds }] = throws;
+  if (game.phase === 'choice') choose(game, 'one');
+  pickStone(game, held.number);
+  if (game.turn !== turn) flipTurn(game);
+  setAim(game, { pull, line });
+  letGo(game, 0);
+  game.slide.orders = { from: SWEPT_FROM_SECOND, to: seconds };
+  runOn(game, (now) => now.phase !== 'slide' || now.slide.touch !== null || now.slide.stone.x > PHOTOGRAPHED_AT, 0.02);
+  const { slide } = game;
+  if (game.phase !== 'slide' || slide.touch !== null || !slide.ifSwept) return moment;
+  const [swept, unswept] = [slide.ifSwept, slide.ifUnswept].map(({ team, count }) => ({ team, points: count }));
+  const isTaken = winnerAfter(match, swept) === 0 && winnerAfter(match, unswept) === 1;
+  return { ...moment, isTaken, swept, unswept, number: held.number, chips: held.chips, freshIsAside: slide.fresh === null ? 0 : slide.unswept.at(-1).y - slide.fresh.at(-1).y };
+}
+
+/** Every draw that is `isGood` when swept and `isBad` when not, the surest first: by itself, that takes the point swept and loses the end unswept. */
+function drawsThatNeedTheBrooms(match, lying, { leastChips = 0, isGood = ({ isClosest, by }) => isClosest && by >= CLEARLY + 0.05, isBad = ({ isMine }) => !isMine, isKept = ({ isClosest }) => isClosest } = {}) {
   const found = [];
   const slide = (held, shot, isSwept, until) => {
     const ice = copyIce(match.ice);
@@ -95,9 +141,9 @@ function drawsThatNeedTheBrooms(match, lying) {
     });
     const end = scoreEnd(ice.stones, SHEET);
     const others = Math.min(...ice.stones.filter((each) => each !== stone && each.inPlay).map(distanceToButton));
-    return { seconds, isMine: end.team === 0, isClosest: stone.inPlay && !stone.hasTouched && end.team === 0, by: others - distanceToButton(stone) };
+    return { seconds, end, isMine: end.team === 0, isClosest: stone.inPlay && !stone.hasTouched && end.team === 0, by: others - distanceToButton(stone) };
   };
-  for (const held of match.sets[0].filter((stone) => !stone.thrown)) {
+  for (const held of match.sets[0].filter((stone) => !stone.thrown && stone.chips >= leastChips)) {
     for (const idea of shotsWorthTrying(lying, SHEET, 0, match.nth, [held], match.ice.chipBite)) {
       if (idea.kind !== 'draw' && idea.kind !== 'freeze') continue;
       // A person can pull a little less, and aim a little to either side.
@@ -108,9 +154,9 @@ function drawsThatNeedTheBrooms(match, lying) {
         if (weight === null) continue;
         const shot = (slip) => ({ speed: weight.speed * (1 + slip), angle, turn: idea.turn });
         const swept = slide(held, shot(0), true, SWEPT_UNTIL);
-        if (!swept.isClosest || swept.by < CLEARLY + 0.05 || slide(held, shot(0), false).isMine) continue;
+        if (!isGood(swept) || !isBad(slide(held, shot(0), false))) continue;
         // It must hold for the ice's own small luck too.
-        if (![-0.002, 0.002].every((slip) => slide(held, shot(slip), true, SWEPT_UNTIL).isClosest)) continue;
+        if (![-0.002, 0.002].every((slip) => isKept(slide(held, shot(slip), true, SWEPT_UNTIL)))) continue;
         found.push({ held, turn: idea.turn, pull, line: Math.tan(angle) * -SHEET.releaseLine, seconds: swept.seconds, by: swept.by + 0.1 * held.chips });
       }
     }

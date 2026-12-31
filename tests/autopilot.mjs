@@ -12,6 +12,8 @@ import { callPlan, choose, flipTurn, goOn, letGo, passTime, pickStone, setAim } 
 const STYLES = {
   full: 'full',
   guards: { likes: ({ kind }) => (kind === 'guard' ? 0.07 : kind === 'draw' ? 0.03 : kind === 'take-out' ? -0.04 : 0) },
+  /** Fills the sheet: draws and freezes into the rings, guards early, and as few hits as it can. */
+  fills: { likes: ({ kind }, { nth }) => (kind === 'take-out' ? -0.2 : kind === 'guard' ? (nth <= 4 ? 0.06 : 0) : 0.08) },
   /** With the hammer: guards out in front, and only what stands in the rings is hit, so the last stone finds a full sheet and a nearly empty house. */
   waits: {
     likes: ({ kind, target }, { hasHammer, nth }) => {
