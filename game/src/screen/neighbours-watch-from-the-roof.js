@@ -1,11 +1,13 @@
-// The people of the house, come up to watch in the cold, side by side along the far wall. They hop at a good shot, hang their heads at a bad one, gasp when granite flies, and their breath shows.
+// The people of the house, come up to watch in the cold, side by side along the far wall.
+// They hop with both arms up at a good shot, hide their faces at a bad one or a lost end, start back with their hands to
+// their mouths when granite flies, and their breath shows.
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
 
 const COATS = ['#c65b46', '#3f6f8f', '#7a5a9a', '#4a5f96', '#a34a58', '#4d8064', '#c08a3e', '#d98a2b'];
 const HATS = ['#f0d7a0', '#e9e2f5', '#ffb347', '#d96a55', '#8fd0c8', '#ffab2e'];
 
-/** Shoulder to shoulder, but for the bench and the tower at the right. The scoreboard hangs in front of some. */
-const crowd = Array.from({ length: 28 }, (_, i) => ({ x: 22 + i * 38 + 5 * Math.sin(i * 2.3), y: 38 + 3 * Math.sin(i * 1.9), size: 1.2, coat: i * 3, hat: i * 5 + 2, waves: i % 5 === 3 }));
+/** Shoulder to shoulder from the bench to the tower, the ones you see beside the scoreboard first. The wall hides their feet. */
+const crowd = Array.from({ length: 21 }, (_, i) => ({ x: 1186 - i * 49 + 4 * Math.sin(i * 2.3), y: 44 + 2.5 * Math.sin(i * 1.9), size: 1.75, coat: i * 3, hat: i * 5 + 2 }));
 
 /** `mood` is 'calm', 'gasp', 'cheer' or 'groan'. */
 export function drawNeighbours(pen, clock, mood) {
@@ -13,8 +15,8 @@ export function drawNeighbours(pen, clock, mood) {
   crowd.forEach((one, i) => drawBreath(pen, one, i, clock));
 }
 
-function drawOne(pen, { x, y, size, coat, hat, waves }, i, clock, mood) {
-  const hop = mood === 'cheer' ? -9 * Math.abs(Math.sin(clock * 6.5 + i * 1.3)) : mood === 'gasp' ? -2 : 0.8 * Math.sin(clock * 1.6 + i * 1.9);
+function drawOne(pen, { x, y, size, coat, hat }, i, clock, mood) {
+  const hop = mood === 'cheer' ? -7 * Math.abs(Math.sin(clock * 6.5 + i * 1.3)) : mood === 'gasp' ? -3 : mood === 'groan' ? 3 : 0.8 * Math.sin(clock * 1.6 + i * 1.9);
   const sway = mood === 'calm' ? 1.2 * Math.sin(clock * 0.8 + i) : 0;
   const idle = mood === 'calm' ? idling(i, clock) : null;
   pen.save();
@@ -22,7 +24,6 @@ function drawOne(pen, { x, y, size, coat, hat, waves }, i, clock, mood) {
   pen.scale(size, size);
   pen.translate(0, hop);
   const color = COATS[coat % COATS.length];
-  if (waves && mood !== 'groan') drawFlag(pen, clock, i, mood === 'cheer');
   pen.fillStyle = color;
   pen.beginPath();
   pen.roundRect(-11, 0, 22, 24, [9, 9, 3, 3]);
@@ -79,7 +80,7 @@ function drawArms(pen, color, mood, clock, i) {
   pen.lineWidth = 5;
   pen.lineCap = 'round';
   const wave = 3 * Math.sin(clock * 11 + i);
-  const hands = { cheer: [14 + wave, -15], gasp: [5, 0], groan: [6, -4] }[mood];
+  const hands = { cheer: [13 + wave, -14], gasp: [3.5, -0.5], groan: [4, -3] }[mood];
   for (const side of [-1, 1]) {
     pen.beginPath();
     pen.moveTo(side * 9, 6);
@@ -100,24 +101,6 @@ function drawFace(pen, mood, looks) {
   if (mood === 'gasp') pen.arc(0, -0.6, 1.9, 0, 7);
   else pen.arc(0, -2, 2.8, 0, Math.PI);
   pen.fill();
-}
-
-/** A little club flag on a stick. */
-function drawFlag(pen, clock, i, isWild) {
-  const swing = Math.sin(clock * (isWild ? 9 : 1.7) + i) * (isWild ? 0.4 : 0.12);
-  pen.save();
-  pen.translate(10, 4);
-  pen.rotate(0.25 + swing);
-  pen.fillStyle = '#3a2520';
-  pen.fillRect(-1, -32, 2, 34);
-  pen.fillStyle = '#ffab2e';
-  pen.beginPath();
-  pen.moveTo(1, -32);
-  pen.quadraticCurveTo(9, -35 + 3 * Math.sin(clock * 5 + i), 18, -30);
-  pen.lineTo(18, -18);
-  pen.quadraticCurveTo(9, -22 + 3 * Math.sin(clock * 5 + i), 1, -19);
-  pen.fill();
-  pen.restore();
 }
 
 /** Warm breath in cold air, a puff every few seconds each. */
