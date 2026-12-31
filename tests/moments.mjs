@@ -7,7 +7,6 @@ import { STONES_PER_END } from '../game/src/match/five-of-eight-stones-each-end.
 import { copyIce, createStone, releaseStone, slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { pullForWeight, weightFromPull } from '../game/src/shots/drag-sets-line-and-weight.js';
 import { choose, flipTurn, letGo, passTime, pickStone, setAim } from '../game/src/turns/you-and-the-rival-take-turns.js';
-import { viewFor } from '../game/src/screen/camera-closes-in-on-the-house.js';
 import { autopilot, runOn } from './autopilot.mjs';
 
 /**
@@ -43,7 +42,7 @@ export function playTo(game, { seed, moment, keepsChipped, gap = 0, fromEnd = 2,
     if (moment === 'hit' && runOn(game, (now) => now.hardHit?.chipped.some((stone) => stone.team === 0) && now.slide?.stone.team === 0 && match.endNumber >= fromEnd && Math.abs(now.slide.touch?.gap ?? 0) >= gap && now.hardHit.x > -1.6 && match.ice.stones.filter((stone) => stone.inPlay).length >= stones)) {
       // A moment later, so the stones have parted.
       passTime(game, 0.1);
-      return { closeness: Math.round(viewFor(game).scale), chipped: game.hardHit.chipped, gap: game.slide.touch.gap, end: match.endNumber, score: match.score, lying: match.ice.stones.filter((stone) => stone.inPlay).length };
+      return { chipped: game.hardHit.chipped, gap: game.slide.touch.gap, end: match.endNumber, score: match.score, lying: match.ice.stones.filter((stone) => stone.inPlay).length };
     }
     runOn(game);
   }
@@ -85,7 +84,7 @@ function takeTheClearlyBetterPoint(game, { stones, apart, needsOtherHardness }) 
   // Both rings, as the picture shows them.
   const others = Math.min(...lying.filter((stone) => stone.inPlay).map(distanceToButton));
   const [swept, unswept] = [game.slide.swept, game.slide.unswept].map((path) => distanceToButton(path.at(-1)));
-  return { ...moment, isTaken: swept < others - CLEARLY && unswept > others, swept, unswept, others, number: held.number, chips: held.chips, gained: game.slide.gained, closeness: Math.round(viewFor(game).scale) };
+  return { ...moment, isTaken: swept < others - CLEARLY && unswept > others, swept, unswept, others, number: held.number, chips: held.chips, gained: game.slide.gained };
 }
 
 /** Who has won once the end has come out as `end`: 0 or 1, or null when it is level and an extra end follows. */
