@@ -1,5 +1,5 @@
 // Plays the single eight-end match on the real page with a real mouse and keyboard, for a Playwright page: in by the
-// sign on the bills screen, out by the button on the result. Fails on a console error, a stuck turn, or if the kept
+// E key on the bills screen, out by the button on the result. Fails on a console error, a stuck turn, or if the kept
 // winter changed by one letter. Most of each slide is run ahead. It clicks where the page draws.
 async (page) => {
   const browser = await page.context().browser().browserType().launch({ headless: true });
@@ -33,7 +33,8 @@ async (page) => {
       await tab.mouse.click(x * 0.6, y * 0.6);
     };
     if ((await look()).phase !== 'bills') throw new Error('the kept winter did not load at its bills');
-    await click('eight-ends-sign-in-the-corner', 'longMatchButton');
+    await tab.keyboard.press('KeyE');
+    await tab.waitForTimeout(100);
     const began = Date.now();
     const thoughts = [];
     let [throws, last, since, score] = [0, '', Date.now(), null];

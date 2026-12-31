@@ -1,10 +1,11 @@
 // A small sign under the speaker: E, or a click on it, starts a single match of eight ends, and brings you back to
-// the winter from it. It hangs there only while no stone has been thrown, so no match is ever lost by a slip.
+// the winter from it. It hangs there only while no stone has been thrown, so no match is ever lost by a slip. On the bills
+// page only the key works.
 import { COLORS, PICTURE, sign, write } from './where-things-go-on-screen.js';
 
 export const longMatchButton = { x: 10, y: 44, width: 98, height: 33 };
 
-/** `shown` is what is on screen: a match, or null on the page between matches. */
+/** Whether a single match may start now. `shown` is what is on screen: a match, or null on the page between matches. */
 export const isSignOut = (shown) => shown === null || (shown.phase === 'plan' && shown.match.endNumber === 1);
 
 export function drawLongMatchSign(pen, isLongMatch) {
@@ -19,7 +20,7 @@ export function listenForTheLongMatch(canvas, getShown, change) {
     const box = canvas.getBoundingClientRect();
     const [x, y] = [((event.clientX - box.left) * PICTURE.width) / box.width, ((event.clientY - box.top) * PICTURE.height) / box.height];
     const { x: left, y: top, width, height } = longMatchButton;
-    if (x < left || y < top || x > left + width || y > top + height || !isSignOut(getShown())) return;
+    if (x < left || y < top || x > left + width || y > top + height || getShown() === null || !isSignOut(getShown())) return;
     event.stopImmediatePropagation();
     change();
   });
