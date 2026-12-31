@@ -4,14 +4,16 @@ async (page) => {
   const browser = await page.context().browser().browserType().launch({ headless: true });
   // Closed whatever happens: a browser left behind would slow every later run.
   try {
+    // The single eight-end match, the page opened at ?seed=<seed> and E pressed: every stone starts it without a chip.
+    const lastStone = { isLong: true, seed: 2, moment: 'decider', style: 'full', keepsFresh: true, stones: 5, mostStones: 7, inRings: 2, clearBy: 0.42 };
+    const upToTheEnd = [{ end: 7, nth: 2, seed: 703, style: 'guards' }, { end: 8, nth: 2, seed: 2004, style: 'full' }, { end: 8, nth: 4, seed: 4001, style: 'waits' }];
     const shots = [
-      {
-        file: '1-last-stone-of-the-end.jpg', match: 12, seed: 32, moment: 'decider', stones: 5, mostStones: 7, inRings: 2, leastChips: 2, clearBy: 0.5, style: 'waits', keepsChipped: true,
-        changesMind: [{ end: 7, nth: 1, seed: 707, style: 'guards' }, { end: 8, nth: 2, seed: 2001, style: 'waits' }, { end: 8, nth: 4, seed: 4002, style: 'fills' }, { end: 8, nth: 6, seed: 6003, style: 'guards' }, { end: 8, nth: 8, seed: 8001, style: 'waits' }],
-      },
-      { file: '2-hard-hit-chips-a-stone.jpg', match: 12, seed: 15, moment: 'hit', stones: 6, gap: 0.2, fromEnd: 8, keepsChipped: true },
-      { file: '3-three-bills-one-small-purse.jpg', match: 8, moment: 'bills' },
-      { file: '4-what-decided-the-match.jpg', match: 8, seed: 31, moment: 'result', keepsChipped: true },
+      { file: 'screenshots/1-last-stone-of-the-end.jpg', ...lastStone, through: 'bank', shownLater: 0.3, changesMind: [...upToTheEnd, { end: 8, nth: 6, seed: 6001, style: 'waits' }, { end: 8, nth: 8, seed: 8001, style: 'waits' }] },
+      // The other candidate for the first picture, kept out of the repository.
+      { file: '.local/covers/a-bends-on-the-pieces.jpg', ...lastStone, through: 'bend', changesMind: [...upToTheEnd, { end: 8, nth: 6, seed: 6009, style: 'waits' }, { end: 8, nth: 8, seed: 8009, style: 'waits' }] },
+      { file: 'screenshots/2-hard-hit-chips-a-stone.jpg', isLong: true, seed: 3, moment: 'hit', stones: 5, fromEnd: 9, later: 0.24 },
+      { file: 'screenshots/3-three-bills-one-small-purse.jpg', match: 8, moment: 'bills' },
+      { file: 'screenshots/4-what-decided-the-match.jpg', match: 8, seed: 32, moment: 'result', keepsChipped: true },
     ];
     const told = [];
     await Promise.all(shots.map(async (shot) => {
@@ -23,9 +25,13 @@ async (page) => {
         const real = window.requestAnimationFrame.bind(window);
         window.requestAnimationFrame = (draw) => real(() => draw(0));
       });
-      await tab.goto('http://localhost:8090/game/index.html?seed=1');
+      await tab.goto(`http://localhost:8090/game/index.html?seed=${shot.seed ?? 1}`);
       told.push(shot.file, await tab.evaluate(async (wanted) => {
         const winters = await import('/tests/play-a-winter-in-the-page.mjs');
+        if (wanted.isLong) {
+          winters.openLongMatch();
+          return winters.playOnTo(wanted);
+        }
         await winters.openPhotoWinter(wanted.seed, { paysFirst: wanted.moment !== 'bills', match: wanted.match });
         if (wanted.moment !== 'bills') return winters.playOnTo(wanted);
         const page = (await import('/game/src/start-the-match.js')).between();
@@ -35,7 +41,7 @@ async (page) => {
         return page.choice;
       }, shot), errors);
       await tab.waitForTimeout(200);
-      await tab.screenshot({ path: `screenshots/${shot.file}`, type: 'jpeg', quality: 84 });
+      await tab.screenshot({ path: shot.file, type: 'jpeg', quality: 84 });
       await tab.close();
     }));
     return told;

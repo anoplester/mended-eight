@@ -14,6 +14,18 @@ has judged it by ear yet); good-7 the main picture with a real choice, crests, f
 - A winter saved by good-7 loads and goes on at the new lengths (tests/winters-saved-by-good-7.json holds real ones).
 - Checked on the page: a four-end match with its bills, and a whole eight-end match, no errors and nothing stuck.
 
+`good-13`, Dec 31, leaves granite on the ice and shows the roof from above:
+- A hit that chips a stone leaves three to five pieces where it happened (`loose-chips-bend-the-next-stone.js`, listed second). They stay for the whole match. A
+  draw over one lot loses about 0.7 m of run and hooks 0.3 m further. Brooms push them beside the lane, where they still catch a stone, and it tires the
+  sweepers. The aim line, SWEPT and UNSWEPT and the rival all slide over the same pieces. The numbers are under "Loose granite that stays" below.
+- The label CHIPS: 1.2 m short and a dashed CLEAN ICE line, both from a real second slide without the pieces, show what they do to this throw.
+- Everything round the ice is seen from the same height: roof, low wall, streets far below. The camera no longer moves. Ice while aiming or sliding 65.8%, and
+  62.3% with the TAKE ONE or BLANK card; a stone is 48.2 px wide at 1280 x 800.
+- On a 768 x 480 page no word was under 12 px and no two overlapped, in 17,723 drawn frames of three matches with bills and results
+  (tests/read-every-word-on-the-page.js). With 30 pieces on the ice: 17 ms a frame in the middle, 27 ms at the 95th percentile, 36 ms at worst.
+- Checked before the merge: 125 tests, a four-end match with its bills and an eight-end match on the page, no errors, nothing stuck, and a winter saved by
+  good-7 loaded. The tag is only set if the kit check on its commit, with the good-7 bundle, says 0 failed.
+
 `good-12`, Dec 31, is the calmer match screen:
 - One scale of five named parts shows the weight, while you pull and while the stone runs: the called part is lit, CALLED is marked above it and
   THROWN below. Every part is as wide as its name needs; a mark stands inside its part by its true speed. No bare speed shows in a match.
@@ -58,15 +70,31 @@ measured before this; they have not been measured again.
 
 good-10 was checked the same way, with 91 tests.
 
-## The four pictures, taken from good-12 by tests/photograph-the-match.js
-The winter is the kept one in tests/winter-for-the-photographs.json.
-1. Match 12, seed 32, end 8 of 8 against Bell Tower, your last stone, 4-6 down, seven stones in play, none touching. Your 1 has 3 chips (curls 0.6 m
-   more). Swept it goes 2.3 m further, knocks rival 6 off the button and you win 7-6; unswept you lose 4-7. Played from the first stone; at the
-   end the player throws with other hands (`changesMind`), found by `node tests/find-a-moment-in-the-final.mjs clear` in 27 minutes of searching.
-   Until good-11 it was seed 14.
-2. Match 12, seed 15, end 8, 4-6: your 1 hits rival 8, both chip, 22 cm beside a fresh stone's line.
+## The four pictures, taken from good-13 by tests/photograph-the-match.js
+1. The single eight-end match (the page at ?seed=2, then E), end 8 of 8 against Old Ferry, 8-8, your last stone, six in play. Your 5 has no chip. The sweepers
+   push the pieces into a bank: swept you win 9-8, unswept it bends on them and you lose 8-10. On clean ice it would win with no brooms, so the pieces are
+   the cause (tests/final-moment.test.mjs). At some throws the player throws with other hands (`changesMind`), found by
+   `node tests/find-a-moment-in-the-final.mjs bank`. The final of the winter could not be used: every stone has chips by then.
+   The other candidate, a stone bending beside CLEAN ICE, 1.2 m short, same match, is in `.local/covers/`, not in the repo.
+2. The single match at ?seed=3, extra end, 6-6 against Bell Tower: your 8 hits rival 1, both chip, five pieces on their way to where they will lie.
 3. The bills before match 8: 53 left in the purse, stone 5 marked for a regrind (4.2 m short before, on the button after), ice and sweepers unpaid.
-4. Match 8, seed 31, against Fox Alley: won 3-2, decided in end 4 by your stone 3 drawing to 0.1 m, two new chips, 1 of 4 plans made.
+4. Match 8, seed 32, against Fox Alley: won 7-2, decided in end 2 by your stone 2 taking out two, five new chips, 3 of 4 plans made.
+
+## Loose granite that stays (good-13, Dec 31; 200 matches each way, the same seeds)
+| | Must be | Setting 1 | Setting 2, kept | Without |
+|---|---|---|---|---|
+| Throws where the skip chose another shot, weight or line | 10% | 36.0% | 36.3% | - |
+| Pieces on the ice, share of throws | 50% | 66.9% | 66.3% | - |
+| Full skip beats never hits / always hits | 60% each | 77.5% / 64.5% | 72.5% / 64.5% | 76.0% / 64.0% |
+| Draws and freezes | 35 to 60% | 48.9% | 48.7% | 49.2% |
+| Pushing aside: better / worse / the same | some of each | 3 / 25 / 79 | 10 / 22 / 120 | - |
+| Thinking against good-12 | 1.3 times | 1.06 | 1.01 | - |
+
+The settings differ only in how a hit's pieces lie: in 1 they often fell in a heap and looked like one; in 2 each has a stretch of ice of its own.
+On setting 2: better, seed 1005, end 3, stone 7, a draw at 1-0: 57% to win pushed, 48% left. Worse, seed 1005, end 3, stone 10, a draw at 1-0: pushed it runs off
+the ice, 16%, left it stops 0.3 m from the button, 52%. The winning chances are the skip's own reckoning. An earlier look of 44 matches, with a skip that
+aimed badly round pieces, had 52.3% against always hits; the skip was mended and the physics left alone.
+Weak: pushing is rarely the better choice, and only 3.5% of throws push anything.
 
 ## Balance, Dec 30 (95% margins; the same seeds for every habit)
 Whole winters on good-7's rules, seeds from 1001 (tests/play-winters.mjs):

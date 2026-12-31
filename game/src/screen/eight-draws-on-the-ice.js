@@ -9,20 +9,14 @@ import { drawStone, inside } from './stones-show-their-number-and-chips.js';
 import { HOUSE, inHouse } from './where-things-go-on-screen.js';
 
 const STONES = 8;
-const RADIUS = 45;
+const RADIUS = 41;
 /** Two rows at the near end of the ice, one stone between two others, so every line has a way through. */
 const ROWS = [58, 144];
-const EDGE = 54;
+const EDGE = 50;
 const FAINT = 0.42;
 const GOES_HOME_IN = 0.4;
 /** A line is drawn through this many points, so one can turn into another. */
 const POINTS = 48;
-
-/** The camera stands still between matches. */
-export function lookAtTheWholeIce() {
-  HOUSE.scale = HOUSE.height / (2 * SHEET.halfWidth);
-  HOUSE.toX = 2.1;
-}
 
 export const stoneSpot = (number) => ({ x: ROWS[number % 2], y: HOUSE.y + EDGE + ((number - 1) * (HOUSE.height - 2 * EDGE)) / (STONES - 1), radius: RADIUS });
 
@@ -36,8 +30,7 @@ export function drawOfStone({ number, chips, mass }, iceWear) {
   const key = `${number} ${chips} ${mass} ${iceWear}`;
   if (!known.has(key)) {
     const spot = stoneSpot(number);
-    const scale = HOUSE.height / (2 * SHEET.halfWidth);
-    const [sx, sy] = [(spot.x - HOUSE.width) / scale + 2.1, (spot.y - HOUSE.y - HOUSE.height / 2) / scale];
+    const [sx, sy] = [(spot.x - HOUSE.width) / HOUSE.scale + HOUSE.toX, (spot.y - HOUSE.y - HOUSE.height / 2) / HOUSE.scale];
     // The upper four curl up and the lower four down: the two turns of the handle, mirror images of each other.
     const side = sy < 0 ? -1 : 1;
     const slide = waysOfADraw({ chips, mass }, iceWear).now.map(({ x, y }) => ({ x, y: side * y }));

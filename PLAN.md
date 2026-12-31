@@ -13,16 +13,16 @@ place gets a human look, and the top 10 are hosted for anyone to play, so the ga
 | Judging clause | Label on screen | Shot | File |
 |---|---|---|---|
 | 1. House from above, both teams' stones | (the picture itself) | 1, 2 | drawing files |
-| 1. Brush trail | two sweepers, SWEPT and UNSWEPT, metres gained | 1 | sweeping-bends-the-line.js |
+| 1. Brush trail | two sweepers pushing granite into a bank, SWEPT and UNSWEPT, metres gained | 1 | sweeping-bends-the-line.js |
 | 1. End, hammer, score | END 2 OF 4, HAMMER, number plates | 1, 4 | scoreboard drawing file |
-| 2. Believable slide and curl | CHIPPED path against FRESH STONE path, gap in cm | 2 | heavy-stones-slide-and-curl.js, chipped-stones-curl-more.js |
+| 2. Believable slide and curl | the path that bends on loose granite beside the one that does not | 1 | heavy-stones-slide-and-curl.js, loose-chips-bend-the-next-stone.js |
 | 2. Take-outs and draws both worth playing | TAKE-OUT, STONE 5 CHIPPED | 2 | hard-hits-chip-the-stone.js, rival-skip-draws-or-takes-out.js |
 | 2. Hammer and last-stone advantage | 1 TAKE ONE / 2 BLANK, KEEP HAMMER, with chances | 1 | take-one-or-blank-for-the-hammer.js |
 | 2. An end that rewards a plan | PLAN: SCORE TWO, graded, with the cause | 1, 4 | each-end-is-graded-against-your-plan.js |
 | 3. Weight matches the shot | one scale of GUARD, DRAW, TAP, TAKE-OUT, PEEL with a mark for CALLED and one for THROWN | 1 | curling-names-for-the-weight.js |
 | 3. Sweeping visibly bends the line | trail beside the unswept path | 1 | sweeping-bends-the-line.js |
 | 3. Stones rest where physics says | measured distance to the button | 4 | closest-stones-score-and-pass-the-hammer.js |
-| 4. Scoreboard in the sport's spirit, character | number plates on the roof railing, dusk city | 1, 4 | scoreboard and rink drawing files |
+| 4. Scoreboard in the sport's spirit, character | number plates on the roof railing, the roof and the streets far below, all from above | 1, 4 | scoreboard and rink drawing files |
 | 4. Original idea | REGRIND, FLOOD, REST, PURSE; eight stones and where each one's draw would stop | 3 | purse-never-pays-for-everything.js, twelve-matches-with-the-same-eight-stones.js |
 | 5. One clear job per file | (source outline) | - | all |
 
@@ -34,6 +34,8 @@ One function, `slideOneStep(ice, isSweeping)`, fixed at 1/120 s, no randomness i
   6.4 m.
 - Full sweeping: friction x 0.9 at full strength gives +2.9 m on a draw. It also scales curl down. Tired sweepers get only part of both.
 - Chips (0-6 per stone): damage compounds, chips x (0.6 + 0.2 x chips), and worn ice makes it bite harder, for both sides. The curl gain must always beat the curl lost to the shorter run.
+- Loose granite: a hit that chips leaves three to five pieces for the whole match. Near a piece a stone meets more drag and a stronger pull the way it curls, both
+  fading in and out, so the path never kinks and never gains speed. Brooms push pieces out of the lane and lose none.
 - Collisions: equal and opposite impulse along the line of centres, restitution below 1, a little spin transfer, then overlap
   removal. Chips come from the closing speed: from 1.5 m/s the thrown stone chips, from 1.7 m/s the struck stone does too.
 - Lighter reground stones slide the same distance (true of real ice friction) but hit softer and get knocked further.
@@ -48,17 +50,17 @@ index.html lists the scripts one by one, so the core comes first and main last. 
 only what the code really does. The kit does not ship the code that cuts the outline, so how many names survive is unknown
 until a grade. The first 11, under game/src/:
 
-1. stones/hard-hits-chip-the-stone.js (built)
-2. stones/chipped-stones-curl-more.js (built)
-3. sweeping/sweeping-bends-the-line.js (built)
-4. stones/struck-stones-take-the-weight.js (built)
-5. stones/heavy-stones-slide-and-curl.js (built)
-6. shots/drag-sets-line-and-weight.js (built)
-7. rules/closest-stones-score-and-pass-the-hammer.js (built)
-8. rivals/rival-skip-draws-or-takes-out.js (built)
-9. hammer/take-one-or-blank-for-the-hammer.js (built, listed fourth)
-10. plans/each-end-is-graded-against-your-plan.js (built)
-11. club/purse-never-pays-for-everything.js (built, listed fifth, with club/twelve-matches-with-the-same-eight-stones.js after it)
+1. stones/hard-hits-chip-the-stone.js
+2. stones/loose-chips-bend-the-next-stone.js
+3. stones/chipped-stones-curl-more.js
+4. sweeping/sweeping-bends-the-line.js
+5. hammer/take-one-or-blank-for-the-hammer.js
+6. club/purse-never-pays-for-everything.js
+7. club/twelve-matches-with-the-same-eight-stones.js
+8. stones/struck-stones-take-the-weight.js
+9. stones/heavy-stones-slide-and-curl.js
+10. shots/drag-sets-line-and-weight.js
+11. rivals/rival-skip-draws-or-takes-out.js
 
 Then sheet/sheet-dimensions.js (built; the core receives the sheet as a value, so it never pulls this file up the list), the
 season, drawing, sound, match flow, screenshot scenes and main.
@@ -68,10 +70,10 @@ Drawing is plain 2D canvas and sound is made in code, so no library or asset is 
 ## Shots
 Real renders of the real page playing fixed seeds (tests/photograph-the-match.js, run through Playwright). JPEG, 1280 x 800,
 under 256 KiB, never edited.
-1. Last stone of the final: swept you win 7-6, unswept you lose 4-7, with the path of the rival stone it knocks away. Match 12, end 8.
-2. Hard hit at impact: granite flying, CHIPPED path beside FRESH STONE with the gap in cm. Match 12, end 8.
+1. Last stone of an eight-end match, 8-8: the sweepers push loose granite into a bank, swept you win 9-8, unswept it bends on the pieces and you lose 8-10.
+2. Hard hit in an extra end: pieces of both stones on their way to where they will lie, among those of earlier hits.
 3. The bills on the ice: eight stones, each with its real draw, one marked for a regrind; flood, rest and the purse at the edge. Before match 8.
-4. Match result: who won, the throw that decided it, new chips, plans made, the last stones beside it. Match 8, won 3-2.
+4. Match result: who won, the throw that decided it, new chips, plans made, the last stones beside it. Match 8, won 7-2.
 
 ## The winter (step 3)
 - Twelve matches, the same eight stones. Four ends each, six in matches 9 to 11, eight in the final.

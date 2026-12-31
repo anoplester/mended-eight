@@ -3,7 +3,8 @@
 //
 // Distances are metres. x runs up the sheet with the tee at 0, y runs across it with the centre line at 0.
 import { curlFromChips, dragFromChips, roughnessFrom } from './chipped-stones-curl-more.js';
-import { FRESH_STONE_MASS, STONE_RADIUS, collideStones } from './struck-stones-take-the-weight.js';
+import { dragFromPieces, holdOfPieces, layPieces, piecesFrom, pullFromPieces, pushPiecesAside } from './loose-chips-bend-the-next-stone.js';
+import { FRESH_STONE_MASS, STONE_RADIUS, collideStones, stepsBeforeAnyTouch } from './struck-stones-take-the-weight.js';
 import { FRESH_ENERGY, curlWhenSwept, dragWhenSwept, sweepStrength, tireSweepers } from '../sweeping/sweeping-bends-the-line.js';
 
 export const STEP_SECONDS = 1 / 120;
@@ -24,15 +25,23 @@ export function createStone({ number = 1, team = 0, x = 0, y = 0, chips = 0, mas
 
 /**
  * The ice during one slide. `sheet` holds the lines (sheet/sheet-dimensions.js). `chipBite` is how hard chips
- * bite: 1 on good ice, more on worn ice, the same for both sides.
+ * bite: 1 on good ice, more on worn ice, the same for both sides. `pieces` of granite lie loose on it; `newPieces`
+ * are what this slide broke off, which lie still from the next throw on.
  */
 export function createIce(sheet, stones = [], sweeperEnergy = FRESH_ENERGY, chipBite = 1) {
-  return { sheet, stones, sweeperEnergy, sweepStrength: 0, seconds: 0, events: [], thrownIndex: -1, aloneUntil: -Infinity, chipBite };
+  return { sheet, stones, sweeperEnergy, sweepStrength: 0, seconds: 0, events: [], thrownIndex: -1, aloneUntil: -Infinity, quietSteps: 0, chipBite, pieces: [], firstPieceAt: Infinity, newPieces: [] };
 }
 
 /** A copy that can slide on without touching the original. */
 export function copyIce(ice) {
-  return { ...ice, stones: ice.stones.map((stone) => ({ ...stone })), events: [] };
+  return { ...ice, stones: ice.stones.map((stone) => ({ ...stone })), events: [], newPieces: [] };
+}
+
+/** Once everything lies still, what broke off joins the pieces on the ice. */
+export function settlePieces(ice) {
+  if (ice.newPieces.length > 0) layPieces(ice, [...ice.pieces, ...ice.newPieces]);
+  ice.newPieces = [];
+  return ice;
 }
 
 /** Put a stone in motion from the near hog line. `turn` is 1 for an in-turn and -1 for an out-turn. */
@@ -53,6 +62,7 @@ export function releaseStone(ice, stone, { speed, angle, turn }) {
   });
   if (!ice.stones.includes(stone)) ice.stones.push(stone);
   ice.seconds = 0;
+  ice.quietSteps = 0;
   ice.thrownIndex = ice.stones.indexOf(stone);
   // Up to here the thrown stone has the ice to itself: no other stone is near enough to touch, even a step later.
   ice.aloneUntil = ice.stones.reduce((x, other) => (other.inPlay && other !== stone ? Math.min(x, other.x) : x), Infinity) - 2.6 * STONE_RADIUS;
@@ -71,7 +81,11 @@ export function slideOneStep(ice, isSweeping = false) {
     ice.aloneUntil = -Infinity;
     for (const stone of ice.stones) moving = moveOn(ice, stone, isSweeping) || moving;
     if (moving) {
-      const touched = collideStones(ice.stones, ice.events);
+      const heard = ice.events.length;
+      // While no two stones can be near enough to touch, there is nothing to look for.
+      const touched = ice.quietSteps > 0 ? false : collideStones(ice.stones, ice.events);
+      ice.quietSteps = ice.quietSteps > 0 ? ice.quietSteps - 1 : touched ? 0 : Math.min(1e6, stepsBeforeAnyTouch(ice.stones, STEP_SECONDS));
+      if (touched) for (const event of ice.events.slice(heard)) if (event.chipped.length > 0) ice.newPieces.push(...(event.pieces = piecesFrom(event, ice.sheet)));
       for (const stone of ice.stones) if (stone.inPlay && (touched || stone.movedNow)) takeOffIfLost(ice, stone);
     }
   }
@@ -87,18 +101,19 @@ function moveOn(ice, stone, isSweeping) {
     strength = sweepStrength(true, ice.sweeperEnergy);
     ice.sweeperEnergy = tireSweepers(ice.sweeperEnergy, STEP_SECONDS);
     ice.sweepStrength = strength;
+    if (ice.pieces.length > 0) ice.sweeperEnergy = Math.max(0, ice.sweeperEnergy - pushPiecesAside(ice, stone));
   }
-  slideStone(stone, strength, roughnessFrom(stone.chips) * ice.chipBite);
+  slideStone(stone, strength, roughnessFrom(stone.chips) * ice.chipBite, stone.x < ice.firstPieceAt ? 0 : holdOfPieces(ice, stone.x, stone.y));
   return true;
 }
 
-function slideStone(stone, strength, roughness) {
+function slideStone(stone, strength, roughness, hold) {
   const speed = Math.sqrt(stone.vx * stone.vx + stone.vy * stone.vy);
-  const drag = ICE_DRAG * dragFromChips(roughness) * dragWhenSwept(strength);
+  const drag = ICE_DRAG * dragFromChips(roughness) * dragWhenSwept(strength) + ICE_DRAG * dragFromPieces(hold);
   const slower = Math.max(0, speed - drag * STEP_SECONDS);
 
   const handle = Math.max(-1, Math.min(1, stone.spin / HANDLE_SPIN));
-  const pull = (CURL_PULL / (1 + speed / CURL_HALF_SPEED)) * curlFromChips(roughness) * curlWhenSwept(strength) * handle;
+  const pull = ((CURL_PULL / (1 + speed / CURL_HALF_SPEED)) * curlFromChips(roughness) * curlWhenSwept(strength) + pullFromPieces(hold, speed)) * handle;
   // Curl only turns the direction of travel, so it can never add speed.
   const turned = Math.max(-0.05, Math.min(0.05, (pull * STEP_SECONDS) / speed));
   // Short forms of cosine and sine: exact to a billionth for turns this small, and never above length 1.

@@ -2,7 +2,7 @@
 // with an ordinary hand's errors, looks at the answer each leaves the other side, and picks the one with
 // the best chance to win the match. It knows only what lies on the ice, never where the player aims.
 import { CHIPPING_STARTS_AT } from '../shots/drag-sets-line-and-weight.js';
-import { copyIce, createStone, releaseStone, slideUntilRest } from '../stones/heavy-stones-slide-and-curl.js';
+import { copyIce, createStone, releaseStone, settlePieces, slideUntilRest } from '../stones/heavy-stones-slide-and-curl.js';
 import { isGuard, removedSafeGuard, scoreEnd, touchesHouse } from '../rules/closest-stones-score-and-pass-the-hammer.js';
 import { STONES_PER_END, stonesLeftToPick, teamUp } from '../match/five-of-eight-stones-each-end.js';
 import { bellLuck, luckFromSeed, throwByHand } from '../luck/same-seed-same-luck.js';
@@ -49,17 +49,18 @@ function worthOfScores(match, team, plan, wants = () => 0) {
   });
 }
 
-/** Throw on a copy of the ice, by the rules. Answers how the stones lie and the chips the throw cost. */
+/** Throw on a copy of the ice, by the rules. Answers how the stones and the loose granite lie, and the chips the throw cost. */
 export function tryShot(ice, stones, team, nth, { chips, mass }, shot) {
   const trial = copyIce({ ...ice, stones });
   const thrown = releaseStone(trial, createStone({ team, chips, mass }), shot);
   slideUntilRest(trial);
   let chipsTaken = thrown.chips - chips;
-  if (removedSafeGuard(stones, trial.stones, team, nth, ice.sheet)) return { stones, chipsTaken, wasPutBack: true };
+  if (removedSafeGuard(stones, trial.stones, team, nth, ice.sheet)) return { stones, chipsTaken, wasPutBack: true, granite: { pieces: ice.pieces, firstPieceAt: ice.firstPieceAt } };
   stones.forEach((stone, i) => {
     if (stone.team === team) chipsTaken += trial.stones[i].chips - stone.chips;
   });
-  return { stones: trial.stones, chipsTaken, wasPutBack: false };
+  const { pieces, firstPieceAt } = settlePieces(trial);
+  return { stones: trial.stones, chipsTaken, wasPutBack: false, granite: { pieces, firstPieceAt } };
 }
 
 const exactly = (idea) => ({ speed: idea.weight.speed, angle: idea.angle, turn: idea.turn });
@@ -88,7 +89,7 @@ export function* thinkOverShot(match, luck, { temper = 'full', plan = null } = {
   const read = (after) => worthOfIce(after.stones, nth, hammer, sheet, worth) - A_CHIP_COSTS * after.chipsTaken;
   const price = (idea) => (isLastGoodOne && idea.number === picks[0].number ? -BEST_STONE_EARLY_COSTS : 0) + likes(idea, standing);
 
-  let ideas = shotsWorthTrying(lying, sheet, team, nth, picks, ice.chipBite);
+  let ideas = shotsWorthTrying(lying, sheet, team, nth, picks, ice.chipBite, ice.pieces);
   if (bans) ideas = ideas.filter((idea) => !bans(idea, ideas));
 
   let tries = 0;
@@ -115,7 +116,7 @@ export function* thinkOverShot(match, luck, { temper = 'full', plan = null } = {
     for (const idea of kept) {
       let sum = 0;
       for (const [i, after] of idea.thrown.slice(0, ANSWERS_TRIED).entries()) {
-        sum += worthAfterAnswer(match, team, after.stones, worth, luckFromSeed(hands[i] + 1)) - A_CHIP_COSTS * after.chipsTaken;
+        sum += worthAfterAnswer(match, team, after, worth, luckFromSeed(hands[i] + 1)) - A_CHIP_COSTS * after.chipsTaken;
         yield;
       }
       idea.value = sum / ANSWERS_TRIED + price(idea);
@@ -140,13 +141,14 @@ function theBestFewOfEachKind(ranked) {
 }
 
 /** What the end is worth to `team` once the other side has thrown its best answer, by an ordinary hand. */
-function worthAfterAnswer(match, team, stones, worth, luck) {
-  const { nth, hammer, sheet, ice } = match;
+function worthAfterAnswer(match, team, { stones, granite }, worth, luck) {
+  const { nth, hammer, sheet } = match;
+  const ice = match.leavesPieces ? { ...match.ice, ...granite } : match.ice;
   const other = 1 - team;
   const lying = stones.filter((stone) => stone.inPlay);
   const pick = stonesLeftToPick(match, other).reduce((a, b) => (b.chips < a.chips ? b : a));
   const mine = scoreEnd(lying, sheet).counting.filter((stone) => stone.team === team).slice(0, 2);
-  const answers = shotsWorthTrying(lying, sheet, other, nth + 1, [pick], ice.chipBite).filter(
+  const answers = shotsWorthTrying(lying, sheet, other, nth + 1, [pick], ice.chipBite, ice.pieces, true).filter(
     (idea) =>
       (idea.kind === 'draw' && Math.abs(idea.target?.y ?? 0) < 0.6) ||
       (idea.kind === 'take-out' && (mine.includes(idea.target) || (mine.length === 0 && idea.target.x > -2))),

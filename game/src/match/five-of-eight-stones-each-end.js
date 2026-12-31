@@ -1,7 +1,8 @@
 // One match from the first stone to the last: whose turn it is, which of its eight stones a side still has
 // this end, and what each finished throw and end changes. It knows nothing of screens or skips.
-import { createIce, createStone, releaseStone } from '../stones/heavy-stones-slide-and-curl.js';
+import { createIce, createStone, releaseStone, settlePieces } from '../stones/heavy-stones-slide-and-curl.js';
 import { ENDS_IN_A_SHORT_MATCH, STONES_PER_SIDE, isMatchOver, nextHammer, removedSafeGuard, scoreEnd, teamToThrow } from '../rules/closest-stones-score-and-pass-the-hammer.js';
+import { layPieces } from '../stones/loose-chips-bend-the-next-stone.js';
 import { FRESH_STONE_MASS } from '../stones/struck-stones-take-the-weight.js';
 import { FRESH_ENERGY, restSweepers } from '../sweeping/sweeping-bends-the-line.js';
 
@@ -15,12 +16,13 @@ const freshSet = () => Array.from({ length: STONES_IN_A_SET }, () => 0);
 
 /**
  * `endsToPlay` is how long this match is. `chips` and `masses` are each side's, by stone number. `legs` is how much strength each pair of sweepers
- * brings, and never gets past this match. Side 0 is the player, side 1 the rival.
+ * brings, and never gets past this match. `leavesPieces` is off only to measure what loose granite changes. Side 0 is the player, side 1 the rival.
  */
-export function startMatch(sheet, { hammer = 1, chips = [freshSet(), freshSet()], masses = [[], []], legs = [FRESH_ENERGY, FRESH_ENERGY], chipBite = 1, endsToPlay = ENDS_IN_A_SHORT_MATCH } = {}) {
+export function startMatch(sheet, { hammer = 1, chips = [freshSet(), freshSet()], masses = [[], []], legs = [FRESH_ENERGY, FRESH_ENERGY], chipBite = 1, endsToPlay = ENDS_IN_A_SHORT_MATCH, leavesPieces = true } = {}) {
   return {
     sheet,
     endsToPlay,
+    leavesPieces,
     sets: chips.map((set, team) => set.map((each, i) => ({ number: i + 1, mass: masses[team][i] ?? FRESH_STONE_MASS, chips: each, chipsBefore: each, thrown: false }))),
     score: [0, 0],
     hammer,
@@ -31,6 +33,7 @@ export function startMatch(sheet, { hammer = 1, chips = [freshSet(), freshSet()]
     legs,
     sweeperEnergy: [...legs],
     before: null,
+    piecesBefore: [],
     throws: [],
     ends: [],
     isOver: false,
@@ -48,6 +51,7 @@ export function throwStone(match, number, shot) {
   if (match.isOver || match.before !== null || !mine || mine.thrown) throw new Error(`stone ${number} cannot be thrown now`);
   mine.thrown = true;
   match.before = match.ice.stones.map((stone) => ({ ...stone }));
+  match.piecesBefore = match.ice.pieces;
   match.ice.events = [];
   match.ice.sweeperEnergy = match.sweeperEnergy[team];
   return releaseStone(match.ice, createStone({ number, team, chips: mine.chips, mass: mine.mass }), shot);
@@ -63,6 +67,10 @@ export function finishThrow(match) {
   for (const stone of ice.stones) match.sets[stone.team][stone.number - 1].chips = stone.chips;
 
   match.sweeperEnergy[team] = Math.min(match.legs[team], restSweepers(ice.sweeperEnergy, REST_AFTER_A_STONE));
+  // A throw that is taken back takes its granite with it, and undoes what its brooms pushed.
+  if (wasPutBack) layPieces(ice, match.piecesBefore);
+  if (wasPutBack || !match.leavesPieces) ice.newPieces = [];
+  settlePieces(ice);
   match.before = null;
   match.nth += 1;
   const done = { team, nth, number: thrown.number, wasPutBack, end: null };
@@ -80,7 +88,7 @@ function finishEnd(match) {
   return end;
 }
 
-/** Clear the ice for the next end. The scoring side has given up the hammer; a blank end keeps it. */
+/** Take the stones off for the next end; loose granite stays. The scoring side has given up the hammer; a blank end keeps it. */
 export function startNextEnd(match) {
   const last = match.ends.at(-1);
   if (match.isOver || last?.endNumber !== match.endNumber) throw new Error('this end is not finished');
@@ -88,7 +96,9 @@ export function startNextEnd(match) {
   match.endNumber += 1;
   match.nth = 1;
   match.throws = [];
+  const { pieces } = match.ice;
   match.ice = createIce(match.sheet, [], FRESH_ENERGY, match.chipBite);
+  layPieces(match.ice, pieces);
   match.sweeperEnergy = match.sweeperEnergy.map((energy, team) => Math.min(match.legs[team], restSweepers(energy, REST_BETWEEN_ENDS)));
   for (const set of match.sets) for (const stone of set) stone.thrown = false;
 }

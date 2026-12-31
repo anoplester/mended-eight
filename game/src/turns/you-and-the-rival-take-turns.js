@@ -12,6 +12,7 @@ import { ENDS_BY_HAMMER_SCORE, chanceAfterEnd } from '../hammer/chance-to-win-fr
 import { weighTakeOneOrBlank } from '../hammer/take-one-or-blank-for-the-hammer.js';
 import { gradeEnd, isPlanMade, plansOnOffer } from '../plans/each-end-is-graded-against-your-plan.js';
 import { whatChipsDoHere } from './what-chips-do-to-this-throw.js';
+import { whatPiecesDoFromHere, whatPiecesDoTo } from './what-loose-chips-do-to-this-throw.js';
 import { resultFromHere } from './what-each-path-means-for-the-end.js';
 import { nameThrow, sayWhatItDid } from './say-what-a-throw-did.js';
 
@@ -105,6 +106,16 @@ export function chipsOnTheAim(game) {
   return game.aimEffect.effect;
 }
 
+/** What the loose granite in its way does to the throw being aimed, or null. Kept until the aim or the stone changes. */
+export function piecesOnTheAim(game) {
+  const weight = game.phase === 'aim' ? weightFromPull(game.pull) : null;
+  if (weight === null) return null;
+  const { chips, mass } = game.match.sets[YOU][game.held - 1];
+  const key = [game.match.endNumber, game.match.nth, game.held, game.pull, game.line, game.turn].join();
+  if (game.piecesEffect?.key !== key) game.piecesEffect = { key, effect: whatPiecesDoTo(game.match.ice, { chips, mass, speed: weight.speed, angle: angleToTee(SHEET, game.line), turn: game.turn }) };
+  return game.piecesEffect.effect;
+}
+
 /** Let go. `pullPerSecond` is how fast the hand was still moving. */
 export function letGo(game, pullPerSecond = 0) {
   const weight = game.phase === 'aim' ? weightFromPull(game.pull) : null;
@@ -122,7 +133,7 @@ function send(game, number, shot, called) {
   const unswept = pathOf(match.ice);
   const fresh = stone.chips > 0 ? pathOf(freshCopy(match.ice)) : null;
   game.slide = {
-    stone, before, called: called.speed, thrown: shot.speed, zone: called.zone.name, unswept, fresh, chipEffect,
+    stone, before, called: called.speed, thrown: shot.speed, zone: called.zone.name, unswept, fresh, chipEffect, piecesEffect: whatPiecesDoFromHere(match.ice),
     openStop: stopOnOpenIce(match.ice), gained: null, swept: null, trail: [], track: [{ x: stone.x, y: stone.y }], touch: null, ifUnswept: resultFromHere(match), ifSwept: null, heading: { x: 1, y: 0 }, reach: 0, isSwept: false, steps: 0, owed: 0, hits: 0, knocks: [], lostTo: null, orders: null, turned: 0,
   };
   game.phase = 'slide';
@@ -250,7 +261,10 @@ function noteSweeping(slide, match) {
     slide.gained = Math.max(0, stopOnOpenIce(ice) - slide.openStop);
     slide.swept = pathOf(ice);
     slide.ifSwept = resultFromHere(match);
+    // Pushed aside, the pieces ahead do less, or nothing.
+    slide.piecesEffect = whatPiecesDoFromHere(ice);
   }
+  if (!swept && slide.isSwept && slide.touch === null) slide.piecesEffect = whatPiecesDoFromHere(ice);
   slide.isSwept = swept;
 }
 
@@ -269,7 +283,7 @@ function noteEvents(game) {
     }
     if (event.chipped.length === 0) continue;
     const chipped = event.chipped.map(({ team, number, chips }) => ({ team, number, chips })).sort((a, b) => a.team - b.team);
-    game.hardHit = { age: 0, speed: event.speed, x: event.x, y: event.y, chipped, effect: whatAChipDoes(chipped[0].chips, match.chipBite) };
+    game.hardHit = { age: 0, speed: event.speed, x: event.x, y: event.y, pieces: event.pieces, chipped, effect: whatAChipDoes(chipped[0].chips, match.chipBite) };
   }
 }
 

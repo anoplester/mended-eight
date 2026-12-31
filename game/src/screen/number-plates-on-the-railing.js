@@ -2,7 +2,7 @@
 // must always be seen: the end, both scores and who has the hammer.
 import { ENDS_IN_A_SHORT_MATCH, FIRST_STONE_THAT_MAY_REMOVE_A_GUARD, teamToThrow } from '../rules/closest-stones-score-and-pass-the-hammer.js';
 import { STONES_PER_END } from '../match/five-of-eight-stones-each-end.js';
-import { COLORS, HOUSE, RIVAL_TEXT, TEAM_COLORS, WIDE_SIGN, YOUR_CLUB, sign, write } from './where-things-go-on-screen.js';
+import { COLORS, HOUSE, RIVAL_TEXT, TEAM_COLORS, WIDE_SIGN, YOUR_CLUB, sign, sizeToFit, write } from './where-things-go-on-screen.js';
 
 export const BOARD = { x: 118, y: 2, height: 84 };
 const WIDE = { end: 190, name: 212, hammer: 162, plate: 43, total: 62 };
@@ -99,5 +99,6 @@ export function drawRuleLine(pen) {
   pen.fillStyle = 'rgba(18,14,40,.72)';
   const from = WIDE_SIGN.x + WIDE_SIGN.width + 14;
   pen.fillRect(from, HOUSE.y, HOUSE.width - from, 42);
-  write(pen, 'EVERY HARD HIT CHIPS A STONE. YOUR EIGHT MUST LAST THE WINTER', (from + HOUSE.width) / 2, HOUSE.y + 31, { size: 28, align: 'center', color: '#ffdf9e', weight: 800 });
+  const rule = 'EVERY HARD HIT CHIPS A STONE. YOUR EIGHT MUST LAST THE WINTER';
+  write(pen, rule, (from + HOUSE.width) / 2, HOUSE.y + 31, { size: sizeToFit(pen, rule, HOUSE.width - from - 24, 28), align: 'center', color: '#ffdf9e', weight: 800 });
 }

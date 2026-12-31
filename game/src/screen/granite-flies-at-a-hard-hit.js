@@ -1,10 +1,11 @@
-// The moment a stone chips: a flash, sparks, and broken granite skidding away over the ice.
+// The moment a stone chips: a flash, sparks and dust. The pieces that stay are drawn by loose-chips-on-the-ice.js.
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
 import { HOUSE, inHouse } from './where-things-go-on-screen.js';
 import { DRAWN_RADIUS, placeStones } from './bigger-stones-that-touch-truly.js';
 import { inside } from './stones-show-their-number-and-chips.js';
 
 const SPARKS_FOR = 0.5;
+const DUST_FOR = 0.6;
 const FLASH = 130;
 
 /** The flash lies on the ice, so it is drawn under the stones. */
@@ -38,7 +39,7 @@ export function keepOffTheNumbers(pen, stones) {
   pen.clip();
 }
 
-/** Sparks and shards, over everything but the stones' numbers. */
+/** Sparks and dust, over everything but the stones' numbers. */
 export function drawFlyingGranite(pen, { x, y, age, speed }, stones) {
   const [cx, cy] = inHouse(x, y);
   const luck = luckFromSeed(Math.round((x + 9) * 1000));
@@ -59,31 +60,17 @@ export function drawFlyingGranite(pen, { x, y, age, speed }, stones) {
       pen.stroke();
       pen.globalAlpha = 1;
     }
-    // Shards slow down on the ice and lie where they stop.
+    // Dust thrown out by the hit, gone in a moment: nothing stays on the ice but the pieces themselves.
+    if (age >= DUST_FOR) return;
     const slid = 1 - Math.exp(-age * 5);
+    pen.globalAlpha = 1 - age / DUST_FOR;
     for (let i = 0; i < 26; i += 1) {
       const around = luck() * 2 * Math.PI;
-      const out = 30 + (62 + luck() * 150) * slid;
-      const size = 4 + luck() * 8;
-      const spin = luck() * 6 + slid * 9;
-      pen.save();
-      pen.translate(cx + Math.cos(around) * out, cy + Math.sin(around) * out);
-      pen.rotate(spin);
-      pen.fillStyle = 'rgba(26,20,60,.35)';
-      shard(pen, size, 3);
-      pen.fillStyle = i % 3 === 0 ? '#fff4e2' : i % 3 === 1 ? '#8b8391' : '#4f4a5c';
-      shard(pen, size, 0);
-      pen.restore();
+      const out = 30 + (40 + luck() * 110) * slid;
+      const size = 2 + luck() * 3;
+      pen.fillStyle = i % 2 ? '#8b8391' : '#4f4a5c';
+      pen.fillRect(cx + Math.cos(around) * out, cy + Math.sin(around) * out, size, size);
     }
+    pen.globalAlpha = 1;
   });
-}
-
-function shard(pen, size, drop) {
-  pen.beginPath();
-  pen.moveTo(-size + drop, -size * 0.4 + drop);
-  pen.lineTo(size * 0.3 + drop, -size * 0.8 + drop);
-  pen.lineTo(size + drop, size * 0.2 + drop);
-  pen.lineTo(-size * 0.2 + drop, size * 0.8 + drop);
-  pen.closePath();
-  pen.fill();
 }

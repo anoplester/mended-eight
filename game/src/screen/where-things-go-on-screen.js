@@ -1,24 +1,26 @@
-// One fixed 1280 x 800 picture, scaled to the window. The ice runs from edge to edge and fills more than three
-// quarters of it: the far wall of the roof is above, one plank below. Signs stand on the ice before the hog line,
-// where no stone can come to rest. Nothing is drawn over the house but stones, paths and people.
+// One fixed 1280 x 800 picture, scaled to the window, all of it seen from high above. The ice fills two thirds of it; round
+// it lies the snowy roof with its low wall, and beyond the wall the streets far below. Signs stand on the ice before the
+// hog line, where no stone can come to rest. Nothing is drawn over the house but stones, paths and people.
 import { SHEET } from '../sheet/sheet-dimensions.js';
 
 export const PICTURE = { width: 1280, height: 800 };
 
-/** The window on the ice. `scale` (pixels a metre) and `toX` (metres at its right edge) are moved by the camera. */
+/** The ice, from side to side of the sheet and to its end. `scale` is pixels a metre, `toX` the metres at its right edge. */
 export const HOUSE = {
-  x: 0, y: 86, width: 1280, height: 628, scale: 628 / (2 * SHEET.halfWidth), toX: 2.1,
+  x: 0, y: 124, width: 1212, height: 556, scale: 556 / (2 * SHEET.halfWidth), toX: 2.25,
   /** Metres at its left edge. */
   get fromX() {
     return this.toX - this.width / this.scale;
   },
 };
+/** Inside this the roof, beyond it the drop: the top of the low wall runs along both lines, this thick. */
+export const ROOF_EDGE = { top: 87, right: 1250, thick: 10 };
 /** The plank along the bottom, where your stones stand. */
 export const PLANK = { x: 0, y: 714, width: 1280, height: 86 };
 /** The whole length of the sheet in small, on the plank, only while a stone is still on its way to the ice in view. */
 export const STRIP = { x: 20, y: PLANK.y + 12, width: 500, height: 16, fromX: SHEET.releaseLine - 0.5, toX: 2.2 };
 /** Where signs stand: on the ice before the hog line. */
-export const SIGN = { x: 6, y: 98, width: 156, height: 450 };
+export const SIGN = { x: 6, y: 128, width: 156, height: 450 };
 /** Between throws a sign may be a little wider: the camera makes room for it. */
 export const WIDE_SIGN = { ...SIGN, width: 196 };
 

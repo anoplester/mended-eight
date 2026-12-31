@@ -143,11 +143,17 @@ function disc(pen, x, y, radius) {
   pen.fill();
 }
 
-/** Every stone in play. `turned` spins the one being thrown; while it runs (`isMoving`) it lies in a soft light and over all the others. */
-export function drawStonesInPlay(pen, stones, turned, isMoving = false) {
+/** The soft light round the running stone. It lies on the ice itself, under loose granite and brooms. */
+export function drawLightOnTheIce(pen, stones) {
+  inside(pen, HOUSE, () => {
+    for (const { stone, x, y } of placeStones(stones)) if (stone.isThrown) drawSoftLight(pen, ...inHouse(x, y), DRAWN_RADIUS * HOUSE.scale);
+  });
+}
+
+/** Every stone in play. `turned` spins the one being thrown, which lies over all the others. */
+export function drawStonesInPlay(pen, stones, turned) {
   const placed = placeStones(stones).sort((a, b) => Boolean(a.stone.isThrown) - Boolean(b.stone.isThrown));
   inside(pen, HOUSE, () => {
-    for (const { stone, x, y } of placed) if (isMoving && stone.isThrown) drawSoftLight(pen, ...inHouse(x, y), DRAWN_RADIUS * HOUSE.scale);
     for (const { stone, x, y } of placed) drawStone(pen, ...inHouse(x, y), DRAWN_RADIUS * HOUSE.scale, stone, { turned: stone.isThrown ? turned : 0 });
   });
 }

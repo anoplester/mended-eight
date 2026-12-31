@@ -68,8 +68,8 @@ export const choiceSign = () => ({ ...SIGN, height: 228 });
 
 const TOP = SIGN.y;
 /** No sign that shares the ice with stones is taller than this. */
-const TALLEST = 274;
-const BOTTOM = HOUSE.y + HOUSE.height - TALLEST - 12;
+export const TALLEST = 246;
+const BOTTOM = HOUSE.y + HOUSE.height - TALLEST - 4;
 
 /**
  * Signs stand in the upper corner before the hog line, or in the lower one when a stone lies in the upper or the throw
@@ -86,14 +86,14 @@ export function placeSigns({ phase, match }, path = null) {
 
 /** A small sign: who, and a few words. It is only as tall as it needs to be. */
 export function drawCallCard(pen, { title, color = COLORS.text, words = '' }) {
-  pen.font = '700 22px "Segoe UI", system-ui, sans-serif';
-  const rows = words === '' ? 0 : countRows(pen, words, inner.width);
+  const rows = words === '' ? 0 : countRows(pen, words, inner.width, 22);
   sign(pen, { ...SIGN, height: rows === 0 ? 54 : 62 + rows * 27 });
   write(pen, title, inner.x, SIGN.y + 36, { size: sizeToFit(pen, title, inner.width - 4, 24), weight: 800, color });
   writeWrapped(pen, words, inner.x, SIGN.y + 68, inner.width, { size: 22, line: 27 });
 }
 
-function countRows(pen, text, width) {
+function countRows(pen, text, width, size) {
+  pen.font = `700 ${size}px "Segoe UI", system-ui, sans-serif`;
   let rows = 1;
   let row = '';
   for (const word of text.split(' ')) {
@@ -111,10 +111,13 @@ export function drawEndCard(pen, end, cause, isLast) {
   const mine = end.team === 0;
   sign(pen, { ...WIDE_SIGN, height: TALLEST }, { frame: end.team === null ? COLORS.panelEdge : TEAM_COLORS[end.team] });
   const score = end.team === null ? 'BLANK END' : `${mine ? 'YOU SCORE' : 'THEY SCORE'} ${end.points}`;
-  const y = writeWrapped(pen, score, wide.x, WIDE_SIGN.y + 44, wide.width, { size: 34, weight: 900, color: end.team === null ? COLORS.text : mine ? TEAM_COLORS[0] : RIVAL_TEXT });
-  writeWrapped(pen, cause, wide.x, y + 12, wide.width, { size: 23, line: 27 });
+  const y = writeWrapped(pen, score, wide.x, WIDE_SIGN.y + 38, wide.width, { size: 32, line: 34, weight: 900, color: end.team === null ? COLORS.text : mine ? TEAM_COLORS[0] : RIVAL_TEXT });
   const box = continueButton();
+  // As large as fits above the button.
+  const room = box.y - 6 - (y + 2);
+  const size = [23, 22, 21, 20].find((each) => countRows(pen, cause, wide.width, each) * (each + 3) <= room) ?? 20;
+  writeWrapped(pen, cause, wide.x, y + 2 + size * 0.6, wide.width, { size, line: size + 3 });
   sign(pen, box, { slate: COLORS.warm, frame: '#ffffff', snow: false });
-  write(pen, isLast ? 'RESULT' : 'NEXT END', box.x + box.width / 2, box.y + 36, { size: 27, weight: 900, align: 'center', color: COLORS.ink });
+  write(pen, isLast ? 'RESULT' : 'NEXT END', box.x + box.width / 2, box.y + 31, { size: 27, weight: 900, align: 'center', color: COLORS.ink });
 }
-export const continueButton = () => ({ x: WIDE_SIGN.x + 10, y: WIDE_SIGN.y + TALLEST - 62, width: WIDE_SIGN.width - 20, height: 50 });
+export const continueButton = () => ({ x: WIDE_SIGN.x + 10, y: WIDE_SIGN.y + TALLEST - 54, width: WIDE_SIGN.width - 20, height: 44 });

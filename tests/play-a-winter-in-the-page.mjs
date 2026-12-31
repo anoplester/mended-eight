@@ -43,5 +43,11 @@ export async function openPhotoWinter(seed, { paysFirst = true, match = 8 } = {}
   openWinter({ ...payBills(winter, between().choice), seed });
 }
 
+/** The single eight-end match as anyone gets it: the page opened at ?seed=<seed>, then E. */
+export function openLongMatch() {
+  dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e' }));
+  if (running()?.match.endsToPlay !== 8) throw new Error('the long match did not open');
+}
+
 let matches = 0;
 const finished = () => matches;

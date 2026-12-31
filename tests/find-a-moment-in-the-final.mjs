@@ -1,9 +1,11 @@
 // Looks for a picture of the final (match 12), with your last stone of an end:
 //   choice   end 5 or later, a close score, TAKE ONE and BLANK IT both open
 //   decider  the last end: swept you win the match, unswept you do not, with a full house and a chipped stone
+//   bank     the last end of the single eight-end match, where stones start fresh, with a stone without chips: pushed through loose granite it wins you the match, unswept it loses on it
+//   bend     the same with the brooms up: it bends on the granite, beside its way on clean ice
 //   clear    the same with five to seven stones in play, none touching or hiding another, and both rings in the open
 // Run by hand:
-//   node tests/find-a-moment-in-the-final.mjs choice|decider|clear [first seed] [seeds] [minutes]
+//   node tests/find-a-moment-in-the-final.mjs choice|decider|clear|bank|bend [first seed] [seeds] [minutes]
 // Every stone is really played. At each of your throws several hands are tried from where the match stands, and the
 // positions with the most promise are played on. `changesMind` in the answer is the hands that got there, so
 // tests/moments.mjs plays the same match again. Each match has a worker of its own, and only what comes out the same
@@ -13,6 +15,7 @@ import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { nextMatch, payBills } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
 import { luckFromSeed } from '../game/src/luck/same-seed-same-luck.js';
+import { oneLongMatch } from '../game/src/club/one-match-of-eight-ends.js';
 import { distanceToButton, touchesHouse } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { startPlaying } from '../game/src/turns/you-and-the-rival-take-turns.js';
@@ -55,6 +58,15 @@ const SEARCHES = {
     },
   },
 };
+for (const through of ['bank', 'bend']) {
+  SEARCHES[through] = {
+    ...SEARCHES.clear, isLong: true,
+    wanted: { moment: 'decider', through, style: 'full', keepsFresh: true, stones: 5, mostStones: 7, inRings: 2, clearBy: 0.42 },
+    lead: [-2, 0], styles: ['full', 'waits', 'fills', 'guards'],
+    /** As for `clear`, with granite on the way to the button. */
+    promiseOf: (lying, pieces) => SEARCHES.clear.promiseOf(lying) + 0.5 * Math.min(5, pieces.filter(({ x, y }) => x > -4.5 && x < -0.3 && Math.abs(y) < 0.8).length),
+  };
+}
 const bothSides = (lying) => [0, 1].map((team) => lying.filter((stone) => stone.team === team).length);
 
 /** The same luck as ever, but it can be taken up again from where it was. */
@@ -79,9 +91,9 @@ function tryTheEnd(start, { looked = LOOKED_AT_LAST, wanted, styles, hands, kept
       for (let k = 1; k <= hands; k += 1) {
         const change = { end, nth, seed: 1000 * nth + k, style: styles[k % styles.length] };
         const trial = copyOf(game);
-        autopilot(change.seed, { keepsChipped: true, style: change.style }).act(trial);
+        autopilot(change.seed, { keepsChipped: wanted.keepsChipped, keepsFresh: wanted.keepsFresh, style: change.style }).act(trial);
         runOn(trial);
-        next.push({ game: trial, changesMind: [...changesMind, change], worth: promiseOf(trial.match.ice.stones.filter((stone) => stone.inPlay)) });
+        next.push({ game: trial, changesMind: [...changesMind, change], worth: promiseOf(trial.match.ice.stones.filter((stone) => stone.inPlay), trial.match.ice.pieces) });
       }
     }
     kept = next.sort((a, b) => b.worth - a.worth).slice(0, nth === 8 ? looked : most);
@@ -102,6 +114,10 @@ function startTheFinal(winter, seed) {
   return startPlaying({ ...nextMatch(paid), luck: countedLuck(seed + paid.played * 7919) });
 }
 
+/** The same match as the page plays at ?seed=<seed> once E is pressed. */
+const startTheLongMatch = (seed) => startPlaying({ ...oneLongMatch(seed), luck: countedLuck(seed) });
+const startOf = ({ isLong }, winter, seed) => (isLong ? startTheLongMatch(seed) : startTheFinal(winter, seed));
+
 function searchOneMatch(winter, seed, search, tell) {
   const { wanted, ends, lead, endBefore = 0 } = search;
   const looked = new Set();
@@ -117,7 +133,7 @@ function searchOneMatch(winter, seed, search, tell) {
       for (let k = 1; k <= endBefore; k += 1) {
         const change = { end: match.endNumber, nth: match.nth, seed: 700 + k, style: search.styles[k % search.styles.length] };
         const trial = copyOf(game);
-        const pilot = autopilot(change.seed, { keepsChipped: true, style: change.style });
+        const pilot = autopilot(change.seed, { keepsChipped: wanted.keepsChipped, keepsFresh: wanted.keepsFresh, style: change.style });
         while (trial.phase !== 'result' && !(trial.match.endNumber === ends[0] && trial.phase === 'aim')) {
           pilot.act(trial);
           runOn(trial);
@@ -130,7 +146,7 @@ function searchOneMatch(winter, seed, search, tell) {
     tryTheEnd(game, search, tell);
     return match.endNumber === ends[1];
   };
-  const found = playTo(startTheFinal(winter, seed), { ...wanted, seed, giveUp: lookAround });
+  const found = playTo(startOf(search, winter, seed), { ...wanted, seed, giveUp: lookAround });
   if (found) tell({ ...found, changesMind: [] });
 }
 
@@ -147,7 +163,7 @@ const inANewWorker = (job, hear) =>
 
 if (isMainThread) {
   const [which, ...numbers] = process.argv.slice(2);
-  if (!(which in SEARCHES)) throw new Error('say which: choice, decider or clear');
+  if (!(which in SEARCHES)) throw new Error('say which: choice, decider, clear, bank or bend');
   const [first = 1, count = 200, minutes = 10] = numbers.map(Number);
   const lanes = Math.min(count, Number(process.env.LANES) || Math.max(1, Math.floor((availableParallelism() * 2) / 3)));
   const stop = setTimeout(() => process.exit(0), minutes * 60000);
@@ -168,7 +184,7 @@ if (isMainThread) {
   const { which, seed, changesMind } = workerData;
   const winter = JSON.parse(readFileSync(new URL('./winter-for-the-photographs.json', import.meta.url), 'utf8'))[FINAL - 1];
   if (changesMind) {
-    const found = playTo(startTheFinal(winter, seed), { ...SEARCHES[which].wanted, seed, changesMind });
+    const found = playTo(startOf(SEARCHES[which], winter, seed), { ...SEARCHES[which].wanted, seed, changesMind });
     if (found) parentPort.postMessage({ seed, ...found, changesMind });
   } else searchOneMatch(winter, seed, SEARCHES[which], (found) => parentPort.postMessage({ seed, ...found }));
 }

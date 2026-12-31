@@ -7,7 +7,7 @@ import { priceOf } from '../game/src/club/purse-never-pays-for-everything.js';
 import { chipBite, payBills, startWinter } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
 import { ICE_DRAG, createIce, createStone, releaseStone, slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { FRESH_ENERGY } from '../game/src/sweeping/sweeping-bends-the-line.js';
-import { asPaidFor, drawOfStone, lookAtTheWholeIce, stoneSpot, stonesThatStandOut } from '../game/src/screen/eight-draws-on-the-ice.js';
+import { asPaidFor, drawOfStone, stoneSpot, stonesThatStandOut } from '../game/src/screen/eight-draws-on-the-ice.js';
 import { billButton, newWinterButton, playButton, signsFor } from '../game/src/screen/three-bills-and-one-small-purse.js';
 import { mark, stoneAt } from '../game/src/screen/pick-which-bills-to-pay.js';
 import { HOUSE, PICTURE, inHouse } from '../game/src/screen/where-things-go-on-screen.js';
@@ -32,7 +32,6 @@ function reallyEnds(chips, wear) {
 }
 
 test('a smooth stone comes to the button, and a chipped one stops as far short as the physics says', () => {
-  lookAtTheWholeIce();
   for (const wear of [0, 2]) for (const chips of [0, 1, 3, 4]) for (const number of [1, 4, 5, 8]) {
     const { path, short } = drawOfStone({ number, chips, mass: 19 }, wear);
     assert.ok(Math.abs(short - reallyEnds(chips, wear)) < 1e-9);
