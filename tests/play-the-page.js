@@ -90,6 +90,20 @@ async (page) => {
     if (JSON.stringify(kept.winter) !== JSON.stringify(now.winter)) throw new Error('the winter was not kept');
     // Grind the most chipped stone with the mouse, rest or flood with a key if the purse reaches, and go on.
     const worst = kept.winter.stones.reduce((a, b) => (b.chips > a.chips ? b : a));
+    // Pointing at a stone makes its line stand out; a click marks it, and another takes the mark away.
+    const spot = await tab.evaluate(async (number) => (await import('/game/src/screen/three-bills-and-one-small-purse.js')).stoneSpot(number), worst.number);
+    await tab.mouse.move(...at(spot.x, spot.y));
+    if ((await tab.evaluate(async () => (await import('/game/src/start-the-match.js')).between().pointedAt)) !== worst.number) throw new Error('the stone pointed at was not noticed');
+    await click('three-bills-and-one-small-purse', 'stoneSpot', worst.number);
+    await click('three-bills-and-one-small-purse', 'stoneSpot', worst.number);
+    if ((await look()).choice.regrind.length > 0) throw new Error('a second click did not undo the mark');
+    // The two signs at the edge answer to the mouse too.
+    for (const [i, name] of ['flood', 'rest'].entries()) {
+      await click('three-bills-and-one-small-purse', 'billButton', i);
+      if (!(await look()).choice[name]) throw new Error(`${name} could not be paid with the mouse`);
+      await click('three-bills-and-one-small-purse', 'billButton', i);
+      if ((await look()).choice[name]) throw new Error(`${name} could not be taken back`);
+    }
     await click('three-bills-and-one-small-purse', 'stoneSpot', worst.number);
     await tab.keyboard.press('KeyR');
     await tab.keyboard.press('KeyF');

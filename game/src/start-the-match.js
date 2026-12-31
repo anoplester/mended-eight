@@ -39,7 +39,7 @@ export function openWinter(next) {
   winter = next;
   if (givenSeed === null) keepWinter(winter);
   const isBetween = winter.billsWait || isWinterOver(winter);
-  page = isBetween ? { winter, choice: { regrind: [], flood: false, rest: false }, clock: 0, asksAgain: false } : null;
+  page = isBetween ? { winter, choice: { regrind: [], flood: false, rest: false }, clock: 0, asksAgain: false, pointedAt: null, changedAt: {} } : null;
   game = isBetween ? null : startMatchOf(winter);
 }
 
