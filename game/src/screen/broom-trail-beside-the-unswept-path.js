@@ -96,24 +96,32 @@ export function nameAPlace(pen, { x: metresAlong, y: metresAcross }, name, color
 }
 
 /**
- * A name for a ring, on clear ice only: never on a stone, a person, a path, the button, or the ice the stone has still
- * to cross (`lane`: { from, to, top, bottom } in pixels). A thin line leads to its ring. With no clear ice there is no
- * name: the plank says it. `hidden` is a list of [x, y, radius]. Answers the places it covers.
+ * The first by rank of `spots` ([x, y, rank] in pixels) where `words` cover nothing: no place in `hidden` ([x, y, radius]),
+ * and not the ice the stone has still to cross (`lane`: { from, to, top, bottom }). Answers [x, y, half, tall] or null.
  */
-export function nameARing(pen, stop, name, color, hidden, lane, size = 28) {
-  const [x, y] = inHouse(stop.x, stop.y);
+export function clearSpot(pen, words, size, spots, hidden, lane) {
   pen.font = `900 ${size}px "Segoe UI", system-ui, sans-serif`;
-  const half = pen.measureText(name).width / 2 + 8;
+  const half = pen.measureText(words).width / 2 + 8;
   const tall = size / 2 + 4;
-  const spots = [];
-  for (let dx = -260; dx <= 260; dx += 20) for (let dy = -220; dy <= 220; dy += 20) spots.push([x + dx, y + dy, Math.hypot(dx * 0.7, dy)]);
   const isClear = ([cx, cy]) =>
     cx - half > HOUSE.x + 6 && cx + half < HOUSE.x + HOUSE.width - 6 && cy - tall > HOUSE.y + 6 && cy + tall < HOUSE.y + HOUSE.height - 6 &&
     !(cx + half > lane.from && cx - half < lane.to && cy + tall > lane.top && cy - tall < lane.bottom) &&
     hidden.every(([hx, hy, radius]) => Math.hypot(Math.max(0, Math.abs(hx - cx) - half), Math.max(0, Math.abs(hy - cy) - tall)) > radius);
   const spot = spots.filter(isClear).sort((a, b) => a[2] - b[2])[0];
-  if (spot === undefined) return [];
-  const [cx, cy] = spot;
+  return spot === undefined ? null : [spot[0], spot[1], half, tall];
+}
+
+/**
+ * A name for a ring, on clear ice only: never on a stone, a person, a path, the button, or the stone's way. A thin line
+ * leads to its ring. With no clear ice there is no name: the plank says it. Answers the places it covers.
+ */
+export function nameARing(pen, stop, name, color, hidden, lane, size = 28) {
+  const [x, y] = inHouse(stop.x, stop.y);
+  const spots = [];
+  for (let dx = -260; dx <= 260; dx += 20) for (let dy = -220; dy <= 220; dy += 20) spots.push([x + dx, y + dy, Math.hypot(dx * 0.7, dy)]);
+  const spot = clearSpot(pen, name, size, spots, hidden, lane);
+  if (spot === null) return [];
+  const [cx, cy, half, tall] = spot;
   inside(pen, HOUSE, () => {
     const ring = DRAWN_RADIUS * HOUSE.scale + 2;
     const [nearX, nearY] = [Math.max(cx - half, Math.min(cx + half, x)), cy + Math.sign(y - cy) * tall];
@@ -164,7 +172,7 @@ export function drawChippedBesideFresh(pen, { track, fresh, touch }) {
   });
 }
 
-function nameOnIce(pen, name, x, y, color, align, size) {
+export function nameOnIce(pen, name, x, y, color, align, size) {
   pen.font = `900 ${size}px "Segoe UI", system-ui, sans-serif`;
   const half = pen.measureText(name).width / 2 + 8;
   const side = align === 'center' ? Math.max(half, Math.min(HOUSE.width - half, x)) : x;
