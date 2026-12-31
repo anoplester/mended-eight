@@ -167,8 +167,14 @@ export function nameARing(pen, stop, name, color, hidden, lane, size = 28) {
   return [-1, -0.5, 0, 0.5, 1].map((share) => [cx + share * half, cy, tall]);
 }
 
-/** Where the gap was written first, so it does not hop about while the stones part. */
+/** Where the gap was written first, so it does not hop about while the stones part. It moves only if one of them runs over it. */
 const gapStoodAt = new WeakMap();
+
+/** Whether a stone has slid under the words at `spot` ([x, y, half, tall], or null when there was no room). */
+export const isRunOver = (spot, stones) => spot !== null && stones.some((stone) => {
+  const [x, y] = inHouse(stone.x, stone.y);
+  return stone.inPlay && Math.hypot(Math.max(0, Math.abs(x - spot[0]) - spot[2]), Math.max(0, Math.abs(y - spot[1]) - spot[3])) < DRAWN_RADIUS * HOUSE.scale;
+});
 
 /** Beside the gap, above or below the two paths, clear of every stone and of both names. */
 function placeTheGap(pen, words, [gx, y0, y1], [nameX, chippedY, freshY], stones) {
@@ -209,7 +215,7 @@ export function drawChippedBesideFresh(pen, slide, stones) {
     pen.lineTo(gx, y1);
     pen.stroke();
     const words = `${Math.round(100 * Math.abs(touch.gap))} cm`;
-    if (!gapStoodAt.has(slide)) gapStoodAt.set(slide, placeTheGap(pen, words, [gx, y0, y1], [cx, cy, fy], stones));
+    if (!gapStoodAt.has(slide) || isRunOver(gapStoodAt.get(slide), stones)) gapStoodAt.set(slide, placeTheGap(pen, words, [gx, y0, y1], [cx, cy, fy], stones));
     const spot = gapStoodAt.get(slide);
     if (spot) nameOnIce(pen, words, spot[0], spot[1] + 21, COLORS.ink, 'center', 60);
   });

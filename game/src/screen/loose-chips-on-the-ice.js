@@ -3,6 +3,7 @@
 // in a low bank beside the lane.
 import { sayPieces } from '../turns/what-loose-chips-do-to-this-throw.js';
 import { clearSpot, nameOnIce } from './broom-trail-beside-the-unswept-path.js';
+import { keepOffTheNumbers } from './granite-flies-at-a-hard-hit.js';
 import { DRAWN_RADIUS } from './bigger-stones-that-touch-truly.js';
 import { HOUSE, inHouse } from './where-things-go-on-screen.js';
 import { inside } from './stones-show-their-number-and-chips.js';
@@ -25,12 +26,13 @@ export function drawLooseChips(pen, ice, hardHit, piecesBefore = null) {
   });
 }
 
-/** Over the stones: from the hit to its place, quick at first. */
-export function drawChipsInTheAir(pen, hardHit) {
+/** Over the stones but never over a number: from the hit to its place, quick at first. */
+export function drawChipsInTheAir(pen, hardHit, stones) {
   if (hardHit.age >= FLIES_FOR) return;
   const gone = 1 - (1 - hardHit.age / FLIES_FOR) ** 2;
   const [fromX, fromY] = inHouse(hardHit.x, hardHit.y);
   inside(pen, HOUSE, () => {
+    keepOffTheNumbers(pen, stones);
     for (const { x, y, shape } of hardHit.pieces) {
       const [toX, toY] = inHouse(x, y);
       drawPiece(pen, fromX + (toX - fromX) * gone, fromY + (toY - fromY) * gone, shape, { high: FLIES_HIGH * 4 * gone * (1 - gone), turned: 7 * (1 - gone) });

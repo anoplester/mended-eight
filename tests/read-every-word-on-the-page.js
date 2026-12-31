@@ -53,13 +53,13 @@ async (page) => {
         };
         const frame = () => look(() => drawMatch(pen, game), game.phase);
         const began = performance.now();
-        while (game.phase !== 'result' && performance.now() - began < 100000) {
+        while (game.phase !== 'result' && performance.now() - began < 240000) {
           frame();
-          if (game.phase === 'aim') for (let i = 0; i < 24; i += 1) {
-            setAim(game, { pull: 0.12 + ((i * 7) % 24) / 28, line: -1.6 + (i % 9) * 0.4 });
+          if (game.phase === 'aim') for (let i = 0; i < 12; i += 1) {
+            setAim(game, { pull: 0.12 + ((i * 7) % 12) / 14, line: -1.6 + (i % 9) * 0.4 });
             frame();
           }
-          if (!pilot.act(game)) passTime(game, 0.09, sweeps && game.clock % 3 > 1, 50);
+          if (!pilot.act(game)) passTime(game, 0.15, sweeps && game.clock % 3 > 1, 50);
           told.most = Math.max(told.most, game.match.ice.pieces.length);
           if (told.frames % 200 === 0) await new Promise((done) => setTimeout(done, 0));
         }

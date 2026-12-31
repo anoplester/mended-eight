@@ -18,7 +18,7 @@ import { previewPath } from '../game/src/shots/drag-sets-line-and-weight.js';
 import { isSeenAtOnce, whatMustShow } from '../game/src/screen/draw-the-match.js';
 import { BODY, placeThePair, standsAt } from '../game/src/screen/sweepers-scrub-ahead-of-the-stone.js';
 import { drawPullOnTheScale, drawWeightScale, placeOnScale } from '../game/src/screen/called-weight-and-tired-sweepers.js';
-import { drawPathToRest } from '../game/src/screen/broom-trail-beside-the-unswept-path.js';
+import { isRunOver, drawPathToRest } from '../game/src/screen/broom-trail-beside-the-unswept-path.js';
 import { NAMED_WEIGHTS, nameOfWeight } from '../game/src/shots/curling-names-for-the-weight.js';
 import { endNews } from '../game/src/screen/big-news-under-the-house.js';
 import { howTheRoofFeels } from '../game/src/turns/the-roof-cheers-a-good-shot.js';
@@ -237,4 +237,13 @@ test('over real throws no sweeper ever stands on a stone or an end ring, and nea
     }
   }
   assert.ok(seen.frames > 1000 && seen.out > 0.97 * seen.frames, JSON.stringify(seen));
+});
+
+test('the gap written at a hit gives way once a struck stone slides under it, and only then', () => {
+  const [x, y] = inHouse(-1, 0.5);
+  const spot = [x, y, 70, 34];
+  assert.equal(isRunOver(spot, [{ x: -1, y: 0.5, inPlay: true }]), true);
+  assert.equal(isRunOver(spot, [{ x: -1, y: 0.5, inPlay: false }]), false);
+  assert.equal(isRunOver(spot, [{ x: 1, y: 0.5, inPlay: true }]), false);
+  assert.equal(isRunOver(null, [{ x: -1, y: 0.5, inPlay: true }]), false);
 });

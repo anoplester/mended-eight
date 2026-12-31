@@ -56,7 +56,7 @@ export function drawMatch(pen, game) {
   if (path) sayPiecesWhileAiming(pen, game, path, isChoosing);
   if (game.hardHit) {
     drawFlyingGranite(pen, game.hardHit, match.ice.stones);
-    drawChipsInTheAir(pen, game.hardHit);
+    drawChipsInTheAir(pen, game.hardHit, match.ice.stones);
   }
   drawTheSign(pen, game, yours);
   if (drawNewsOnThePlank(pen, game)) return;
