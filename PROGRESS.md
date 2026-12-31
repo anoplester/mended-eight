@@ -2,7 +2,7 @@
 
 ## Now
 `good-7` (806abe8) is on GitHub and was submitted for Round 1 on Dec 30. That tag never moves. `good-3` was the entry before it.
-`good-8` has longer matches. It is only on this computer: nothing is pushed, bundled, signed or submitted without the entrant's ok.
+`good-8`, `good-9` and `good-10` are only on this computer: nothing is pushed, bundled, signed or submitted without the entrant's ok.
 
 Built, tag by tag: good-3 a full match and the winter; good-4 the closer picture; good-5 eight clubs; good-6 sound made in code (nobody
 has judged it by ear yet); good-7 the main picture with a real choice, crests, fixture list and new sweepers; good-8 this:
@@ -13,16 +13,32 @@ has judged it by ear yet); good-7 the main picture with a real choice, crests, f
 - A winter saved by good-7 loads and goes on at the new lengths (tests/winters-saved-by-good-7.json holds real ones).
 - Checked on the page: a four-end match with its bills, and a whole eight-end match, no errors and nothing stuck.
 
-**The files in `screenshots/` still show the old look, from before the clearer ice. They must be retaken before the next submission.**
+`good-9` is the clearer ice (below). `good-10`, Dec 31, is the bigger ice and the last stone of the final:
+- The ice window is 1280 x 636, 79.5% of the picture, and 75.7% with the TAKE ONE or BLANK card on it (good-9: 1114 x 576, 62.7%). Worked out from
+  the sizes on screen and held by tests/screen.test.mjs. The tower, the bench and the neighbours stand along the far wall; the chimney and its smoke are gone.
+- Signs stand on the ice before the hog line, and move to the lower corner when a stone or the throw is in the way (`placeSigns`).
+- The whole sheet in small shows on the plank only until the stone reaches the ice in view.
+- A chipped stone has one label with its real effect on this throw. In the last end SWEPT and UNSWEPT give the final score, or a tie and an extra end.
+- The result board leaves half the picture to the ice, with the throw that decided the match drawn on it, or in small if it was in an earlier end.
+- The regrind bill draws the marked stone's draw to the button now and after, both real slides.
+- On a 768 x 480 page no word was under 12 px and no two overlapped, in 4,665 drawn frames of four matches and the bills page.
 
-## The four pictures, all from good-7 (taken again by tests/photograph-the-match.js; all are four-end matches)
+Why a search and its replay played different matches: the skip kept paths under a rounded speed but worked them out from the exact one, so what it had
+thought about before shifted later aims by a hair. It now works from the rounded speed (`cleanPath` in shots-worth-trying.js). Held by
+tests/same-match-every-time.test.mjs and tests/final-moment.test.mjs. Old seeds can play differently from before, and the balance tables below were
+measured before this; they have not been measured again.
+
+Checked before the merge: 91 tests, a four-end match with its bills and an eight-end match on the page, no errors, nothing stuck, and a winter saved
+by good-7 loaded and stayed as it was. The tag is only set if the kit check on its commit, with the good-7 bundle, says 0 failed.
+
+## The four pictures, taken from good-10 by tests/photograph-the-match.js
 The winter is the kept one in tests/winter-for-the-photographs.json.
-1. Match 3, seed 234, end 2, your last stone: TAKE ONE 63% (safe) against BLANK IT 44% (risky), seven stones in play. Swept it stops 0.10 m
-   from the button and scores; unswept it stops short of the house. Played from the first stone; from your third stone of end 2 the player
-   throws with another hand (`changesMind`), found by tests/find-good-moments.mjs.
-2. Match 8 against Fox Alley, seed 34, end 4: your 3 hits rival 7, both chip, 11 cm beside a fresh stone's line.
+1. Match 12, seed 14, end 8 of 8 against Bell Tower, your last stone, 4-6 down, ten stones in play. Your 4 has 3 chips (curls 0.6 m more). Swept you
+   win 7-6, unswept you lose 4-7. Played from the first stone; in end 8 the player throws with other hands (`changesMind`), found by
+   `node tests/find-a-moment-in-the-final.mjs decider`.
+2. Match 12, seed 15, end 8, 4-6: your 1 hits rival 8, both chip, 22 cm beside a fresh stone's line.
 3. The bills before match 8: 53 left in the purse, stone 5 marked for a regrind, ice and sweepers unpaid.
-4. Match 8, seed 25: won 4-2, decided by stone 4 drawing to 0.3 m in end 4, four new chips, 2 of 4 plans made.
+4. Match 8, seed 31, against Fox Alley: won 3-2, decided in end 4 by your stone 3 drawing to 0.1 m, two new chips, 1 of 4 plans made.
 
 ## Balance, Dec 30 (95% margins; the same seeds for every habit)
 Whole winters on good-7's rules, seeds from 1001 (tests/play-winters.mjs):
@@ -90,8 +106,7 @@ The chips are clear. The wins point the right way, but 80 matches can be off by 
 ## Clearer ice (tried on `trial-clear-ice`; the entrant had it merged into main on Dec 30, for good-9)
 Two trial pictures of the same real moment in `.local/trial-pictures/` (not in the repo): `1-final-as-it-looks-now.jpg` from
 main before the merge and `2-final-clearer-ice.jpg` from the branch. Match 12, seed 43, end 6 of 8, 3-3 against Bell Tower, six stones,
-TAKE ONE 62% (safe) against BLANK IT 49% (risky). Found by `tests/find-a-moment-in-the-final.mjs`, which plays every
-stone; `tests/final-moment.test.mjs` replays it. In picture 1 a sweeper hides the rival's stone 4.
+TAKE ONE 62% (safe) against BLANK IT 49% (risky). That moment no longer comes up since good-10. In picture 1 a sweeper hides the rival's stone 4.
 What changed: sweepers a third smaller, stepping aside for stones, paths and the button; stones and paths drawn over
 them; SWEPT and UNSWEPT say what the end would come to, from a full slide and the real scoring; the metres are those
 between the two rings. While a stone runs, the plan, sound sign, waiting sweepers and energy bar go (the bar comes
@@ -165,7 +180,7 @@ worth nothing, and only resting tied with choosing by need, 117 against 124 of 2
     node tests/what-beats-each-club.mjs 80 "Fox Alley"
     node tests/what-wear-costs.mjs 160 "legs at 0.4"
     node .local/kit/cli/makefun.mjs bundle --repo . --only claude --effort medium --mcp "playwright=stdio:npx @playwright/mcp@latest" --out .local/trial.tar.gz --notes "..."
-    node .local/kit/cli/makefun.mjs check --kit .local/kit --repo . --transcripts .local/trial.tar.gz
+    node .local/kit-new/cli/makefun.mjs check --kit .local/kit-new --repo . --transcripts .local/trial.tar.gz
     MAKEFUN_OUTPUT_DIR=out node main.ts
     node --test tests/*.test.mjs
     node tests/find-good-moments.mjs cover 3 231 9 "BLANK," waits     (moment, match, first seed, seeds; also hit, result)
