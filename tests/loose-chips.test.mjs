@@ -229,3 +229,19 @@ test('the rival thinks the same way about the same ice, and another way once pie
   assert.deepEqual(think(wall), think(wall));
   assert.notDeepEqual(think(wall), think([]));
 });
+
+test('once the brooms have pushed pieces aside, what SWEPT shows is where the stone really stops, and UNSWEPT where it would have', () => {
+  const match = startMatch(SHEET, { hammer: 1 });
+  layPieces(match.ice, scatter(-3));
+  throwStone(match, 1, DRAW);
+  const unswept = resultFromHere(match);
+  let swept = null;
+  const stone = match.ice.stones[0];
+  const sweeps = () => stone.x > -6 && stone.x < -2;
+  slideUntilRest(match.ice, sweeps, () => {
+    // SWEPT is where it stops if the brooms come up now, so it is read once they have.
+    if (swept === null && stone.x >= -2) swept = resultFromHere(match);
+  });
+  assert.ok(Math.hypot(swept.stop.x - stone.x, swept.stop.y - stone.y) < 1e-9);
+  assert.ok(stone.x - unswept.stop.x > 0.6, `the pieces would have held it: ${stone.x} and ${unswept.stop.x}`);
+});

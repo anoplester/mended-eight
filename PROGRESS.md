@@ -1,5 +1,31 @@
 # Progress
 
+## In progress: `good-13` on branch `loose-chips` (Dec 31, stopped by a usage limit)
+Not merged, not tagged, not pushed. `good-12` is untouched and stays the fallback.
+
+Done and committed on the branch:
+- A. Loose chips in the physics, the aim line, the results and the rival (`game/src/stones/loose-chips-bend-the-next-stone.js`).
+- B. Setting 1 passed all six, 200 matches each way with the same seeds:
+  1. another shot, weight or line in 36.0% of throws; 2. pieces lying in 66.9%; 3. beats never hits 77.5%, always hits 64.5%
+  (without chips 76.0% and 64.0%); 4. draws and freezes 48.9% (without 49.2%); 5. pushing aside, of 107 throws: better in 3, worse in 25, the same
+  in 79. Better: seed 1001, end 4, stone 9, 94% to win against 85%. Worse: seed 1004, end 4, stone 8, 24% against 61%; 6. thinking 1.06 times.
+  An earlier look of 44 matches, with a rival that aimed badly round pieces, had 52.3% against always hits. The skip was mended, not the physics.
+- **Setting 2 is what the code has now, and its test is not read yet.** Pieces of a hit lie evenly spread, and fly up to 0.85 m instead of 0.75.
+  Results go to `.local/chips-s2*.txt` (run from commit 54e64bb). It must pass all six too, or go back to setting 1. At most one more setting is allowed.
+  Test 5 and the thinking time must be measured again on it if those files do not hold them.
+- C and D. Chips, their label, the CLEAN ICE line, and the roof, wall and streets from above. Ice 65.8%, 62.3% with the choice card; stones 48.2 px.
+- On the page at 768 x 480: smallest word 12 px, no errors, 30 pieces at 17 ms a frame in the middle, 28 ms at the 95th percentile.
+
+Left, in order:
+1. Read setting 2. Full test run on this commit: 123 pass, 1 fails: final-moment, which still looks for the good-12 moment (see 3).
+2. The small distance label ("0 cm") lies over a stone's number during some slides: tests/read-every-word-on-the-page.js lists them. That script stops
+   at 100 seconds, before a match ends, so the bills and result pages are not yet covered by it.
+3. tests/moments.mjs, tests/final-moment.test.mjs and tests/photograph-the-match.js still know good-12's moments. The search for picture 1 is written
+   (`node tests/find-a-moment-in-the-final.mjs bank|bend`) but has found nothing yet: only seed 1 was tried.
+4. Load the physics file second in game/index.html.
+5. Whole four-end match with bills, whole eight-end match, and a good-7 winter, on the page.
+6. The four pictures, PLAN.md, merge, kit check with the good-7 bundle, tag at 0 failed.
+
 ## Now
 `good-7` (806abe8) is on GitHub and was submitted for Round 1 on Dec 30. That tag never moves. `good-3` was the entry before it.
 `good-8` to `good-11` have no tag on GitHub. The entrant asked for `good-12` and main to be pushed on Dec 31. Nothing else is pushed, and nothing is
