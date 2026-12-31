@@ -143,11 +143,20 @@ function disc(pen, x, y, radius) {
   pen.fill();
 }
 
-/** Every stone in play. `turned` spins the one being thrown. */
-export function drawStonesInPlay(pen, stones, turned) {
+/** Every stone in play. `turned` spins the one being thrown; while it runs (`isMoving`) it lies in a soft light and over all the others. */
+export function drawStonesInPlay(pen, stones, turned, isMoving = false) {
+  const placed = placeStones(stones).sort((a, b) => Boolean(a.stone.isThrown) - Boolean(b.stone.isThrown));
   inside(pen, HOUSE, () => {
-    for (const { stone, x, y } of placeStones(stones)) drawStone(pen, ...inHouse(x, y), DRAWN_RADIUS * HOUSE.scale, stone, { turned: stone.isThrown ? turned : 0 });
+    for (const { stone, x, y } of placed) if (isMoving && stone.isThrown) drawSoftLight(pen, ...inHouse(x, y), DRAWN_RADIUS * HOUSE.scale);
+    for (const { stone, x, y } of placed) drawStone(pen, ...inHouse(x, y), DRAWN_RADIUS * HOUSE.scale, stone, { turned: stone.isThrown ? turned : 0 });
   });
+}
+
+function drawSoftLight(pen, x, y, radius) {
+  const light = pen.createRadialGradient(x, y, radius * 0.9, x, y, radius * 2.3);
+  for (const [at, strength] of [[0, 0.95], [0.25, 0.6], [0.6, 0.2], [1, 0]]) light.addColorStop(at, `rgba(255,205,84,${strength})`);
+  pen.fillStyle = light;
+  disc(pen, x, y, radius * 2.3);
 }
 
 /** Draw only within `area`, so nothing on the ice spills over its edge. */

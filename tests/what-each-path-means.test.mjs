@@ -5,7 +5,8 @@ import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { luckFromSeed } from '../game/src/luck/same-seed-same-luck.js';
 import { startPlaying, passTime } from '../game/src/turns/you-and-the-rival-take-turns.js';
 import { distanceToButton, scoreEnd } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
-import { metresApart, sayResult } from '../game/src/turns/what-each-path-means-for-the-end.js';
+import { metresApart, resultFromHere, sayResult } from '../game/src/turns/what-each-path-means-for-the-end.js';
+import { copyIce, createIce, createStone, releaseStone } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { autopilot } from './autopilot.mjs';
 
 test('what a path says is what happens, whether it is swept or left alone', () => {
@@ -71,4 +72,21 @@ test('the words speak from your side, and only the last stone scores', () => {
 test('the metres are the ones between the two rings, and there are none without two rings', () => {
   assert.equal(metresApart({ stop: { x: 0, y: 0 } }, { stop: { x: -3, y: 4 } }), 5);
   assert.equal(metresApart({ stop: { x: 0, y: 0 } }, { stop: null }), null);
+});
+
+test('the one struck stone that gets a line is the one whose going changes the count most', () => {
+  // A rival stone on the button and one of theirs far out: your hit clears the first, and the second does not matter.
+  const ice = createIce(SHEET, [{ ...createStone({ number: 1, team: 1 }), x: 0, y: 0 }, { ...createStone({ number: 2, team: 1 }), x: 1.5, y: 0.9 }, { ...createStone({ number: 3, team: 0 }), x: 0.9, y: -1 }]);
+  const straight = [...Array(80)].map((_, i) => -0.05 + i * 0.0006).map((angle) => {
+    const trial = copyIce(ice);
+    releaseStone(trial, createStone({ number: 4, team: 0 }), { speed: 2.7, angle, turn: 1 });
+    return { ice: trial, result: resultFromHere({ ice: trial, before: ice.stones, sheet: SHEET, hammer: 0, nth: 10 }) };
+  }).find(({ result }) => result.struck.some(({ team, number, stop }) => team === 1 && number === 1 && stop === null) && result.stop && !result.struck.some(({ team }) => team === 0));
+  assert.ok(straight, 'no angle hits it');
+  assert.deepEqual([straight.result.decisive.team, straight.result.decisive.number], [1, 1]);
+  assert.ok(straight.result.struck.includes(straight.result.decisive));
+  // A draw that touches nothing has none.
+  const alone = createIce(SHEET, []);
+  releaseStone(alone, createStone({ number: 4, team: 0 }), { speed: 2.13, angle: -0.03, turn: 1 });
+  assert.equal(resultFromHere({ ice: alone, before: [], sheet: SHEET, hammer: 0, nth: 10 }).decisive, null);
 });

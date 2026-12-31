@@ -6,7 +6,7 @@ import { COLORS, HOUSE, inHouse, write } from './where-things-go-on-screen.js';
 import { inside } from './stones-show-their-number-and-chips.js';
 
 const AIM_FADES_OVER = 2.2;
-export const PATH_COLORS = { swept: '#0b6fae', unswept: '#4a4f73', fresh: '#0d7a48', chipped: '#b3261a' };
+export const PATH_COLORS = { swept: '#0b6fae', unswept: '#5d6388', fresh: '#0d7a48', chipped: '#b3261a' };
 /** Your struck stones and the rival's, dark enough to read on ice. */
 const STRUCK_COLORS = ['#c96d08', '#6a2fc4'];
 
@@ -32,44 +32,36 @@ export function drawAimLine(pen, path, broom) {
   });
 }
 
-/** Swept ice: a wet, bright band as wide as the brooms, with the marks of the strokes fading behind. */
+/** Swept ice: a smooth, polished band a little wider than the stone. */
 export function drawBroomTrail(pen, trail) {
   inside(pen, HOUSE, () => {
     const wide = 2 * DRAWN_RADIUS * HOUSE.scale;
     for (const piece of trail) {
       if (piece.length < 2) continue;
-      stroke(pen, piece, inHouse, 'rgba(40,120,190,.38)', wide * 1.3);
-      stroke(pen, piece, inHouse, 'rgba(255,255,255,.85)', wide * 0.95);
-      pen.lineWidth = 2.5;
-      let next = piece[0].x;
-      let zig = 1;
-      const last = piece.at(-1).x;
-      for (const point of piece) {
-        if (point.x < next) continue;
-        next = point.x + 0.085;
-        const [x, y] = inHouse(point.x, point.y);
-        pen.strokeStyle = `rgba(28,104,168,${0.35 + 0.55 * Math.max(0, 1 - (last - point.x) / 3)})`;
-        pen.beginPath();
-        pen.moveTo(x - 5, y - zig * wide * 0.5);
-        pen.lineTo(x + 5, y + zig * wide * 0.5);
-        pen.stroke();
-        zig = -zig;
-      }
+      stroke(pen, piece, inHouse, 'rgba(96,156,214,.2)', wide * 1.24);
+      stroke(pen, piece, inHouse, 'rgba(255,255,255,.34)', wide * 1.08);
+      stroke(pen, piece, inHouse, 'rgba(255,255,255,.4)', wide * 0.8);
     }
   });
 }
 
-/** A dashed path, and a ring where the stone stops if it stays on the ice. */
-export function drawPathToRest(pen, { points: path, stop }, color) {
+/** Where the stone goes, and a ring where it stops if it stays on the ice. Swept is the strong one; unswept is thin and pale, all but its ring. */
+export function drawPathToRest(pen, { points: path, stop }, isSwept) {
   if (path.length < 2) return;
-  inside(pen, HOUSE, () => stroke(pen, path, inHouse, color, 4.5, [13, 9]));
+  const color = isSwept ? PATH_COLORS.swept : PATH_COLORS.unswept;
+  inside(pen, HOUSE, () => {
+    if (isSwept) {
+      stroke(pen, path, inHouse, 'rgba(255,255,255,.85)', 14);
+      stroke(pen, path, inHouse, color, 8);
+    } else stroke(pen, path, inHouse, 'rgba(93,99,136,.5)', 2.5, [9, 9]);
+  });
   const end = stop;
   if (end === null || end.x < HOUSE.fromX + 0.2) return;
   inside(pen, HOUSE, () => {
     const [x, y] = inHouse(end.x, end.y);
     pen.fillStyle = 'rgba(255,255,255,.45)';
     pen.strokeStyle = color;
-    pen.lineWidth = 4;
+    pen.lineWidth = isSwept ? 6 : 3.5;
     pen.beginPath();
     pen.arc(x, y, DRAWN_RADIUS * HOUSE.scale, 0, 7);
     pen.fill();
@@ -77,24 +69,25 @@ export function drawPathToRest(pen, { points: path, stop }, color) {
   });
 }
 
-/** Where the thrown stone would send the ones it strikes: a thin line in each one's colour, and a faint ring where it stops. */
-export function drawStruckPaths(pen, struck) {
+/** Where the thrown stone would send the one that matters most to the score: a thin line in its colour, and a faint ring where it stops. */
+export function drawStruckPath(pen, { team, points, stop }) {
   inside(pen, HOUSE, () => {
-    for (const { team, points, stop } of struck) {
-      const color = STRUCK_COLORS[team];
-      stroke(pen, points, inHouse, 'rgba(255,255,255,.75)', 7);
-      stroke(pen, points, inHouse, color, 4);
-      if (stop === null) continue;
-      pen.globalAlpha = 0.6;
-      pen.fillStyle = 'rgba(255,255,255,.4)';
-      pen.strokeStyle = color;
-      pen.lineWidth = 4;
-      pen.beginPath();
-      pen.arc(...inHouse(stop.x, stop.y), DRAWN_RADIUS * HOUSE.scale, 0, 7);
-      pen.fill();
+    const color = STRUCK_COLORS[team];
+    stroke(pen, points, inHouse, 'rgba(255,255,255,.7)', 5.5);
+    stroke(pen, points, inHouse, color, 3);
+    if (stop === null) return;
+    // Faint, with a white edge, so it still shows on the blue ring.
+    pen.globalAlpha = 0.7;
+    pen.fillStyle = 'rgba(255,255,255,.4)';
+    pen.beginPath();
+    pen.arc(...inHouse(stop.x, stop.y), DRAWN_RADIUS * HOUSE.scale, 0, 7);
+    pen.fill();
+    for (const [paint, wide] of [['#ffffff', 7], [color, 3.5]]) {
+      pen.strokeStyle = paint;
+      pen.lineWidth = wide;
       pen.stroke();
-      pen.globalAlpha = 1;
     }
+    pen.globalAlpha = 1;
   });
 }
 

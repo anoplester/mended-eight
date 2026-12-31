@@ -16,8 +16,10 @@ import { autopilot, runOn } from './autopilot.mjs';
  * `closeScore` is the most points a side may lead by.
  * 'cover' is a clear TAKE ONE or BLANK. 'decider' is your last stone of the match: won if swept and not if left alone, with `stones` in
  * play, `inRings` of them already in or touching the house, and at least `leastChips` on the stone thrown.
+ * With `clearBy` it must also be easy to see: at most `mostStones` in play, and no two of them, nor a ring and a stone it does not
+ * strike, with middles closer than that many metres.
  */
-export function playTo(game, { seed, moment, keepsChipped, gap = 0, fromEnd = 2, stones = 0, playsFor = null, style = 'full', apart = 0.15, needsOtherHardness = true, closeScore = Infinity, inRings = 0, leastChips = 0, near = [], giveUp = () => false, changesMind = null }) {
+export function playTo(game, { seed, moment, keepsChipped, gap = 0, fromEnd = 2, stones = 0, playsFor = null, style = 'full', apart = 0.15, needsOtherHardness = true, closeScore = Infinity, inRings = 0, leastChips = 0, mostStones = Infinity, clearBy = 0, near = [], giveUp = () => false, changesMind = null }) {
   let pilot = autopilot(seed, { keepsChipped, playsFor, style });
   const { match } = game;
   const changes = [changesMind ?? []].flat();
@@ -33,7 +35,7 @@ export function playTo(game, { seed, moment, keepsChipped, gap = 0, fromEnd = 2,
       if (found) near.push(found);
     }
     if (moment === 'decider' && ['choice', 'aim'].includes(game.phase) && match.nth === STONES_PER_END && match.hammer === 0 && match.endNumber === match.endsToPlay) {
-      const found = throwTheStoneThatDecides(game, { stones, inRings, leastChips });
+      const found = throwTheStoneThatDecides(game, { stones, inRings, leastChips, mostStones, clearBy });
       if (found?.isTaken) return found;
       if (found) near.push(found);
       return null;
@@ -97,7 +99,7 @@ export function winnerAfter(match, end) {
  * The last stone of the match, yours: is there a throw with a chipped stone that wins the match swept and not
  * unswept? Then throw it, up to the picture. The game's own choice of one point or a blank is taken as it comes.
  */
-function throwTheStoneThatDecides(game, { stones, inRings, leastChips }) {
+function throwTheStoneThatDecides(game, { stones, inRings, leastChips, mostStones, clearBy }) {
   const { match, choice } = game;
   const lying = match.ice.stones.filter((stone) => stone.inPlay);
   const moment = {
@@ -106,7 +108,7 @@ function throwTheStoneThatDecides(game, { stones, inRings, leastChips }) {
     // Where every stone lay, to the centimetre: a replay must find them there again.
     lay: lying.map(({ team, number, x, y }) => `${team ? 'rival' : 'your'} ${number}: ${x.toFixed(2)}, ${y.toFixed(2)}`),
   };
-  if (moment.inPlay < stones || moment.inRings < inRings) return moment;
+  if (moment.inPlay < stones || moment.inPlay > mostStones || moment.inRings < inRings || closestTwo(lying) < clearBy) return moment;
   const isGood = ({ end }) => winnerAfter(match, end) === 0;
   const throws = drawsThatNeedTheBrooms(match, lying, { leastChips, isGood, isKept: isGood, isBad: ({ end }) => winnerAfter(match, end) !== 0 });
   moment.draws = throws.length;
@@ -122,8 +124,18 @@ function throwTheStoneThatDecides(game, { stones, inRings, leastChips }) {
   const { slide } = game;
   if (game.phase !== 'slide' || slide.touch !== null || !slide.ifSwept) return moment;
   const [swept, unswept] = [slide.ifSwept, slide.ifUnswept].map(({ team, count }) => ({ team, points: count }));
-  const isTaken = winnerAfter(match, swept) === 0 && winnerAfter(match, unswept) !== 0;
-  return { ...moment, isTaken, swept, unswept, number: held.number, chips: held.chips, freshIsAside: slide.fresh === null ? 0 : slide.unswept.at(-1).y - slide.fresh.at(-1).y };
+  const isClear = clearBy === 0 || isEasyToSee(slide, lying, clearBy);
+  const isTaken = isClear && winnerAfter(match, swept) === 0 && winnerAfter(match, unswept) !== 0;
+  return { ...moment, isTaken, swept, unswept, struck: slide.ifSwept.struck.map(({ team, number }) => `${team ? 'rival' : 'your'} ${number}`), stops: [slide.ifSwept.stop, slide.ifUnswept.stop], number: held.number, chips: held.chips, freshIsAside: slide.fresh === null ? 0 : slide.unswept.at(-1).y - slide.fresh.at(-1).y };
+}
+
+const closestTwo = (stones) => Math.min(...stones.flatMap((a, i) => stones.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
+
+/** Both rings on the ice, apart from each other, clear of every stone that stays put, and the stone itself with nothing beside it. */
+function isEasyToSee({ stone, ifSwept, ifUnswept }, lying, clearBy) {
+  if (!ifSwept.stop || !ifUnswept.stop || closestTwo([ifSwept.stop, ifUnswept.stop]) < 2 * clearBy || closestTwo([stone, ifUnswept.stop]) < clearBy) return false;
+  const moves = (each) => ifSwept.struck.some(({ team, number }) => team === each.team && number === each.number);
+  return lying.every((each) => closestTwo([each, stone]) >= clearBy && closestTwo([each, ifUnswept.stop]) >= clearBy && (moves(each) || closestTwo([each, ifSwept.stop]) >= clearBy));
 }
 
 /** Every draw that is `isGood` when swept and `isBad` when not, the surest first: by itself, that takes the point swept and loses the end unswept. */

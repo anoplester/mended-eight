@@ -17,42 +17,64 @@ const STROKES_A_SECOND = 3.4;
 const STROKE_REACHES = 0.2;
 /** Pixels for each unit of the figure below, by how close the camera is: no taller than they need to be to read as people. */
 const grownUp = () => (HOUSE.scale / 118) * 1.03;
-/** Metres round the middle of a sweeper that the coat, the hat and the boots take up. */
-const BODY = 0.24;
+/** Metres round the middle of a sweeper that the coat, the hat and the boots take up, with the leaning into each stroke. */
+export const BODY = 0.36;
 /** Where one may stand while the pair is at work: metres ahead of the stone, and to its side. The first that is clear is taken. */
-const PLACES = [0.55, 0.7, 0.85, 1].flatMap((aside) => [0.42, 0.6, 0.25, 0.78, 0.05, -0.15].map((ahead) => ({ ahead, aside })));
+const PLACES = [0.6, 0.72, 0.85, 1, 1.15, 1.3].flatMap((aside) => [0.42, 0.6, 0.25, 0.78, 0.05, -0.15, 1, -0.4].map((ahead) => ({ ahead, aside })));
 /** How fast they walk over to a better place, as a share each second. */
-const WALKS_OVER = 5;
+const WALKS_OVER = 7;
+/** Metres they keep to spare, and how far ahead they look, so they set out before they are in the way. */
+const TO_SPARE = 0.06;
+const LOOKS_AHEAD = 0.25;
 const standing = new WeakMap();
 
 /** How tired a pair looks, 0 to 1, from the strength it has left. */
 const wearinessAt = (energy) => Math.max(0, Math.min(1, (0.75 - energy) / 0.6));
 
-/** How much a body standing here would hide: stones, the two paths and their rings, and the button. */
-function hides(at, clearOf) {
-  return clearOf.reduce((sum, [x, y, radius]) => sum + Math.max(0, radius + BODY - Math.hypot(at.x - x, at.y - y)), 0);
+/** How much a body standing here would hide of these places. */
+export function hides(at, places, spare = 0) {
+  return places.reduce((sum, [x, y, radius]) => sum + Math.max(0, radius + BODY + spare - Math.hypot(at.x - x, at.y - y)), 0);
 }
 
-/** Each sweeper keeps to a side of the stone and stands where nothing is hidden, stepping over as the stone moves on. */
-function placeThePair(slide, clearOf, seconds) {
+/**
+ * Each sweeper keeps to a side of the stone and stands where nothing is hidden, walking over as the stone moves on. Answers
+ * { ahead, aside, isOut } for both: with no room anywhere on that side, one steps off the ice (`isOut` false).
+ */
+export function placeThePair(slide, { never, rather }, seconds) {
   const known = standing.get(slide);
   const passed = known ? Math.max(0, seconds - known.seconds) : 0;
   const wanted = PAIR.map(({ side }) => {
-    const places = PLACES.map((place) => ({ ...place, hidden: hides(along(slide.stone, slide.heading, place.ahead, side * place.aside), clearOf) }));
-    return places.find(({ hidden }) => hidden === 0) ?? places.reduce((a, b) => (b.hidden < a.hidden ? b : a));
+    const places = PLACES.map((place) => {
+      const [now, soon] = [0, LOOKS_AHEAD].map((further) => along(slide.stone, slide.heading, place.ahead + further, side * place.aside));
+      const isFree = hides(now, never) === 0;
+      return { ...place, isFree, hidden: 10 * (hides(now, never, TO_SPARE) + hides(soon, never.filter(([x, y]) => x !== slide.stone.x || y !== slide.stone.y))) + hides(now, rather) };
+    });
+    const free = places.filter(({ isFree }) => isFree);
+    return free.length === 0 ? null : (free.find(({ hidden }) => hidden === 0) ?? free.reduce((a, b) => (b.hidden < a.hidden ? b : a)));
   });
   const share = 1 - Math.exp(-passed * WALKS_OVER);
-  const now = known ? known.pair.map((was, i) => ({ ahead: was.ahead + (wanted[i].ahead - was.ahead) * share, aside: was.aside + (wanted[i].aside - was.aside) * share })) : wanted;
+  const now = wanted.map((place, i) => {
+    if (place === null) return { ahead: 0.42, aside: 0.85, isOut: false };
+    const there = { ahead: place.ahead, aside: place.aside, isOut: true };
+    const was = known?.pair[i];
+    if (!was?.isOut) return there;
+    const onTheWay = { ahead: was.ahead + (place.ahead - was.ahead) * share, aside: was.aside + (place.aside - was.aside) * share, isOut: true };
+    // Never through a stone or a ring: then they are over there at once.
+    return hides(standsAt(slide, i, onTheWay), never) > 0 ? there : onTheWay;
+  });
   standing.set(slide, { pair: now, seconds });
   return now;
 }
 
+/** Where on the ice sweeper `i` of the pair stands, in metres. */
+export const standsAt = ({ stone, heading }, i, { ahead, aside }) => along(stone, heading, ahead, PAIR[i].side * aside);
+
 /**
- * `reach` is 0 with the brooms up and 1 with them down on the ice. `clearOf` lists the places on the ice nobody may
- * stand on: [x, y, radius] in metres. Answers where the two stand on
+ * `reach` is 0 with the brooms up and 1 with them down on the ice. `clearOf` is what they must
+ * not hide (see placeThePair). Answers where the two stand on
  * screen, and how wide they are.
  */
-export function drawSweepersAtWork(pen, slide, energy, seconds, clearOf = []) {
+export function drawSweepersAtWork(pen, slide, energy, seconds, clearOf) {
   const { stone, heading, reach } = slide;
   const pair = placeThePair(slide, clearOf, seconds);
   const strength = sweepStrength(true, energy * FRESH_ENERGY);
@@ -61,17 +83,18 @@ export function drawSweepersAtWork(pen, slide, energy, seconds, clearOf = []) {
   inside(pen, HOUSE, () => {
     if (reach > 0.4) drawSpray(pen, stone, heading, reach * strength, seconds);
     for (const [i, one] of PAIR.entries()) {
+      if (!pair[i].isOut) continue;
       const beat = seconds * STROKES_A_SECOND * (0.35 + 0.65 * strength) * 2 * Math.PI + i * Math.PI;
       // Tired arms make short strokes as well as slow ones.
       const stroke = Math.sin(beat) * reach * reachesNow;
       const aside = one.side * pair[i].aside;
-      const at = along(stone, heading, pair[i].ahead, aside);
+      const at = standsAt(slide, i, pair[i]);
       const padAt = (push) => along(stone, heading, one.scrubs + (1 - reach) * 0.15, push * STROKE_REACHES + aside * (1 - reach) * 0.6);
       // The whole body goes with the stroke, less so when tired.
-      const body = along(at, heading, 0, stroke * 0.09 * strength);
+      const body = along(at, heading, 0, stroke * 0.05 * strength);
       const trail = reach > 0.4 ? [1, 2, 3, 4, 5].map((late) => padAt(Math.sin(beat - late * 0.34) * reach * reachesNow)) : [];
       drawSweeper(pen, body, padAt(stroke), stone.team, one.wearsBraid, { heading, seconds, reach, weariness: wearinessAt(energy), trail, beat });
-      places.push([...inHouse(at.x, at.y), 30 * grownUp()]);
+      places.push([...inHouse(at.x, at.y), BODY * HOUSE.scale]);
     }
   });
   return places;

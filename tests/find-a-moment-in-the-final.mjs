@@ -1,8 +1,9 @@
 // Looks for a picture of the final (match 12), with your last stone of an end:
 //   choice   end 5 or later, a close score, TAKE ONE and BLANK IT both open
 //   decider  the last end: swept you win the match, unswept you do not, with a full house and a chipped stone
+//   clear    the same with five to seven stones in play, none touching or hiding another, and both rings in the open
 // Run by hand:
-//   node tests/find-a-moment-in-the-final.mjs choice|decider [first seed] [seeds] [minutes]
+//   node tests/find-a-moment-in-the-final.mjs choice|decider|clear [first seed] [seeds] [minutes]
 // Every stone is really played. At each of your throws several hands are tried from where the match stands, and the
 // positions with the most promise are played on. `changesMind` in the answer is the hands that got there, so
 // tests/moments.mjs plays the same match again. Each match has a worker of its own, and only what comes out the same
@@ -42,6 +43,17 @@ const SEARCHES = {
       return lying.length + 0.6 * lying.filter((stone) => touchesHouse(stone, SHEET)).length + 0.3 * Math.min(...bothSides(lying), 3) + open;
     },
   },
+  clear: {
+    wanted: { moment: 'decider', style: 'waits', keepsChipped: true, stones: 5, mostStones: 7, inRings: 2, leastChips: 2, clearBy: 0.5 },
+    ends: [8, 8], lead: [-2, 1], styles: ['full', 'waits', 'fills', 'guards'], hands: 12, kept: 6, looked: 24, endBefore: 8,
+    /** Four to six stones of both sides, well apart, theirs closest and the button open. */
+    promiseOf(lying) {
+      const byDistance = [...lying].sort((a, b) => distanceToButton(a) - distanceToButton(b));
+      const open = byDistance.length > 0 && byDistance[0].team === 1 && distanceToButton(byDistance[0]) > 0.25 ? 2 : 0;
+      const close = lying.flatMap((a, i) => lying.slice(i + 1).filter((b) => Math.hypot(a.x - b.x, a.y - b.y) < 0.5)).length;
+      return Math.min(lying.length, 6) - 1.5 * Math.max(0, lying.length - 6) - 1.5 * close + 0.5 * Math.min(...bothSides(lying), 2) + open;
+    },
+  },
 };
 const bothSides = (lying) => [0, 1].map((team) => lying.filter((stone) => stone.team === team).length);
 
@@ -58,9 +70,9 @@ function countedLuck(seed, asked = 0) {
 
 const copyOf = ({ luck, now, temper, thinker, ...plain }) => ({ ...structuredClone(plain), luck: countedLuck(luck.seed, luck.asked), now, temper });
 
-function tryTheEnd(start, { wanted, styles, hands, kept: most, promiseOf }, tell) {
+function tryTheEnd(start, { looked = LOOKED_AT_LAST, wanted, styles, hands, kept: most, promiseOf }, tell, before = []) {
   const { endNumber: end } = start.match;
-  let kept = [{ game: start, changesMind: [] }];
+  let kept = [{ game: start, changesMind: before }];
   for (const nth of [2, 4, 6, 8]) {
     const next = [];
     for (const { game, changesMind } of kept) {
@@ -72,7 +84,7 @@ function tryTheEnd(start, { wanted, styles, hands, kept: most, promiseOf }, tell
         next.push({ game: trial, changesMind: [...changesMind, change], worth: promiseOf(trial.match.ice.stones.filter((stone) => stone.inPlay)) });
       }
     }
-    kept = next.sort((a, b) => b.worth - a.worth).slice(0, nth === 8 ? LOOKED_AT_LAST : most);
+    kept = next.sort((a, b) => b.worth - a.worth).slice(0, nth === 8 ? looked : most);
   }
   for (const { game, changesMind } of kept) {
     const asked = game.phase;
@@ -91,12 +103,29 @@ function startTheFinal(winter, seed) {
 }
 
 function searchOneMatch(winter, seed, search, tell) {
-  const { wanted, ends, lead } = search;
+  const { wanted, ends, lead, endBefore = 0 } = search;
   const looked = new Set();
+  const isAStart = ({ match, phase }) => {
+    const ahead = match.score[0] - match.score[1];
+    return phase === 'aim' && match.nth === 2 && match.hammer === 0 && ahead >= lead[0] && ahead <= lead[1];
+  };
   const lookAround = (game) => {
     const { match, phase } = game;
-    const ahead = match.score[0] - match.score[1];
-    if (match.endNumber < ends[0] || match.endNumber > ends[1] || phase !== 'aim' || match.nth !== 2 || match.hammer !== 0 || ahead < lead[0] || ahead > lead[1] || looked.has(match.endNumber)) return false;
+    if (endBefore > 0 && match.endNumber === ends[0] - 1 && phase === 'aim' && match.nth <= 2 && !looked.has(match.endNumber)) {
+      // Other hands in the end before bring many more matches to a last end worth looking at.
+      looked.add(match.endNumber);
+      for (let k = 1; k <= endBefore; k += 1) {
+        const change = { end: match.endNumber, nth: match.nth, seed: 700 + k, style: search.styles[k % search.styles.length] };
+        const trial = copyOf(game);
+        const pilot = autopilot(change.seed, { keepsChipped: true, style: change.style });
+        while (trial.phase !== 'result' && !(trial.match.endNumber === ends[0] && trial.phase === 'aim')) {
+          pilot.act(trial);
+          runOn(trial);
+        }
+        if (isAStart(trial)) tryTheEnd(trial, search, tell, [change]);
+      }
+    }
+    if (match.endNumber < ends[0] || match.endNumber > ends[1] || !isAStart(game) || looked.has(match.endNumber)) return false;
     looked.add(match.endNumber);
     tryTheEnd(game, search, tell);
     return match.endNumber === ends[1];
@@ -118,7 +147,7 @@ const inANewWorker = (job, hear) =>
 
 if (isMainThread) {
   const [which, ...numbers] = process.argv.slice(2);
-  if (!(which in SEARCHES)) throw new Error('say which: choice or decider');
+  if (!(which in SEARCHES)) throw new Error('say which: choice, decider or clear');
   const [first = 1, count = 200, minutes = 10] = numbers.map(Number);
   const lanes = Math.min(count, Number(process.env.LANES) || Math.max(1, Math.floor((availableParallelism() * 2) / 3)));
   const stop = setTimeout(() => process.exit(0), minutes * 60000);
