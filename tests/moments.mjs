@@ -194,13 +194,16 @@ function throwOverThePieces(game, { through, shownLater, stones, inRings, mostSt
     const stone = releaseStone(ice, createStone({ ...held, team: 0 }), shot);
     const seconds = [];
     const points = [];
+    // Where the stone was each time another piece had gone aside.
+    const pushes = [];
     slideUntilRest(ice, (now) => {
       points.push({ x: stone.x, y: stone.y });
+      if (points.length % 12 === 0 && stone.x > -5 && now.pieces.filter((piece) => !match.ice.pieces.includes(piece)).length > pushes.length) pushes.push(stone.x);
       const sweeps = stone.x >= from && stone.x < to && !stone.hasTouched;
       if (sweeps) seconds.push(now.seconds);
       return sweeps;
     });
-    return { wins: winnerAfter(match, scoreEnd(ice.stones, SHEET)) === 0, x: stone.x, y: stone.y, stays: stone.inPlay, touched: stone.hasTouched, points, seconds: [seconds[0], seconds.at(-1)], pushed: ice.pieces.filter((piece) => !match.ice.pieces.includes(piece)).length };
+    return { wins: winnerAfter(match, scoreEnd(ice.stones, SHEET)) === 0, x: stone.x, y: stone.y, stays: stone.inPlay, touched: stone.hasTouched, points, pushes, seconds: [seconds[0], seconds.at(-1)], pushed: ice.pieces.filter((piece) => !match.ice.pieces.includes(piece)).length };
   };
   // Rings that lie in the open come first: the picture must show both.
   const inTheOpen = (one, two) => (closestTwo([one, two]) >= 2 * clearBy && lying.every((each) => closestTwo([each, one]) >= clearBy && closestTwo([each, two]) >= clearBy) ? 10 : 0);
@@ -223,14 +226,20 @@ function throwOverThePieces(game, { through, shownLater, stones, inRings, mostSt
         found.push({ turn: idea.turn, pull, line, effect, seconds: bent.seconds, photographAt: effect.from - 0.25, rank: inTheOpen(effect.path.stop, effect.clean.stop) + 2 * effect.aside + 0.5 * effect.short + (run(shot, 9, 9, true).wins ? 0.5 : 0) });
         continue;
       }
-      const to = effect.until + shownLater + 0.05;
-      const swept = run(shot, BROOMS_FROM, to);
+      // Swept all the way, so the way that is drawn is the way it goes.
+      const swept = run(shot, BROOMS_FROM, Infinity);
       const unswept = run(shot, 9, 9);
       // It wins by itself: it knocks nothing away, comes in on a smooth line and stops on red or white.
       if (!swept.wins || swept.touched || swept.pushed < 2 || unswept.wins || Math.hypot(swept.x, swept.y) > SHEET.ringRadii[1] || turnsInItsLastMetre(swept.points) >= TURNS_AT_MOST) continue;
-      if (![-0.002, 0.002].every((slip) => run({ ...shot, speed: shot.speed * (1 + slip) }, BROOMS_FROM, to).wins)) continue;
+      if (![-0.002, 0.002].every((slip) => run({ ...shot, speed: shot.speed * (1 + slip) }, BROOMS_FROM, Infinity).wins)) continue;
+      if (closestTwo([swept, unswept]) < 2 * clearBy || lying.some((each) => closestTwo([each, swept]) < clearBy || closestTwo([each, unswept]) < clearBy)) continue;
+      // The picture is taken where the stone hides nothing, some pieces are pushed already and, best of all, the unswept ring is still ahead.
+      const seen = Array.from({ length: 14 }, (_, i) => effect.until + shownLater - 0.15 * i).filter((x) => x > swept.pushes[1] + 0.1 && x < swept.x - 0.5).map((x) => swept.points.find((point) => point.x >= x))
+        .filter((point) => closestTwo([point, unswept]) >= 1.3 * clearBy && lying.every((each) => closestTwo([each, point]) >= clearBy));
+      if (seen.length === 0) continue;
+      const shown = seen.find(({ x }) => x < unswept.x) ?? seen[0];
       const winsOnCleanIce = run(shot, 9, 9, true).wins;
-      found.push({ turn: idea.turn, pull, line, effect, winsOnCleanIce, seconds: swept.seconds, photographAt: effect.until + shownLater, rank: inTheOpen(swept, unswept) + swept.pushed + effect.short + (winsOnCleanIce ? 20 : 0) });
+      found.push({ turn: idea.turn, pull, line, effect, winsOnCleanIce, seconds: swept.seconds, photographAt: shown.x, rank: swept.pushed + effect.short + (winsOnCleanIce ? 20 : 0) + (shown.x < unswept.x ? 4 : 0) - 0.3 * turnsInItsLastMetre(swept.points) });
     }
   }
   moment.draws = found.length;

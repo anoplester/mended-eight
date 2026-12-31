@@ -36,7 +36,7 @@ export function drawNeighbours(pen, clock, mood, isLastStone = false) {
 function drawOne(pen, one, i, clock, mood) {
   // Up in the air they come nearer to us, and their shadow stays behind.
   const hop = mood === 'cheer' ? Math.abs(Math.sin(clock * 6.5 + i * 1.3)) : 0;
-  const forward = { gasp: -7, groan: 1, lean: 5, cheer: 0, calm: 0.8 * Math.sin(clock * 0.8 + i) }[mood];
+  const forward = { gasp: -5, groan: 1, lean: 5, cheer: 0, calm: 0.8 * Math.sin(clock * 0.8 + i) }[mood];
   pen.save();
   pen.translate(one.x, one.y);
   pen.fillStyle = 'rgba(20,18,56,.5)';
@@ -85,10 +85,10 @@ function drawCoat(pen, { coat, dark }) {
   }
 }
 
-/** Mittens, where the mood puts them: round what they hold, on the boards, in the air, at the mouth or on the hat. */
+/** Mittens, where the mood puts them: round what they hold, on the boards, in the air, flung out or on the hat. */
 function drawArms(pen, { coat, trim, holds }, mood, clock, i) {
   const wave = 3 * Math.sin(clock * 11 + i);
-  const [ahead, aside] = { calm: [14, 12], lean: [15, 17], cheer: [13 + wave, 27], gasp: [15, 5], groan: [5, 11] }[mood];
+  const [ahead, aside] = { calm: [14, 12], lean: [15, 17], cheer: [13 + wave, 27], gasp: [9, 24], groan: [5, 11] }[mood];
   const keeps = holds && (mood === 'calm' || mood === 'lean') ? holds : null;
   for (const side of [-1, 1]) {
     const hand = keeps && side === 1 ? [16, 9] : [ahead, side * aside];

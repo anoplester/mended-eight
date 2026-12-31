@@ -15,7 +15,7 @@ import { drawSweepersAtWork } from './sweepers-scrub-ahead-of-the-stone.js';
 import { drawTape } from './tape-from-the-button-to-the-closest.js';
 import { drawFlash, drawFlyingGranite } from './granite-flies-at-a-hard-hit.js';
 import { drawChipsInTheAir, drawLooseChips, drawWhatPiecesDo } from './loose-chips-on-the-ice.js';
-import { drawLightOnTheIce, drawStonesInPlay } from './stones-show-their-number-and-chips.js';
+import { drawLightOnTheIce, drawStonesInPlay, drawStreaks } from './stones-show-their-number-and-chips.js';
 import { PATH_COLORS, drawAimLine, drawBroomTrail, drawCleanIcePath, drawChippedBesideFresh, drawPathToRest, drawStruckPath, nameARing } from './broom-trail-beside-the-unswept-path.js';
 import { drawChipsBesideTheStone, drawChipsOverTheRack } from './chip-label-beside-the-stone.js';
 import { drawRuleLine, drawScoreboard } from './number-plates-on-the-railing.js';
@@ -56,6 +56,7 @@ export function drawMatch(pen, game) {
   // The paths lie over the brooms and the stones over everyone, so nobody ever hides them.
   if (areBothPathsShown(slide)) drawBothPaths(pen, slide);
   else if (arePiecesAhead(slide)) drawBendAndCleanIce(pen, slide.piecesEffect);
+  if (slide) drawStreaks(pen, match.ice.stones);
   drawStonesInPlay(pen, match.ice.stones, slide?.turned ?? 0);
   if (phase === 'end') drawTape(pen, match.ice.stones, match.sheet);
   if (isPairOut(game)) nameWhatRuns(pen, slide, match.ice, [...people, ...skip]);

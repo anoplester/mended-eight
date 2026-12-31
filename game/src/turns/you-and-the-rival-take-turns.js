@@ -256,8 +256,9 @@ export function firstTouch({ stone, fresh, track }) {
 function noteSweeping(slide, match) {
   const { ice } = match;
   const swept = ice.sweepStrength > 0;
+  // The trail ends at a hit: from there the stone is not led by the brooms.
   if (swept && !slide.isSwept) slide.trail.push([]);
-  if (swept && (slide.steps % TRAIL_EVERY_STEPS === 0 || !slide.isSwept)) slide.trail.at(-1).push({ x: slide.stone.x, y: slide.stone.y });
+  if (swept && slide.touch === null && (slide.steps % TRAIL_EVERY_STEPS === 0 || !slide.isSwept)) slide.trail.at(-1).push({ x: slide.stone.x, y: slide.stone.y });
   if (swept && !slide.stone.hasTouched && slide.stone.inPlay && slide.steps % GAIN_EVERY_STEPS === 0) {
     slide.gained = Math.max(0, stopOnOpenIce(ice) - slide.openStop);
     slide.swept = pathOf(ice);

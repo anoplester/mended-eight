@@ -47,9 +47,17 @@ function drawHeap(pen, heap) {
   const reach = NEARLY_TOUCH * HOUSE.scale;
   const size = PIECE_SIZE * HOUSE.scale;
   const links = spots.flatMap((a, i) => spots.slice(i + 1).filter((b) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) < reach).map((b) => [a.at, b.at]));
+  // Three that lie round a small gap have rubble in it too.
+  const gaps = spots.flatMap((a, i) => spots.slice(i + 1).flatMap((b, j) => spots.slice(i + j + 2).map((c) => [a.at, b.at, c.at]))).filter((three) => three.every(([x, y], i) => Math.hypot(x - three[(i + 1) % 3][0], y - three[(i + 1) % 3][1]) < 1.75 * reach));
   pen.lineCap = 'round';
   for (const [color, dx, dy, wider] of [['rgba(24,22,60,.5)', 4, 5, 3], ['#23242f', 0, 0, 3.4], ['#5d6372', 0, 0, 0]]) {
     pen.strokeStyle = color;
+    pen.fillStyle = color;
+    for (const three of gaps) {
+      pen.beginPath();
+      for (const [x, y] of three) pen.lineTo(x + dx, y + dy);
+      pen.fill();
+    }
     pen.lineWidth = size * 1.25 + wider;
     for (const [[ax, ay], [bx, by]] of links) {
       pen.beginPath();

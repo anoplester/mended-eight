@@ -19,6 +19,7 @@ import { isLastStone, isSeenAtOnce, pathsShown, whatMustShow } from '../game/src
 import { BODY, placeThePair, standsAt } from '../game/src/screen/sweepers-scrub-ahead-of-the-stone.js';
 import { drawPullOnTheScale, drawWeightScale, placeOnScale } from '../game/src/screen/called-weight-and-tired-sweepers.js';
 import { SKIP_BODY, STANDS_AT, roomForTheSkip, whatTheSkipLeavesClear } from '../game/src/screen/rival-skip-behind-the-house.js';
+import { streaksBehind } from '../game/src/screen/stones-show-their-number-and-chips.js';
 import { heapsOf } from '../game/src/screen/loose-chips-on-the-ice.js';
 import { streetBehindTheHouse } from '../game/src/screen/streets-far-below.js';
 import { brushStrokes, drawPathToRest, isRunOver, nameARing } from '../game/src/screen/broom-trail-beside-the-unswept-path.js';
@@ -149,6 +150,13 @@ test('pieces that nearly touch are drawn as one heap, and none is left out', () 
   const at = (x, y) => ({ x, y, shape: 0.5 });
   const heaps = heapsOf([at(0, 0), at(0.36, 0), at(1, 1), at(0.18, 0)]);
   assert.deepEqual(heaps.map((heap) => heap.length).sort(), [1, 3]);
+});
+
+test('a struck stone leaves streaks behind it, longer the faster it runs; the thrown one and a slow one none', () => {
+  const at = (vx, more = {}) => streaksBehind({ x: 0, y: 0, vx, vy: 0, isThrown: false, inPlay: true, ...more });
+  const long = (vx) => at(vx)[1][0].x - at(vx)[1][1].x;
+  assert.ok(at(1).every((line) => line.every(({ x }) => x < 0)) && long(2) > 1.9 * long(1));
+  assert.deepEqual([at(0.1), at(2, { isThrown: true }), at(2, { inPlay: false })], [[], [], []]);
 });
 
 test('the brush marks lie across the way swept, within its edges, all along it', () => {

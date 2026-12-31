@@ -81,7 +81,7 @@ function drawSkip(pen, color, mood, clock) {
   pen.moveTo(-6, -18);
   pen.quadraticCurveTo(-11, 0, -6, 18);
   pen.stroke();
-  const hands = { calm: [[17, 14], [19, -8]], gasp: [[13, 6], [13, -6]], cheer: [[4, 10], [4, -10]], groan: [[18 + wave, 14], [12 + wave, -27]] }[mood];
+  const hands = { calm: [[17, 14], [19, -8]], gasp: [[11, 25], [11, -25]], cheer: [[4, 10], [4, -10]], groan: [[18 + wave, 14], [12 + wave, -27]] }[mood];
   for (const [i, hand] of hands.entries()) {
     for (const [paint, wide] of [[LINE, 12], [color, 8]]) {
       pen.strokeStyle = paint;
