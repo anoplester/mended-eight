@@ -24,7 +24,7 @@ const PUSHING_COSTS = 0.2;
 const FEWEST_PIECES = 3;
 const MOST_PIECES = 5;
 const FLIES_FROM = 0.08;
-const FLIES_TO = 0.75;
+const FLIES_TO = 0.85;
 const SPREADS = 0.32;
 const KEEPS_FROM_THE_EDGE = 0.12;
 
@@ -32,9 +32,12 @@ const KEEPS_FROM_THE_EDGE = 0.12;
 export function piecesFrom({ x, y, speed, heading }, sheet) {
   const luck = luckFromSeed(Math.round(x * 1e4) * 7919 + Math.round(y * 1e4) * 104729 + Math.round(speed * 1e4));
   const count = FEWEST_PIECES + Math.floor(luck() * (MOST_PIECES - FEWEST_PIECES + 1));
-  return Array.from({ length: count }, () => {
-    const on = FLIES_FROM + (FLIES_TO - FLIES_FROM) * luck();
-    const across = (2 * luck() - 1) * SPREADS;
+  // Each has a stretch of ice of its own, along and across, so they never lie in a heap.
+  const [skips, starts] = [count === 4 ? 3 : 2, Math.floor(luck() * count)];
+  const within = (slot) => (slot + 0.2 + 0.6 * luck()) / count;
+  return Array.from({ length: count }, (_, i) => {
+    const on = FLIES_FROM + (FLIES_TO - FLIES_FROM) * within(i);
+    const across = (2 * within((i * skips + starts) % count) - 1) * SPREADS;
     const limit = sheet.halfWidth - KEEPS_FROM_THE_EDGE;
     return {
       x: Math.min(sheet.backLine, x + heading.x * on - heading.y * across),
