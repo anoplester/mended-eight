@@ -24,7 +24,9 @@ has judged it by ear yet); good-7 the main picture with a real choice, crests, f
 - On a 768 x 480 page no word was under 12 px and no two overlapped, in 17,723 drawn frames of three matches with bills and results
   (tests/read-every-word-on-the-page.js). With 30 pieces on the ice: 17 ms a frame in the middle, 27 ms at the 95th percentile, 36 ms at worst.
 - Checked before the merge: 125 tests, a four-end match with its bills and an eight-end match on the page, no errors, nothing stuck, and a winter saved by
-  good-7 loaded. The tag is only set if the kit check on its commit, with the good-7 bundle, says 0 failed.
+  good-7 loaded.
+- NOT TAGGED YET. Kit check on 59b7a52 with the good-7 bundle: 18 passed, 1 failed. `thinking_reproduces`: 40.3% of the lines are not in that bundle, and 40%
+  is allowed. The bundle is from Dec 30, before those lines were written. It needs a newer bundle, which waits for the entrant's ok.
 
 `good-12`, Dec 31, is the calmer match screen:
 - One scale of five named parts shows the weight, while you pull and while the stone runs: the called part is lit, CALLED is marked above it and
