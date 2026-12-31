@@ -6,9 +6,9 @@ const BAND = { x: 6, y: PLANK.y + 4, width: 1268, height: PLANK.height - 8 };
 
 export function drawBigNews(pen, { headline, below = '', color = COLORS.warm }) {
   sign(pen, BAND, { slate: '#17111f', frame: color, snow: false });
-  const size = sizeToFit(pen, headline, BAND.width - 40, below ? 50 : 66);
-  write(pen, headline, BAND.x + BAND.width / 2, BAND.y + (below ? 43 : 64), { size, weight: 900, align: 'center', color });
-  if (below) write(pen, below, BAND.x + BAND.width / 2, BAND.y + 71, { size: sizeToFit(pen, below, BAND.width - 40, 27), weight: 800, align: 'center' });
+  const size = sizeToFit(pen, headline, BAND.width - 40, below ? 46 : 66);
+  write(pen, headline, BAND.x + BAND.width / 2, BAND.y + (below ? 39 : 64), { size, weight: 900, align: 'center', color });
+  if (below) write(pen, below, BAND.x + BAND.width / 2, BAND.y + 70, { size: sizeToFit(pen, below, BAND.width - 40, 33), weight: 800, align: 'center' });
 }
 
 export function hardHitNews({ chipped, effect }) {
