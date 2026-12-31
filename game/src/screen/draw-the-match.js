@@ -14,7 +14,7 @@ import { drawRivalSkip, whatTheSkipLeavesClear } from './rival-skip-behind-the-h
 import { drawSweepersAtWork } from './sweepers-scrub-ahead-of-the-stone.js';
 import { drawTape } from './tape-from-the-button-to-the-closest.js';
 import { drawFlash, drawFlyingGranite } from './granite-flies-at-a-hard-hit.js';
-import { drawChipsInTheAir, drawLooseChips, drawWhatPiecesDo } from './loose-chips-on-the-ice.js';
+import { drawChipsInTheAir, drawLooseChips, drawTheirPieces, drawWhatPiecesDo } from './loose-chips-on-the-ice.js';
 import { drawLightOnTheIce, drawStonesInPlay, drawStreaks } from './stones-show-their-number-and-chips.js';
 import { PATH_COLORS, drawAimLine, drawBroomTrail, drawCleanIcePath, drawChippedBesideFresh, drawPathToRest, drawStruckPath, nameARing } from './broom-trail-beside-the-unswept-path.js';
 import { drawChipsBesideTheStone, drawChipsOverTheRack } from './chip-label-beside-the-stone.js';
@@ -35,7 +35,7 @@ export function drawMatch(pen, game) {
   const isPlaying = !['plan', 'end', 'result'].includes(phase);
   const yours = isPlaying && (slide ? slide.stone.team === YOU : isYourTurn(game));
   const mood = howTheRoofFeels(game);
-  drawRooftop(pen, game.clock, mood, match.sets[YOU].reduce((sum, stone) => sum + stone.chips, 0), isLastStone(game));
+  drawRooftop(pen, game.clock, mood, match.sets[YOU].reduce((sum, stone) => sum + stone.chips, 0), isLastStone(game), slide?.stone.inPlay ? inHouse(slide.stone.x, slide.stone.y)[0] : null);
   if (phase === 'plan' && match.endNumber === 1) drawRuleLine(pen);
   drawScoreboard(pen, match, game.rivalName, phase === 'aim');
   if (phase === 'result') {
@@ -51,8 +51,10 @@ export function drawMatch(pen, game) {
   drawLooseChips(pen, match.ice, game.hardHit, slide ? match.piecesBefore : null);
   if (path) drawAimLine(pen, path, game.line);
   if (game.hardHit) drawFlash(pen, game.hardHit);
-  const skip = drawRivalSkip(pen, game, mood, whatTheSkipLeavesClear(match.ice.stones, pathsShown(slide)));
+  const skip = drawRivalSkip(pen, game, howTheSkipFeels(mood, slide), whatTheSkipLeavesClear(match.ice.stones, pathsShown(slide)));
   const people = isPairOut(game) ? drawSweepersAtWork(pen, slide, match.ice.sweeperEnergy / FRESH_ENERGY, match.ice.seconds, whatMustShow(game)) : [];
+  // Over the brooms: these pieces are why the stone left alone stops short.
+  if (people.length > 0) drawTheirPieces(pen, piecesThatExplain(game));
   // The paths lie over the brooms and the stones over everyone, so nobody ever hides them.
   if (areBothPathsShown(slide)) drawBothPaths(pen, slide);
   else if (arePiecesAhead(slide)) drawBendAndCleanIce(pen, slide.piecesEffect);
@@ -87,6 +89,13 @@ const areBothPathsShown = (slide) => Boolean(slide?.ifSwept) && (slide.isSwept |
 /** The ways drawn on the ice now, each { points, stop }. */
 export const pathsShown = (slide) => (areBothPathsShown(slide) ? [slide.ifSwept, slide.ifUnswept, slide.ifSwept.decisive].filter(Boolean) : arePiecesAhead(slide) ? [slide.piecesEffect.path, slide.piecesEffect.clean] : []);
 
+/** The other way round from the roof. While the brooms decide a throw, by where the end would stand with them. */
+export function howTheSkipFeels(mood, slide) {
+  if (mood === 'gasp') return 'gasp';
+  if (areBothPathsShown(slide)) return slide.ifSwept.team === YOU ? 'worry' : slide.ifSwept.team === null ? 'calm' : 'joy';
+  return { cheer: 'worry', groan: 'joy' }[mood] ?? 'calm';
+}
+
 /** Until the stone has crossed the last of them. */
 const arePiecesAhead = (slide) => Boolean(slide?.piecesEffect) && slide.touch === null && slide.stone.inPlay && slide.stone.x < slide.piecesEffect.until;
 
@@ -102,14 +111,26 @@ function drawBothPaths(pen, { ifSwept, ifUnswept }) {
   drawPathToRest(pen, ifSwept, true);
 }
 
+/** Metres from the way left alone within which a piece, pushed aside or not, belongs to what UNSWEPT says about it. */
+const EXPLAINS_WITHIN = 0.45;
+
+/** While UNSWEPT says that pieces stop the stone: those pieces, wherever the brooms have pushed them by now. */
+export function piecesThatExplain({ match, slide }) {
+  if (!slide?.whyUnswept || !areBothPathsShown(slide)) return [];
+  const { from, until, path } = slide.piecesFromTheStart;
+  const way = path.points.filter(({ x }) => x > from - EXPLAINS_WITHIN && x < until + EXPLAINS_WITHIN);
+  return match.ice.pieces.filter((piece) => way.some(({ x, y }) => Math.hypot(x - piece.x, y - piece.y) < EXPLAINS_WITHIN));
+}
+
 /**
- * Places on the ice, [x, y, radius] in metres: `never` are the stones, where they are drawn, and the end rings, which no sweeper may stand on;
+ * Places on the ice, [x, y, radius] in metres: `never` are the stones, where they are drawn, the end rings and the pieces that explain UNSWEPT, which no sweeper may stand on;
  * `rather` the button, the paths and the loose granite, which they keep off if they can.
  */
-export function whatMustShow({ match, slide }) {
+export function whatMustShow(game) {
+  const { match, slide } = game;
   const paths = areBothPathsShown(slide) ? [slide.ifSwept, slide.ifUnswept, slide.ifSwept.decisive].filter(Boolean) : [];
   return {
-    never: [...placeStones(match.ice.stones).map(({ x, y }) => [x, y, DRAWN_RADIUS]), ...paths.filter(({ stop }) => stop).map(({ stop }) => [stop.x, stop.y, DRAWN_RADIUS])],
+    never: [...placeStones(match.ice.stones).map(({ x, y }) => [x, y, DRAWN_RADIUS]), ...paths.filter(({ stop }) => stop).map(({ stop }) => [stop.x, stop.y, DRAWN_RADIUS]), ...piecesThatExplain(game).map(({ x, y }) => [x, y, 0.08])],
     rather: [[0, 0, 0.4], ...[...match.ice.pieces, ...match.ice.newPieces].map(({ x, y }) => [x, y, 0.14]), ...paths.flatMap(({ points }) => points.filter((point) => point.x > slide.stone.x - 1).map((point) => [point.x, point.y, 0.03]))],
   };
 }
@@ -130,12 +151,14 @@ function nameWhatRuns(pen, slide, { stones, pieces }, people) {
   const [from, y] = inHouse(stone.x, stone.y);
   const [to] = inHouse(-SHEET.houseRadius, 0);
   const lane = { from: from - ring, to, top: Math.min(y, inHouse(0, 0)[1]) - ring, bottom: Math.max(y, inHouse(0, 0)[1]) + ring };
+  // A name always stands beside its ring; if it must lie over something, then never over these.
+  const never = [...spots(stones.filter((each) => each.inPlay), ring), ...spots(stops, ring)];
   let taken = [];
   for (const [path, name, color] of [[ifSwept, 'SWEPT', PATH_COLORS.swept], [ifUnswept, 'UNSWEPT', PATH_COLORS.unswept]]) {
     const stop = path?.stop;
-    if (isTold && stop && stop.x > HOUSE.fromX + 0.2) taken = [...taken, ...nameARing(pen, stop, name, color, [...hidden, ...taken], lane, { why: path === ifUnswept ? slide.whyUnswept : null })];
+    if (isTold && stop && stop.x > HOUSE.fromX + 0.2) taken = [...taken, ...nameARing(pen, stop, name, color, hidden, lane, { why: path === ifUnswept ? slide.whyUnswept : null, never: [...never, ...taken] })];
   }
-  if (bend?.clean.stop) taken = [...taken, ...nameARing(pen, bend.clean.stop, 'CLEAN ICE', PATH_COLORS.unswept, [...hidden, ...taken], lane)];
+  if (bend?.clean.stop) taken = [...taken, ...nameARing(pen, bend.clean.stop, 'CLEAN ICE', PATH_COLORS.unswept, hidden, lane, { never })];
   // What lies on the ice comes first: the stone's own chips are told only if there is room for both.
   if (arePiecesAhead(slide)) taken = [...taken, ...drawWhatPiecesDo(pen, slide.piecesEffect, pieces, [...hidden, ...taken], lane)];
   drawChipsBesideTheStone(pen, slide, [...hidden, ...taken, ...spots(pieces, 14)], lane);

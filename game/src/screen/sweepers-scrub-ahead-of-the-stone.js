@@ -1,26 +1,27 @@
-// Two sweepers for each side, one with a braid. They walk with the
+// Two sweepers for each side, no two alike. They walk with the
 // stone and scrub the ice just ahead of it, throwing their shoulders into every stroke. As they tire the strokes
 // slow, their heads drop and they puff.
 import { FRESH_ENERGY, sweepStrength } from '../sweeping/sweeping-bends-the-line.js';
 import { HOUSE, inHouse } from './where-things-go-on-screen.js';
 import { inside } from './stones-show-their-number-and-chips.js';
-import { drawSweeperFromAbove } from './a-sweeper-seen-from-above.js';
+import { drawSweeperLeaning } from './a-sweeper-leaning-on-the-broom.js';
+import { cloth } from './painted-in-warm-light.js';
 
 /** Broom pads, in each side's colour. */
 const PADS = ['#ffab2e', '#a765ff'];
 /** Metres: where each stands and scrubs, ahead of the stone and to its side. */
 const PAIR = [
-  { side: -1, scrubs: 0.33, wearsBraid: false },
-  { side: 1, scrubs: 0.47, wearsBraid: true },
+  { side: -1, scrubs: 0.33 },
+  { side: 1, scrubs: 0.47 },
 ];
 const STROKES_A_SECOND = 3.4;
 const STROKE_REACHES = 0.2;
 /** Pixels for each unit of the figure below, by how close the camera is: no taller than they need to be to read as people. */
-const grownUp = () => (HOUSE.scale / 118) * 1.37;
+const grownUp = () => (HOUSE.scale / 118) * 1.16;
 /** Metres round the middle of a sweeper that the coat, the hat and the boots take up, with the leaning into each stroke. */
-export const BODY = 0.44;
+export const BODY = 0.56;
 /** Where one may stand while the pair is at work: metres ahead of the stone, and to its side. The first that is clear is taken. */
-const PLACES = [0.68, 0.8, 0.93, 1.06, 1.2, 1.35].flatMap((aside) => [0.42, 0.6, 0.25, 0.78, 0.05, -0.15, 1, -0.4].map((ahead) => ({ ahead, aside })));
+const PLACES = [0.86, 0.96, 1.08, 1.2, 1.34, 1.5].flatMap((aside) => [0.2, 0.36, 0.05, 0.52, -0.12, 0.7, -0.3, 0.9, -0.5].map((ahead) => ({ ahead, aside })));
 /** How fast they walk over to a better place, as a share each second. */
 const WALKS_OVER = 7;
 /** Metres they keep to spare, and how far ahead they look, so they set out before they are in the way. */
@@ -54,7 +55,7 @@ export function placeThePair(slide, { never, rather }, seconds) {
   });
   const share = 1 - Math.exp(-passed * WALKS_OVER);
   const now = wanted.map((place, i) => {
-    if (place === null) return { ahead: 0.42, aside: 0.93, isOut: false };
+    if (place === null) return { ahead: 0.42, aside: 1, isOut: false };
     const there = { ahead: place.ahead, aside: place.aside, isOut: true };
     const was = known?.pair[i];
     if (!was?.isOut) return there;
@@ -93,7 +94,7 @@ export function drawSweepersAtWork(pen, slide, energy, seconds, clearOf) {
       // The whole body goes with the stroke, less so when tired.
       const body = along(at, heading, 0, stroke * 0.05 * strength);
       const trail = reach > 0.4 ? [1, 2, 3, 4, 5].map((late) => padAt(Math.sin(beat - late * 0.34) * reach * reachesNow)) : [];
-      drawSweeper(pen, body, padAt(stroke), stone.team, one.wearsBraid, { heading, seconds, reach, weariness: wearinessAt(energy), trail, beat });
+      drawSweeper(pen, body, padAt(stroke), stone.team, { heading, isFar: one.side * heading.x < 0, seconds, reach, weariness: wearinessAt(energy), trail, beat });
       places.push([...inHouse(at.x, at.y), BODY * HOUSE.scale]);
     }
   });
@@ -102,45 +103,24 @@ export function drawSweepersAtWork(pen, slide, energy, seconds, clearOf) {
 
 const along = ({ x, y }, heading, ahead, aside) => ({ x: x + heading.x * ahead - heading.y * aside, y: y + heading.y * ahead + heading.x * aside });
 
-function drawSweeper(pen, at, pad, team, wearsBraid, { heading, seconds, reach, weariness, trail, beat }) {
+function drawSweeper(pen, at, pad, team, { heading, isFar, seconds, reach, weariness, trail, beat }) {
   const [x, y] = inHouse(at.x, at.y);
   const [px, py] = inHouse(pad.x, pad.y);
   const size = grownUp();
-  const facing = Math.atan2(py - y, px - x);
   const lean = Math.atan2(heading.y, heading.x);
-  // Long evening shadow.
-  pen.fillStyle = 'rgba(28,24,72,.3)';
-  pen.beginPath();
-  pen.ellipse(x + 13 * size, y + 10 * size, 25 * size, 17 * size, 0.5, 0, 7);
-  pen.fill();
   // Where the broom has just been, then the broom.
   trail.forEach((spot, late) => {
-    pen.globalAlpha = 0.4 - late * 0.07;
+    pen.globalAlpha = 0.3 - late * 0.055;
     drawBroomHead(pen, ...inHouse(spot.x, spot.y), lean, size, PADS[team]);
   });
   pen.globalAlpha = 1;
-  drawHandle(pen, x, y, px, py, size);
   drawBroomHead(pen, px, py, lean, size, PADS[team]);
-
   pen.save();
   pen.translate(x, y);
-  pen.rotate(facing);
   pen.scale(size, size);
-  // The gloves stay on the handle, however near the pad comes.
-  const hands = Math.min(33, Math.hypot(px - x, py - y) / size - 6);
-  drawSweeperFromAbove(pen, team, { lunge: reach, weary: weariness, beat, seconds, hands, wearsBraid });
+  drawSweeperLeaning(pen, team, { pad: [(px - x) / size, (py - y) / size], isFar, lunge: reach, weary: weariness, beat, seconds });
   pen.restore();
-  if (reach > 0.4 && weariness < 0.7) drawEffort(pen, x, y, facing, size, beat, 1 - weariness);
-  if (weariness > 0.25) drawPuffs(pen, x, y, facing, size, seconds, weariness);
-}
-
-function drawHandle(pen, x, y, px, py, size) {
-  pen.lineCap = 'round';
-  for (const [color, wide, off] of [['rgba(28,24,72,.3)', 4, 5], ['#2a1b16', 5.4, 0], ['#ffe0a3', 3, 0]]) {
-    pen.strokeStyle = color;
-    pen.lineWidth = wide * size * 0.75;
-    line(pen, x + off, y + off, px + off, py + off);
-  }
+  if (weariness > 0.25) drawPuffs(pen, x, y - 30 * size, isFar ? 0.9 : -0.3, size, seconds, weariness);
 }
 
 function drawBroomHead(pen, x, y, lean, size, color) {
@@ -148,27 +128,17 @@ function drawBroomHead(pen, x, y, lean, size, color) {
   pen.translate(x, y);
   pen.rotate(lean);
   pen.scale(size, size);
-  pen.fillStyle = '#1d1524';
+  pen.fillStyle = 'rgba(30,26,84,.34)';
   pen.beginPath();
-  pen.roundRect(-6, -14, 12, 28, 3);
+  pen.roundRect(-5, -14, 15, 33, 5);
   pen.fill();
-  pen.fillStyle = color;
-  pen.fillRect(-3.5, -11.5, 7, 23);
-  pen.restore();
-}
-
-/** Short strokes in the air behind the shoulders at the hardest part of each push. */
-function drawEffort(pen, x, y, facing, size, beat, strength) {
-  const push = Math.abs(Math.cos(beat)) * strength;
-  if (push < 0.5) return;
-  pen.save();
-  pen.translate(x, y);
-  pen.rotate(facing);
-  pen.scale(size, size);
-  pen.strokeStyle = `rgba(29,21,36,${0.75 * push})`;
-  pen.lineWidth = 2.4;
-  pen.lineCap = 'round';
-  for (const around of [1.75, 2.1, -1.75, -2.1]) line(pen, Math.cos(around) * 28, Math.sin(around) * 28, Math.cos(around) * 38, Math.sin(around) * 38);
+  pen.beginPath();
+  pen.roundRect(-7, -16, 14, 32, 5);
+  cloth(pen, color, [-7, -16, 14, 32]);
+  pen.fillStyle = 'rgba(255,250,232,.65)';
+  pen.beginPath();
+  pen.roundRect(-4.5, -13, 3, 22, 1.5);
+  pen.fill();
   pen.restore();
 }
 
@@ -205,11 +175,4 @@ function disc(pen, x, y, radius) {
   pen.beginPath();
   pen.arc(x, y, radius, 0, 7);
   pen.fill();
-}
-
-function line(pen, x0, y0, x1, y1) {
-  pen.beginPath();
-  pen.moveTo(x0, y0);
-  pen.lineTo(x1, y1);
-  pen.stroke();
 }

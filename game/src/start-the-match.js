@@ -105,7 +105,8 @@ function frame(now) {
   sound.hear(game);
   // M works all the time; the sign steps aside while a stone runs.
   if (game?.phase !== 'slide') drawSpeaker(pen, sound.isMuted());
-  if (isSignOut(game)) drawLongMatchSign(pen, waiting !== null);
+  // Between matches the bills need the room; E still works there.
+  if (game && isSignOut(game)) drawLongMatchSign(pen, waiting !== null);
   requestAnimationFrame(frame);
 }
 

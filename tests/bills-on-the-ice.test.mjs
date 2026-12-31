@@ -7,8 +7,8 @@ import { priceOf } from '../game/src/club/purse-never-pays-for-everything.js';
 import { chipBite, payBills, startWinter } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
 import { ICE_DRAG, createIce, createStone, releaseStone, slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { FRESH_ENERGY } from '../game/src/sweeping/sweeping-bends-the-line.js';
-import { asPaidFor, drawOfStone, stoneSpot, stonesThatStandOut } from '../game/src/screen/eight-draws-on-the-ice.js';
-import { billButton, newWinterButton, playButton, signsFor } from '../game/src/screen/three-bills-and-one-small-purse.js';
+import { LABEL, asPaidFor, drawEightDraws, drawOfStone, stoneSpot, stonesThatStandOut } from '../game/src/screen/eight-draws-on-the-ice.js';
+import { EFFECT, billButton, newWinterButton, playButton, signsFor } from '../game/src/screen/three-bills-and-one-small-purse.js';
 import { mark, stoneAt } from '../game/src/screen/pick-which-bills-to-pay.js';
 import { HOUSE, PICTURE, inHouse } from '../game/src/screen/where-things-go-on-screen.js';
 
@@ -101,8 +101,26 @@ test('no two things to press lie over one another, all are in the picture, and t
   assert.equal(stoneAt(700, 400), null);
   const boxes = [billButton(0), billButton(1), playButton, newWinterButton];
   for (const [i, a] of boxes.entries()) {
-    assert.ok(a.y > HOUSE.y + HOUSE.height && a.y + a.height <= PICTURE.height && a.x + a.width <= PICTURE.width);
+    assert.ok((a.y > HOUSE.y + HOUSE.height || a.y + a.height < HOUSE.y) && a.y + a.height <= PICTURE.height && a.x + a.width <= PICTURE.width);
     for (const b of boxes.slice(i + 1)) assert.ok(a.x + a.width < b.x || b.x + b.width < a.x || a.y + a.height < b.y || b.y + b.height < a.y);
   }
   assert.ok((HOUSE.width * HOUSE.height) / (PICTURE.width * PICTURE.height) >= 0.56);
+});
+
+test('what a bill does and how far a stone stops short are the largest words of the bills', () => {
+  // On good-14 they were 29 and 40.
+  assert.ok(EFFECT >= 36 && LABEL >= 52);
+  const said = [];
+  const pen = new Proxy({ measureText: (words) => ({ width: 30 * String(words).length }), fillText: (words, x) => said.push([String(words), x]) }, { get: (it, key) => it[key] ?? (() => {}), set: (it, key, value) => ((it[key] = value), true) });
+  // Only the label: the stones themselves need a canvas to be painted on.
+  const page = pageWith();
+  try {
+    globalThis.OffscreenCanvas = class { getContext() { return new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }); } };
+    drawEightDraws(new Proxy(pen, { get: (it, key) => (/Gradient/.test(String(key)) ? () => ({ addColorStop() {} }) : it[key]) }), page);
+  } finally {
+    delete globalThis.OffscreenCanvas;
+  }
+  const [words, x] = said.find(([each]) => each.endsWith('m short'));
+  // Clear of the stones at the near end.
+  assert.ok(x - 15 * words.length > stoneSpot(1).x + stoneSpot(1).radius, `${x}`);
 });

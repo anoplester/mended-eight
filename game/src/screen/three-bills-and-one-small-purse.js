@@ -12,10 +12,13 @@ export { stoneSpot } from './eight-draws-on-the-ice.js';
 
 const TOP = PLANK.y + 5;
 const HIGH = 77;
+/** How large the words are that say what flood and rest do. */
+export const EFFECT = 37;
 /** The two signs at the rink's edge: 0 is the flood, 1 the rest. */
-export const billButton = (i) => ({ x: 258 + i * 266, y: TOP, width: 256, height: HIGH });
-export const playButton = { x: 1034, y: TOP, width: 236, height: 45 };
-export const newWinterButton = { x: 1072, y: TOP + 49, width: 160, height: 28 };
+export const billButton = (i) => ({ x: 236 + i * 296, y: TOP, width: 288, height: HIGH });
+export const playButton = { x: 1048, y: TOP, width: 222, height: HIGH };
+/** Out of the way under the speaker, with only an arrow going round on it: it asks before it does anything. */
+export const newWinterButton = { x: 10, y: 44, width: 98, height: 33 };
 
 const sweepAdds = remember((legs) => fullSweepAdds(legs));
 
@@ -38,30 +41,47 @@ export function drawBetweenMatches(pen, page) {
     const left = winter.purse - priceOf(choice);
     drawRegrindPrice(pen, left);
     signsFor(winter, choice).forEach((each, i) => drawEdgeSign(pen, each, billButton(i), left));
-    write(pen, 'PURSE', 800, TOP + 48, { size: 28, weight: 900 });
-    write(pen, String(left), 1012, TOP + 67, { size: 82, weight: 900, align: 'right', color: COLORS.warm });
+    write(pen, 'PURSE', 832, TOP + 49, { size: 27, weight: 900 });
+    write(pen, String(left), 1034, TOP + 67, { size: 78, weight: 900, align: 'right', color: COLORS.warm });
   }
-  button(pen, newWinterButton, asksAgain ? 'SURE?' : 'NEW WINTER', { size: 20, slate: '#3a3350', color: asksAgain ? COLORS.bad : COLORS.quiet });
-  button(pen, playButton, isOver ? 'PLAY AGAIN' : `MATCH ${winter.played + 1}`, { size: 32, slate: COLORS.warm, color: COLORS.ink });
+  button(pen, newWinterButton, asksAgain ? 'SURE?' : '', { size: 22, slate: COLORS.panel, color: COLORS.bad });
+  if (!asksAgain) drawRoundAgain(pen, newWinterButton);
+  button(pen, playButton, isOver ? 'PLAY AGAIN' : `MATCH ${winter.played + 1}`, { size: isOver ? 32 : 38, slate: COLORS.warm, color: COLORS.ink });
+}
+
+/** An arrow going round: the winter from its start. */
+function drawRoundAgain(pen, box) {
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  pen.strokeStyle = COLORS.quiet;
+  pen.fillStyle = COLORS.quiet;
+  pen.lineWidth = 3;
+  pen.lineCap = 'round';
+  pen.beginPath();
+  pen.arc(x, y, 8, -0.3, 4.6);
+  pen.stroke();
+  pen.beginPath();
+  for (const [dx, dy] of [[3.5, -5.5], [13.5, -5.5], [8.5, 2]]) pen.lineTo(x + dx, y + dy);
+  pen.fill();
 }
 
 /** What a mark on a stone costs, under the stones it is for. */
 function drawRegrindPrice(pen, left) {
-  write(pen, 'REGRIND', 14, TOP + 49, { size: 28, weight: 900 });
-  write(pen, String(REGRIND_ONE_STONE), 236, TOP + 58, { size: 56, weight: 900, align: 'right', color: left >= REGRIND_ONE_STONE ? COLORS.warm : COLORS.bad });
+  write(pen, 'REGRIND', 12, TOP + 49, { size: 27, weight: 900 });
+  write(pen, String(REGRIND_ONE_STONE), 224, TOP + 58, { size: 56, weight: 900, align: 'right', color: left >= REGRIND_ONE_STONE ? COLORS.warm : COLORS.bad });
 }
 
 /** Lit when it is paid, dim when there is nothing to pay for, its price red when the purse cannot. */
 function drawEdgeSign(pen, { name, price, gives, isPaid, isNeeded }, box, left) {
   sign(pen, box, { slate: isPaid ? COLORS.good : COLORS.panel, frame: isPaid ? '#ffffff' : isNeeded ? COLORS.warm : COLORS.panelEdge, snow: false });
   const ink = isPaid ? COLORS.ink : isNeeded ? COLORS.text : '#8f86a5';
-  write(pen, name, box.x + 16, box.y + 35, { size: 28, weight: 900, color: ink });
-  write(pen, String(price), box.x + box.width - 16, box.y + 37, { size: 34, weight: 900, align: 'right', color: isPaid || !isNeeded ? ink : left >= price ? COLORS.warm : COLORS.bad });
-  write(pen, isNeeded ? gives : 'not due', box.x + 16, box.y + 66, { size: 29, weight: 700, color: isPaid ? COLORS.ink : isNeeded ? COLORS.good : '#8f86a5' });
+  write(pen, name, box.x + 15, box.y + 29, { size: 24, weight: 900, color: ink });
+  write(pen, String(price), box.x + box.width - 15, box.y + 32, { size: 32, weight: 900, align: 'right', color: isPaid || !isNeeded ? ink : left >= price ? COLORS.warm : COLORS.bad });
+  // What it does is what you choose by, so it is the largest thing on the sign.
+  write(pen, isNeeded ? gives : 'not due', box.x + 15, box.y + 64, { size: EFFECT, weight: 800, color: isPaid ? COLORS.ink : isNeeded ? COLORS.good : '#8f86a5' });
 }
 
 function button(pen, box, words, { size, slate, color }) {
-  sign(pen, box, { slate, frame: '#ffffff33', snow: false });
+  sign(pen, box, { slate, frame: COLORS.panelEdge, snow: false });
   write(pen, words, box.x + box.width / 2, box.y + box.height / 2 + size * 0.36, { size, weight: 900, align: 'center', color });
 }
 

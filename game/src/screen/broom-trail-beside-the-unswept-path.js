@@ -62,10 +62,9 @@ export function drawBroomTrail(pen, trail) {
     const wide = 2 * DRAWN_RADIUS * HOUSE.scale;
     for (const piece of trail) {
       if (piece.length < 2) continue;
-      stroke(pen, piece, inHouse, 'rgba(52,128,206,.42)', wide * 1.3);
-      stroke(pen, piece, inHouse, '#ffffff', wide * 1.16);
-      stroke(pen, piece, inHouse, '#bfe3fb', wide * 0.98);
-      brushStrokes(piece, DRAWN_RADIUS * 0.92).forEach((mark, i) => stroke(pen, mark, inHouse, i % 3 ? 'rgba(255,255,255,.72)' : 'rgba(92,164,226,.42)', i % 3 ? 2.6 : 1.8));
+      // Wet from the brooms: smooth and deep blue, with a bright edge on the far side and fine brush marks in it.
+      for (const [paint, share] of [['rgba(70,120,205,.12)', 1.42], ['rgba(70,120,205,.2)', 1.26], ['#f6fbff', 1.12], ['#b4d9f7', 1], ['#c9e6fb', 0.7], ['#dcf0fd', 0.36]]) stroke(pen, piece, inHouse, paint, wide * share);
+      brushStrokes(piece, DRAWN_RADIUS * 0.9).forEach((mark, i) => stroke(pen, mark, inHouse, i % 2 ? 'rgba(255,255,255,.55)' : 'rgba(80,146,214,.2)', 1.6));
     }
   });
 }
@@ -152,7 +151,7 @@ export function nameAPlace(pen, { x: metresAlong, y: metresAcross }, name, color
 }
 
 /** How large the line that says why is written. */
-const REASON = 26;
+const REASON = 21;
 const WHY_COLOR = '#33384f';
 
 /**
@@ -174,31 +173,66 @@ export function clearSpot(pen, words, size, spots, hidden, lane, below = null) {
   return spot === undefined ? null : [spot[0], spot[1], half, tall];
 }
 
+/** Pixels between a ring and its name, nearest first, so the line between them is short, and how far round the ring the name may stand. */
+const NAME_IS_OFF = [16, 28, 44, 62];
+const ROUND_THE_RING = 32;
+/** Where each name stood last, as [place round the ring, pixels off], so it does not hop about. */
+const nameStood = new Map();
+
+/** Where a name so wide and tall may stand: right beside the ring at `x`, `y`, all the way round it. Each is [x, y, half, tall, round, off]. */
+export function placesBesideARing([x, y], half, tall) {
+  const ring = DRAWN_RADIUS * HOUSE.scale + 2;
+  return NAME_IS_OFF.flatMap((off) => Array.from({ length: ROUND_THE_RING }, (_, round) => {
+    const [cos, sin] = [Math.cos((round * 2 * Math.PI) / ROUND_THE_RING), Math.sin((round * 2 * Math.PI) / ROUND_THE_RING)];
+    // Pushed out along this direction until the box of words is `off` clear of the ring.
+    let far = ring + off;
+    while (Math.hypot(Math.max(0, Math.abs(cos * far) - half), Math.max(0, Math.abs(sin * far) - tall)) < ring + off) far += 2;
+    return [x + cos * far, y + sin * far, half, tall, round, off];
+  }));
+}
+
 /**
- * A name for a ring, on clear ice only: never on a stone, a person, a path, the button, or the stone's way. A thin line
- * leads to its ring. `why` is a second line under the name, left out where only the name fits. With no clear ice there is no name: the plank says it. Answers the places it covers.
+ * A name for a ring, always right beside it, with a short line between the two. It takes the nearest place that covers nothing: no place in
+ * `hidden` ([x, y, radius]) and not the ice the stone has still to cross (`lane`). With no such place it stands where it covers the least, and never
+ * over a stone's number, a ring or another name (`never`, the same way). `why` is a second line, left out where only the name fits. Answers the places it covers.
  */
-export function nameARing(pen, stop, name, color, hidden, lane, { size = 28, why = null } = {}) {
+export function nameARing(pen, stop, name, color, hidden, lane, { size = 28, why = null, never = [] } = {}) {
   const [x, y] = inHouse(stop.x, stop.y);
-  const spots = [];
-  for (let dx = -260; dx <= 260; dx += 20) for (let dy = -220; dy <= 220; dy += 20) spots.push([x + dx, y + dy, Math.hypot(dx * 0.7, dy)]);
-  const spot = clearSpot(pen, name, size, spots, hidden, lane, why);
-  if (spot === null) return why === null ? [] : nameARing(pen, stop, name, color, hidden, lane, { size });
-  const [cx, cy, half, tall] = spot;
+  const wide = (said, high) => {
+    pen.font = `900 ${high}px "Segoe UI", system-ui, sans-serif`;
+    return pen.measureText(said).width / 2 + 8;
+  };
+  const covers = ([cx, cy, half, tall], places) => places.reduce((sum, [hx, hy, radius]) => sum + Math.max(0, radius - Math.hypot(Math.max(0, Math.abs(hx - cx) - half), Math.max(0, Math.abs(hy - cy) - tall))), 0);
+  const isInView = ([cx, cy, half, tall]) => cx - half > HOUSE.x + 6 && cx + half < HOUSE.x + HOUSE.width - 6 && cy - tall > HOUSE.y + 6 && cy + tall < HOUSE.y + HOUSE.height - 6;
+  const isInTheLane = ([cx, cy, half, tall]) => cx + half > lane.from && cx - half < lane.to && cy + tall > lane.top && cy - tall < lane.bottom;
+  const [stoodRound, stoodOff] = nameStood.get(name) ?? [];
+  const rank = ([, , , , round, off]) => (round === stoodRound && off === stoodOff ? -1 : off + 3 * Math.abs(Math.cos((round * 2 * Math.PI) / ROUND_THE_RING)));
+  const around = (below) => placesBesideARing([x, y], Math.max(wide(name, size), below === null ? 0 : wide(below, REASON)), size / 2 + 4 + (below === null ? 0 : REASON * 0.6)).filter(isInView);
+  const nearestClear = (below) => around(below).filter((place) => !isInTheLane(place) && covers(place, never) === 0 && covers(place, hidden) === 0).sort((a, b) => rank(a) - rank(b))[0];
+  let said = why;
+  let place = why === null ? undefined : nearestClear(why);
+  if (place === undefined) {
+    said = null;
+    place = nearestClear(null) ?? around(null).map((each) => [each, 100 * covers(each, never) + covers(each, hidden) + (isInTheLane(each) ? 20 : 0)]).sort((a, b) => a[1] - b[1])[0]?.[0];
+  }
+  if (place === undefined) return [];
+  const [cx, cy, half, tall, round, off] = place;
+  nameStood.set(name, [round, off]);
   inside(pen, HOUSE, () => {
     const ring = DRAWN_RADIUS * HOUSE.scale + 2;
-    const [nearX, nearY] = [Math.max(cx - half, Math.min(cx + half, x)), cy + Math.sign(y - cy) * tall];
+    const [nearX, nearY] = [Math.max(cx - half + 4, Math.min(cx + half - 4, x)), Math.max(cy - tall + 2, Math.min(cy + tall - 2, y))];
     const long = Math.hypot(nearX - x, nearY - y);
-    if (long > ring + 6) {
-      pen.strokeStyle = color;
-      pen.lineWidth = 3;
+    const ends = [[x + ((nearX - x) * ring) / long, y + ((nearY - y) * ring) / long], [nearX, nearY]];
+    for (const [paint, thick] of [['rgba(255,255,255,.9)', 9], [color, 4.5]]) {
+      pen.strokeStyle = paint;
+      pen.lineWidth = thick;
+      pen.lineCap = 'round';
       pen.beginPath();
-      pen.moveTo(nearX, nearY);
-      pen.lineTo(x + ((nearX - x) * ring) / long, y + ((nearY - y) * ring) / long);
+      for (const end of ends) pen.lineTo(...end);
       pen.stroke();
     }
-    nameOnIce(pen, name, cx, cy + size * 0.36 - (why === null ? 0 : REASON * 0.55), color, 'center', size);
-    if (why !== null) nameOnIce(pen, why, cx, cy + size * 0.36 + REASON * 0.62, WHY_COLOR, 'center', REASON);
+    nameOnIce(pen, name, cx, cy + size * 0.36 - (said === null ? 0 : REASON * 0.55), color, 'center', size);
+    if (said !== null) nameOnIce(pen, said, cx, cy + size * 0.36 + REASON * 0.62, WHY_COLOR, 'center', REASON);
   });
   return [-1, -0.5, 0, 0.5, 1].map((share) => [cx + share * half, cy, tall]);
 }

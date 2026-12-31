@@ -42,7 +42,7 @@ export function playTo(game, { seed, moment, keepsChipped, keepsFresh, through =
       if (found) near.push(found);
     }
     if (moment === 'decider' && ['choice', 'aim'].includes(game.phase) && match.nth === STONES_PER_END && match.hammer === 0 && match.endNumber === match.endsToPlay) {
-      const found = through ? throwOverThePieces(game, { through, shownLater, stones, inRings, mostStones, clearBy }) : throwTheStoneThatDecides(game, { stones, inRings, leastChips, mostStones, clearBy });
+      const found = through ? throwOverThePieces(game, { through, shownLater, stones, inRings, mostStones, clearBy, mostPieces }) : throwTheStoneThatDecides(game, { stones, inRings, leastChips, mostStones, clearBy });
       if (found?.isTaken) return found;
       if (found) near.push(found);
       return null;
@@ -179,7 +179,7 @@ const PLAINLY = { short: 0.5, aside: 0.25 };
  * The last stone of the match, yours and without a chip, over pieces from an earlier hit. Every stop is slid for real: with the brooms
  * and without, and once more as if the ice were clean, so that the pieces are plainly the cause.
  */
-function throwOverThePieces(game, { through, shownLater, stones, inRings, mostStones, clearBy }) {
+function throwOverThePieces(game, { through, shownLater, stones, inRings, mostStones, clearBy, mostPieces }) {
   const { match } = game;
   const lying = match.ice.stones.filter((stone) => stone.inPlay);
   const moment = {
@@ -187,8 +187,11 @@ function throwOverThePieces(game, { through, shownLater, stones, inRings, mostSt
     lay: lying.map(({ team, number, x, y }) => `${team ? 'rival' : 'your'} ${number}: ${x.toFixed(2)}, ${y.toFixed(2)}`),
   };
   const held = match.sets[0].find((stone) => !stone.thrown && stone.chips === 0);
-  const isMixed = [0, 1].every((team) => lying.some((stone) => stone.team === team && touchesHouse(stone, SHEET)));
-  if (!held || !isMixed || match.ice.pieces.length < 3 || moment.inPlay < stones || moment.inPlay > mostStones || moment.inRings < inRings || closestTwo(lying) < clearBy) return moment;
+  // With so few pieces such a throw is rare: other than that, less is asked of the picture.
+  const isRare = mostPieces <= 5;
+  const mostTurns = isRare ? 26 : TURNS_AT_MOST;
+  const isMixed = isRare || [0, 1].every((team) => lying.some((stone) => stone.team === team && touchesHouse(stone, SHEET)));
+  if (!held || !isMixed || match.ice.pieces.length < 3 || match.ice.pieces.length > mostPieces || moment.inPlay < stones || moment.inPlay > mostStones || moment.inRings < inRings || closestTwo(lying) < clearBy) return moment;
   const run = (shot, from, to, isClean = false) => {
     const ice = copyIce(match.ice);
     if (isClean) layPieces(ice, []);
@@ -212,7 +215,7 @@ function throwOverThePieces(game, { through, shownLater, stones, inRings, mostSt
   const found = [];
   for (const idea of shotsWorthTrying(lying, SHEET, 0, match.nth, [held], match.ice.chipBite, match.ice.pieces)) {
     if (idea.kind !== 'draw' && idea.kind !== 'freeze') continue;
-    for (const less of [-0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06]) for (const aside of [-0.3, -0.2, -0.15, -0.1, 0, 0.1, 0.15, 0.2, 0.3]) {
+    for (const less of [...(isRare ? [-0.1, -0.085, -0.07, -0.055, -0.04, -0.03] : []), -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06]) for (const aside of [-0.3, -0.2, -0.15, -0.1, 0, 0.1, 0.15, 0.2, 0.3]) {
       const pull = pullForWeight(idea.weight) - less;
       const angle = idea.angle + Math.atan(aside / -SHEET.releaseLine);
       const weight = weightFromPull(pull);
@@ -237,8 +240,10 @@ function throwOverThePieces(game, { through, shownLater, stones, inRings, mostSt
         // Measured on fewer points, as the drawn way has, wherever those happen to fall.
         const turns = Math.max(...[0, 3, 6, 9].map((from) => turnsInItsLastMetre([...swept.points.filter((_, i) => i % DRAWN_EVERY === from), swept.points.at(-1)])));
         // It wins by itself: it knocks nothing away, comes in on a smooth line and stops on red or white.
-        if (!swept.wins || swept.touched || swept.pushed < 2 || distanceToButton(swept) > SHEET.ringRadii[1] || turns >= TURNS_AT_MOST - 0.5) continue;
+        if (!swept.wins || swept.touched || swept.pushed < Math.min(2, mostPieces / 5) || distanceToButton(swept) > SHEET.ringRadii[1] || turns >= mostTurns - 0.5) continue;
         // Nothing hides anything.
+        // And there is still some way to go when the picture is taken.
+        if (swept.x < at + 0.6) continue;
         const point = swept.points.find(({ x }) => x >= at);
         if (closestTwo([swept, unswept]) < 2 * clearBy || closestTwo([point, unswept]) < 1.2 * clearBy || lying.some((each) => closestTwo([each, swept]) < clearBy || closestTwo([each, point]) < clearBy)) continue;
         if (![-0.002, 0.002].every((slip) => run({ ...shot, speed: shot.speed * (1 + slip) }, BROOMS_FROM, at + 0.05).wins)) continue;
@@ -270,7 +275,7 @@ function throwOverThePieces(game, { through, shownLater, stones, inRings, mostSt
   const [swept, unswept] = [slide.ifSwept, slide.ifUnswept].map(({ team, count }) => ({ team, points: count }));
   // The way that is drawn, not only the one that was looked for.
   const turns = slide.ifSwept.stop ? turnsInItsLastMetre(slide.ifSwept.points) : 180;
-  const isBelievable = turns < TURNS_AT_MOST && slide.ifSwept.struck.length === 0 && slide.ifSwept.stop !== null && distanceToButton(slide.ifSwept.stop) <= SHEET.ringRadii[1];
+  const isBelievable = turns < mostTurns && slide.ifSwept.struck.length === 0 && slide.ifSwept.stop !== null && distanceToButton(slide.ifSwept.stop) <= SHEET.ringRadii[1];
   return { ...told, winsOnCleanIce, turns, why: slide.whyUnswept, swept, unswept, stops: [slide.ifSwept.stop, slide.ifUnswept.stop], isTaken: isBelievable && winsOnCleanIce && isEasyToSee(slide, lying, clearBy) && told.pushed >= 2 && winnerAfter(match, swept) === 0 && winnerAfter(match, unswept) === 1 };
 }
 

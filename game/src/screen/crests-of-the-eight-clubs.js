@@ -4,14 +4,14 @@ const DARK = '#1d1524';
 const PALE = '#fff6e0';
 
 const CRESTS = {
-  'Tannery Row': { color: '#a5522b', sign: drawHide },
-  'Lantern Steps': { color: '#f2c230', sign: drawLantern },
+  'Tannery Row': { color: '#74403a', sign: drawHide },
+  'Lantern Steps': { color: '#8fbf3f', sign: drawLantern },
   'Old Ferry': { color: '#2b7cc9', sign: drawAnchor },
   'Bell Tower': { color: '#7d4fd0', sign: drawBell },
   'Copper Yard': { color: '#1f9d84', sign: drawAnvil },
-  'Bakers Arch': { color: '#f0dcb4', sign: drawLoaf },
+  'Bakers Arch': { color: '#e79ab8', sign: drawLoaf },
   'Chapel Stairs': { color: '#cf2f4e', sign: drawChapel },
-  'Fox Alley': { color: '#ff8426', sign: drawFox },
+  'Fox Alley': { color: '#4a5578', sign: drawFox },
 };
 
 export const crestColor = (name) => CRESTS[name].color;
@@ -75,7 +75,7 @@ function disc(pen, color, x, y, radius) {
 /** A hide pegged out to dry. */
 function drawHide(pen) {
   shape(pen, PALE, [[-8, -34], [0, -28, 8, -34], [14, -22], [32, -30], [30, -14, 19, -6], [18, 8, 30, 20], [16, 20], [8, 34, 0, 36], [-8, 34, -16, 20], [-30, 20], [-18, 8, -19, -6], [-30, -14, -32, -30], [-14, -22]]);
-  stroke(pen, '#a5522b', 5, [[0, -18], [0, 22]]);
+  stroke(pen, '#74403a', 5, [[0, -18], [0, 22]]);
 }
 
 function drawLantern(pen) {
@@ -99,15 +99,15 @@ function drawAnchor(pen) {
 }
 
 function drawBell(pen) {
-  disc(pen, '#ffc93d', 0, -30, 7);
-  shape(pen, '#ffc93d', [[-30, 22], [-20, 12, -19, -6], [-16, -28, 0, -29], [16, -28, 19, -6], [20, 12, 30, 22]]);
+  disc(pen, '#ffe27a', 0, -30, 7);
+  shape(pen, '#ffe27a', [[-30, 22], [-20, 12, -19, -6], [-16, -28, 0, -29], [16, -28, 19, -6], [20, 12, 30, 22]]);
   disc(pen, PALE, 0, 29, 8);
 }
 
 /** An anvil under a hammer's spark. */
 function drawAnvil(pen) {
   shape(pen, DARK, [[-34, -8], [30, -8], [30, 4], [12, 8, 10, 18], [22, 24], [22, 32], [-20, 32], [-20, 24], [-8, 18], [-10, 8, -34, -8]]);
-  for (const [x, y] of [[-18, -32], [0, -40], [18, -32]]) stroke(pen, '#ffb45e', 6, [[x * 0.5, -18], [x, y]]);
+  for (const [x, y] of [[-18, -32], [0, -40], [18, -32]]) stroke(pen, '#ffe9a0', 6, [[x * 0.5, -18], [x, y]]);
 }
 
 function drawLoaf(pen) {
@@ -125,7 +125,7 @@ function drawChapel(pen) {
 
 function drawFox(pen) {
   shape(pen, PALE, [[-36, -34], [-14, -20], [14, -20], [36, -34], [32, 4], [0, 38], [-32, 4]]);
-  shape(pen, '#8f2d10', [[-31, -26], [-13, -14], [0, 10], [13, -14], [31, -26], [27, 0], [14, 4], [0, 28], [-14, 4], [-27, 0]]);
+  shape(pen, '#2c3350', [[-31, -26], [-13, -14], [0, 10], [13, -14], [31, -26], [27, 0], [14, 4], [0, 28], [-14, 4], [-27, 0]]);
   for (const side of [-1, 1]) disc(pen, PALE, side * 13, -4, 4.5);
   disc(pen, DARK, 0, 31, 6);
 }

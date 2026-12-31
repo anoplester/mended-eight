@@ -14,6 +14,21 @@ has judged it by ear yet); good-7 the main picture with a real choice, crests, f
 - A winter saved by good-7 loads and goes on at the new lengths (tests/winters-saved-by-good-7.json holds real ones).
 - Checked on the page: a four-end match with its bills, and a whole eight-end match, no errors and nothing stuck.
 
+`good-15`, Dec 31, finishes the painted look of `trial-painted-light` as the real game, loose pieces kept. No physics, price, match rule or thinking of the rival changed:
+- One light from the upper left on every sign, card, scale and button, and the small picture on the result is cut from the same painted ice (`drawIceInSmall`).
+- The city has tall and low houses by turns (`HOUSES` in streets-far-below.js), water tanks, snowy ledges, lit shops whose light lies on the street, all a little out of focus.
+- No club is near your orange: Fox Alley is slate, Lantern Steps green, Bakers Arch pink, Tannery Row dark leather. A test measures every colour of all eight crests.
+- The rings are painted stronger and the sheen keeps off them, so they stay clean under the evening light.
+- The board is 94 high: end numbers over the boxes, the end being played lit, and a small stone for each throw a side has left (`throwsLeft`: five a side, not the rack).
+- Bills: the club's line, NEW WINTER (now an arrow under the speaker, it still asks SURE?) and the 8 ENDS sign are gone from there; E still opens the long match. Words 19, now 13.
+  What flood and rest do is written at 37 instead of 29, the metres short at 58 instead of 40.
+- Result: heading, cause, always the picture of the throw, new chips, PLANS with marks. Words on the whole screen 27, now 23, all larger. The board is 536 wide, so guards lie under it.
+- The pieces that explain UNSWEPT (`piecesThatExplain`) are drawn over the brooms and no sweeper stands on them. SWEPT and UNSWEPT always stand within 70 px of their own ring with a line to it (`placesBesideARing`).
+- The trial switch `?pieces=none` is gone. `leavesPieces` stays in the match itself, only for tests/do-loose-chips-matter.mjs.
+- Checked before the merge: 141 tests; a four-end match with its bills and an eight-end match on the page, no errors, nothing stuck; a winter saved by good-7 loaded. At
+  768 x 480 no word under 12 px and no two overlapped in 17,666 drawn frames. With 30 pieces: 17 ms a frame in the middle, 19 ms at the 95th percentile, 27 ms at worst. Ice 58.2%.
+- Weak: on the hard-hit picture at 253 x 158 the hit itself is small; on the last stone of an end the board shows no throws left, only five empty places; the result board hides guards.
+
 `good-14`, Dec 31, is about what the pictures show. No physics, price, chip limit, match length or thinking of the rival changed:
 - The view stands further along the sheet: the hog line is 36 px from the left edge, and behind the house 208 px are left for the roof's edge, its low wall and a
   street far below with lit windows, lamps, cars and a tram. Ice 58.2% of the picture, a stone 48.2 px wide at 1280 x 800. No sign stands on the ice any
@@ -88,7 +103,11 @@ measured before this; they have not been measured again.
 
 good-10 was checked the same way, with 91 tests.
 
-## The four pictures, taken from good-14 by tests/photograph-the-match.js
+## Look trial (branch `trial-painted-light`, from good-14, Dec 31): merged as good-15
+Its other two pictures were a last stone with five pieces (first match of winter 20001, end 4, 2-2; held by tests/first-match-moment.test.mjs; it turns 20.7 degrees in its
+last metre) and good-12's final without pieces. Both lost to the picture with 12 pieces.
+
+## The four pictures, the same moments as good-14, taken again for good-15 by tests/photograph-the-match.js
 1. The last stone of the single eight-end match, seed 34, 5-5, six stones and 12 pieces. Stone 5 has no chip. Swept past the pieces it touches nothing, turns 16.4 degrees
    in its last metre, stops in the red ring and wins 6-5. Unswept the pieces stop it 1.2 m short and it loses 5-6; on clean ice it would win with no brooms at all. Nothing
    was loosened. It took 30 minutes of searching, 7 to 8 processes at once; the exact throw and the point to show were then picked in that one position.

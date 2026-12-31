@@ -63,6 +63,6 @@ test('the match comes to the same last stone the search found, though other ends
   assert.ok(turnsInItsLastMetre(ifSwept.points) < TURNS_AT_MOST);
   assert.ok(Math.hypot(ifSwept.stop.x, ifSwept.stop.y) <= SHEET.ringRadii[1]);
   assert.ok(ifUnswept.stop.x < ifSwept.stop.x - 1);
-  assert.equal(game.slide.whyUnswept, 'chips stop it 1.2 m short');
+  assert.equal(game.slide.whyUnswept, 'chips: 1.2 m short');
   assert.equal(game.match.ice.pieces.length, game.match.piecesBefore.length, 'pushed aside, none lost');
 });

@@ -2,6 +2,7 @@
 // before the hog line to just behind the house. Round it lies the snowy roof with its low wall, and beyond the wall, most of all
 // behind the house, the streets far below. Signs stand there too, never on the ice.
 import { SHEET } from '../sheet/sheet-dimensions.js';
+import { cloth, tone } from './painted-in-warm-light.js';
 
 export const PICTURE = { width: 1280, height: 800 };
 
@@ -80,18 +81,26 @@ export function writeWrapped(pen, text, x, y, width, { size = 22, line = size * 
 
 /** A slate sign in a wooden frame with snow along its top: every card in the game stands on the roof as one. */
 export function sign(pen, { x, y, width, height }, { slate = COLORS.panel, frame = COLORS.panelEdge, snow = true } = {}) {
-  pen.fillStyle = 'rgba(10,8,24,.45)';
+  // The same warm light as on the roof: a soft shadow down and to the right, a frame lit along its upper left.
+  for (const [off, dark] of [[12, 0.12], [8, 0.18], [4, 0.26]]) {
+    pen.fillStyle = `rgba(20,14,48,${dark})`;
+    pen.beginPath();
+    pen.roundRect(x + off * 0.8, y + off, width, height, 8);
+    pen.fill();
+  }
   pen.beginPath();
-  pen.roundRect(x + 9, y + 11, width, height, 6);
-  pen.fill();
-  pen.fillStyle = frame;
+  pen.roundRect(x, y, width, height, 7);
+  cloth(pen, frame, [x, y, width, height], { edge: 0.8 });
+  const face = pen.createLinearGradient(x, y, x + width * 0.5, y + height);
+  for (const [at, share] of [[0, 0.13], [0.45, 0], [1, -0.2]]) face.addColorStop(at, tone(slate, share));
+  pen.fillStyle = face;
   pen.beginPath();
-  pen.roundRect(x, y, width, height, 6);
+  pen.roundRect(x + 5, y + 5, width - 10, height - 10, 4);
   pen.fill();
-  pen.fillStyle = 'rgba(255,220,170,.28)';
-  pen.fillRect(x + 3, y + 2, width - 6, 2);
-  pen.fillStyle = slate;
-  pen.fillRect(x + 5, y + 6, width - 10, height - 11);
+  // The frame stands out a little, so it shades the slate along its top and left.
+  pen.fillStyle = 'rgba(10,6,28,.3)';
+  pen.fillRect(x + 5, y + 5, width - 10, 2.5);
+  pen.fillRect(x + 5, y + 5, 2.5, height - 10);
   if (snow) snowAlong(pen, x - 3, y + 3, width + 6, 9);
 }
 

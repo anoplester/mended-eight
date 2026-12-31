@@ -1,10 +1,13 @@
 // The roof round the ice, from above: old snow with footprints and drifts, pipes, vents that steam, the low wall along the
 // edge and the club's own water tower. Darker and softer than the ice, and all of it off the ice, the steam too.
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
+import { cloth, softShadow, tone } from './painted-in-warm-light.js';
 import { CORNER, HOUSE, PICTURE, PLANK, ROOF_EDGE } from './where-things-go-on-screen.js';
 
 const ICE_RIGHT = HOUSE.x + HOUSE.width;
 const ICE_BOTTOM = HOUSE.y + HOUSE.height;
+/** How thick the wooden boards round the ice are, in pixels: along the far side, at the end and along the near side. */
+export const BOARDS = { far: 15, end: 13, near: 13 };
 const TOWER = { x: 1222, y: 644, radius: 48 };
 /** Each vent: where, how large, and which way its steam drifts: over the corner, or out over the street. */
 const VENTS = [
@@ -29,8 +32,8 @@ export function offTheIce(pen, draw) {
 export function paintRoof(pen) {
   const { top, right, thick } = ROOF_EDGE;
   const snow = pen.createLinearGradient(0, top, 0, PLANK.y);
-  snow.addColorStop(0, '#626a9d');
-  snow.addColorStop(1, '#565d92');
+  snow.addColorStop(0, '#717aae');
+  snow.addColorStop(1, '#5a6198');
   pen.fillStyle = snow;
   const areas = [[0, top, right, PLANK.y - top], [right, CORNER.y, PICTURE.width - right, PLANK.y - CORNER.y]];
   for (const area of areas) pen.fillRect(...area);
@@ -47,8 +50,11 @@ export function paintRoof(pen) {
     paintFootprints(pen);
     paintPipes(pen);
     for (const [x, y, wide, deep] of [[60, PLANK.y + 2, 130, 10], [610, PLANK.y + 3, 170, 10], [1000, PLANK.y + 2, 110, 9], [1262, 588, 40, 14], [1150, PLANK.y, 70, 15]]) {
-      blob(pen, x + 4, y + 3, wide, deep, 'rgba(40,40,90,.45)');
-      blob(pen, x, y, wide, deep, '#98a1cd');
+      // A drift: warm on the side of the light, blue on the other.
+      softShadow(pen, x + 8, y + 5, wide * 1.15, deep * 1.3, 0.6);
+      const drift = pen.createLinearGradient(x - wide * 0.6, y - deep, x + wide * 0.6, y + deep);
+      for (const [at, color] of [[0, '#d9d6ea'], [0.4, '#a9b0d8'], [1, '#6d76ab']]) drift.addColorStop(at, color);
+      blob(pen, x, y, wide, deep, drift);
     }
     for (const vent of VENTS) paintVent(pen, vent);
   });
@@ -99,8 +105,11 @@ function paintPipes(pen) {
 }
 
 function paintVent(pen, { x, y, size }) {
-  blob(pen, x + 4, y + 5, size + 2, size, 'rgba(28,26,70,.55)');
-  for (const [part, color] of [[1.12, '#3a3355'], [1, '#9a93b4'], [0.72, '#1d1935']]) blob(pen, x, y, size * part, size * part, color);
+  softShadow(pen, x + 6, y + 7, size * 1.7, size * 1.6, 0.8);
+  pen.beginPath();
+  pen.arc(x, y, size * 1.1, 0, 7);
+  cloth(pen, '#8d88a8', [x - size, y - size, 2 * size, 2 * size]);
+  blob(pen, x, y, size * 0.74, size * 0.74, '#1d1935');
   pen.strokeStyle = '#8d86aa';
   pen.lineWidth = 1.6;
   pen.beginPath();
@@ -140,14 +149,47 @@ function paintLowWall(pen, x, y, wide, deep, isAlong) {
 
 /** The wooden boards that hold the ice in. */
 function paintBoards(pen) {
-  pen.fillStyle = 'rgba(26,24,66,.4)';
-  pen.fillRect(0, ICE_BOTTOM + 6, ICE_RIGHT + 10, 4);
-  pen.fillRect(ICE_RIGHT + 6, HOUSE.y - 2, 4, HOUSE.height + 10);
-  for (const [color, out] of [['#4a2c22', 7], ['#a8693f', 5.4], ['#6d412c', 2.6]]) {
-    pen.fillStyle = color;
-    pen.fillRect(0, HOUSE.y - out, ICE_RIGHT + out, out);
-    pen.fillRect(0, ICE_BOTTOM, ICE_RIGHT + out, out);
-    pen.fillRect(ICE_RIGHT, HOUSE.y - out, out, HOUSE.height + 2 * out);
+  // They stand up from the roof, so they throw a shadow on it, down and to the right.
+  for (const [off, dark] of [[9, 0.14], [6, 0.18], [3, 0.24]]) {
+    pen.fillStyle = `rgba(24,20,62,${dark})`;
+    pen.fillRect(0, ICE_BOTTOM + BOARDS.near, ICE_RIGHT + BOARDS.end + off, off);
+    pen.fillRect(ICE_RIGHT + BOARDS.end, HOUSE.y - BOARDS.far + off, off, HOUSE.height + BOARDS.far + BOARDS.near);
+  }
+  paintBoard(pen, 0, ICE_BOTTOM, ICE_RIGHT + BOARDS.end, BOARDS.near, 0, '#a9673a');
+  paintBoard(pen, ICE_RIGHT, HOUSE.y - BOARDS.far, BOARDS.end, HOUSE.height + BOARDS.far + BOARDS.near, 0, '#a9673a');
+  // Of the far boards the side towards the ice shows too, in shade.
+  paintBoard(pen, 0, HOUSE.y - BOARDS.far, ICE_RIGHT + BOARDS.end, BOARDS.far, 6, '#b8733f');
+}
+
+/** One thick plank after another: the lit edge towards the light, grain, a joint now and then, and `side` pixels of its shaded side. */
+function paintBoard(pen, x, y, wide, tall, side, color) {
+  const isAlong = wide > tall;
+  const deep = (isAlong ? tall : wide) - side;
+  const [across, long] = [isAlong ? pen.createLinearGradient(0, y, 0, y + deep) : pen.createLinearGradient(x, 0, x + deep, 0), isAlong ? wide : tall];
+  for (const [at, share] of [[0, 0.62], [0.16, 0.3], [0.5, 0], [1, -0.3]]) across.addColorStop(at, tone(color, share));
+  pen.fillStyle = across;
+  pen.fillRect(x, y, isAlong ? wide : deep, isAlong ? deep : tall);
+  if (side > 0) {
+    const shade = pen.createLinearGradient(0, y + deep, 0, y + tall);
+    shade.addColorStop(0, tone(color, -0.5));
+    shade.addColorStop(1, tone(color, -0.76));
+    pen.fillStyle = shade;
+    pen.fillRect(x, y + deep, wide, side);
+  }
+  const luck = luckFromSeed(31 + long);
+  const bar = (at, off, run, thick) => (isAlong ? pen.fillRect(x + at, y + off, run, thick) : pen.fillRect(x + off, y + at, thick, run));
+  for (let i = 0; i < long / 9; i += 1) {
+    pen.fillStyle = luck() < 0.5 ? 'rgba(70,28,18,.24)' : 'rgba(255,226,170,.2)';
+    bar(luck() * long, 1.5 + luck() * (deep - 3), 20 + luck() * 80, 0.9);
+  }
+  for (let at = 90 + luck() * 60; at < long; at += 150 + luck() * 40) {
+    pen.fillStyle = 'rgba(48,18,18,.7)';
+    bar(at, 0, 1.6, deep + side);
+    pen.fillStyle = 'rgba(255,232,186,.55)';
+    bar(at + 1.6, 0, 1.2, deep);
+    // Two bolts on each side of the joint.
+    pen.fillStyle = '#4b3140';
+    for (const by of [-7, 8]) bar(at + by, deep * 0.4, 2.4, 2.4);
   }
 }
 
@@ -158,10 +200,10 @@ function paintTower(pen) {
   pen.beginPath();
   pen.rect(ICE_RIGHT + 7, 0, PICTURE.width, PLANK.y);
   pen.clip();
-  blob(pen, x + 9, y + 12, radius, radius, 'rgba(14,12,44,.55)');
-  blob(pen, x, y, radius, radius, '#2b1c2a');
+  softShadow(pen, x + 18, y + 22, radius * 1.3, radius * 1.3, 0.9);
+  blob(pen, x, y, radius, radius, '#4a2a2c');
   const lid = pen.createRadialGradient(x - 12, y - 14, 3, x, y, radius);
-  for (const [at, color] of [[0, '#d98f58'], [0.6, '#8f5138'], [1, '#54302f']]) lid.addColorStop(at, color);
+  for (const [at, color] of [[0, '#f3b87c'], [0.35, '#c67a48'], [0.75, '#8a4a36'], [1, '#4d2a32']]) lid.addColorStop(at, color);
   blob(pen, x, y, radius - 2.5, radius - 2.5, lid);
   pen.strokeStyle = 'rgba(40,20,30,.55)';
   pen.lineWidth = 1.5;
