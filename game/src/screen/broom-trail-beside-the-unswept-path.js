@@ -132,8 +132,20 @@ export function nameARing(pen, stop, name, color, hidden, lane, size = 28) {
   return [-1, -0.5, 0, 0.5, 1].map((share) => [cx + share * half, cy, tall]);
 }
 
+/** Where the gap was written first, so it does not hop about while the stones part. */
+const gapStoodAt = new WeakMap();
+
+/** Beside the gap, above or below the two paths, clear of every stone and of both names. */
+function placeTheGap(pen, words, [gx, y0, y1], [nameX, chippedY, freshY], stones) {
+  const spots = [90, 130, 170, 220, 270, 330].flatMap((aside) => [-aside, aside * 0.7].flatMap((dx) => [70, 100, 130].flatMap((dy) => [[gx + dx, Math.max(y0, y1) + dy, aside + dy], [gx + dx, Math.min(y0, y1) - dy, aside + dy + 1]])));
+  const names = [chippedY, freshY].flatMap((y) => [-150, -90, -30, 30, 90, 150].map((dx) => [nameX + dx, y, 62]));
+  const lying = stones.filter((stone) => stone.inPlay).map((stone) => [...inHouse(stone.x, stone.y), DRAWN_RADIUS * HOUSE.scale + 4]);
+  return clearSpot(pen, words, 60, spots, [...names, ...lying], { from: 0, to: 0, top: 0, bottom: 0 });
+}
+
 /** At a take-out: the line the chipped stone took, the line a fresh one would have, and the gap at the hit. */
-export function drawChippedBesideFresh(pen, { track, fresh, touch }) {
+export function drawChippedBesideFresh(pen, slide, stones) {
+  const { track, fresh, touch } = slide;
   const near = fresh.filter((point) => point.x <= touch.x + 0.02);
   if (near.length < 2) return;
   inside(pen, HOUSE, () => {
@@ -161,7 +173,10 @@ export function drawChippedBesideFresh(pen, { track, fresh, touch }) {
     pen.moveTo(gx, y0);
     pen.lineTo(gx, y1);
     pen.stroke();
-    nameOnIce(pen, `${Math.round(100 * Math.abs(touch.gap))} cm`, gx - 52, Math.max(y0, y1) + 74, COLORS.ink, 'right', 60);
+    const words = `${Math.round(100 * Math.abs(touch.gap))} cm`;
+    if (!gapStoodAt.has(slide)) gapStoodAt.set(slide, placeTheGap(pen, words, [gx, y0, y1], [cx, cy, fy], stones));
+    const spot = gapStoodAt.get(slide);
+    if (spot) nameOnIce(pen, words, spot[0], spot[1] + 21, COLORS.ink, 'center', 60);
   });
 }
 

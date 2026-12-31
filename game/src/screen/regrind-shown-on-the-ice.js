@@ -48,7 +48,7 @@ export function drawRegrindOnTheIce(pen, stone, iceWear, box) {
     }
     pen.setLineDash([]);
     const radius = DRAWN_RADIUS * scale * 1.35;
-    drawStone(pen, ...place(reground.at(-1)), radius, { ...stone, chips: 0, team: 0 });
-    drawStone(pen, ...place(now.at(-1)), radius, { ...stone, team: 0 });
+    drawStone(pen, ...place(reground.at(-1)), radius, { ...stone, chips: 0, team: 0 }, { isNumbered: false });
+    drawStone(pen, ...place(now.at(-1)), radius, { ...stone, team: 0 }, { isNumbered: false });
   });
 }

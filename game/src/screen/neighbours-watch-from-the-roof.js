@@ -117,11 +117,6 @@ function drawFlag(pen, clock, i, isWild) {
   pen.lineTo(18, -18);
   pen.quadraticCurveTo(9, -22 + 3 * Math.sin(clock * 5 + i), 1, -19);
   pen.fill();
-  pen.fillStyle = '#2a1b24';
-  pen.font = '900 11px "Segoe UI", system-ui, sans-serif';
-  pen.textAlign = 'center';
-  pen.textBaseline = 'middle';
-  pen.fillText('8', 9.5, -25.5);
   pen.restore();
 }
 

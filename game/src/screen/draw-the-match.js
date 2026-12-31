@@ -41,7 +41,7 @@ export function drawMatch(pen, game) {
   }
   const path = aimedPath(game);
   placeSigns(game, path ?? slide?.unswept);
-  if (slide) drawPathsOfTheThrow(pen, slide);
+  if (slide) drawPathsOfTheThrow(pen, slide, match.ice.stones);
   const isChoosing = game.choice !== null && match.ends.length < match.endNumber;
   if (path) drawAimLine(pen, path, game.line);
   if (game.hardHit) drawFlash(pen, game.hardHit);
@@ -60,10 +60,10 @@ export function drawMatch(pen, game) {
   drawTheRestOfThePlank(pen, game, yours);
 }
 
-function drawPathsOfTheThrow(pen, slide) {
+function drawPathsOfTheThrow(pen, slide, stones) {
   drawBroomTrail(pen, slide.trail);
   if (slide.touch !== null) {
-    if (slide.fresh !== null && slide.zone === 'TAKE-OUT') drawChippedBesideFresh(pen, slide);
+    if (slide.fresh !== null && slide.zone === 'TAKE-OUT') drawChippedBesideFresh(pen, slide, stones);
     return;
   }
 }
@@ -126,7 +126,7 @@ function drawTheSign(pen, game, yours) {
     if (phase === 'aim' && isNew) drawCallCard(pen, { title: 'YOUR STONE', color: COLORS.you, words: weightFromPull(game.pull) ? 'Let go to throw' : 'Pull back on the ice for weight, up or down for line' });
     return;
   }
-  if (phase === 'thinking') return drawCallCard(pen, { title: 'RIVAL THINKS', color: RIVAL_TEXT });
+  if (phase === 'thinking') return drawCallCard(pen, { title: 'THINKING', color: RIVAL_TEXT });
   if (phase === 'call') drawCallCard(pen, { title: 'RIVAL CALLS', color: RIVAL_TEXT, words: game.call.words });
 }
 
