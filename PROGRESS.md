@@ -27,6 +27,7 @@ has judged it by ear yet); good-7 the main picture with a real choice, crests, f
 - The trial switch `?pieces=none` is gone. `leavesPieces` stays in the match itself, only for tests/do-loose-chips-matter.mjs.
 - Checked before the merge: 141 tests; a four-end match with its bills and an eight-end match on the page, no errors, nothing stuck; a winter saved by good-7 loaded. At
   768 x 480 no word under 12 px and no two overlapped in 17,666 drawn frames. With 30 pieces: 17 ms a frame in the middle, 19 ms at the 95th percentile, 27 ms at worst. Ice 58.2%.
+- KIT CHECK on 901cdb3 (the tag), with the good-7 bundle: 18 passed, 1 failed, `thinking_reproduces` (48.1% of the lines are not in that older bundle, 40% is allowed). The entrant allowed that one failure.
 - Weak: on the hard-hit picture at 253 x 158 the hit itself is small; on the last stone of an end the board shows no throws left, only five empty places; the result board hides guards.
 
 `good-14`, Dec 31, is about what the pictures show. No physics, price, chip limit, match length or thinking of the rival changed:
