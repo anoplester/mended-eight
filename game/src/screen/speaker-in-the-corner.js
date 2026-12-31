@@ -1,7 +1,7 @@
 // A small sign with a speaker in the top left corner, clear of every heading: M, or a click on it, turns the sound off and on.
 import { COLORS, PICTURE, sign, write } from './where-things-go-on-screen.js';
 
-export const speakerButton = { x: 10, y: 3, width: 98, height: 33 };
+export const speakerButton = { x: 10, y: 5, width: 98, height: 33 };
 
 export function drawSpeaker(pen, isMuted) {
   sign(pen, speakerButton, { snow: false });

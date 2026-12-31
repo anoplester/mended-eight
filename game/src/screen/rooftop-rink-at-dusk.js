@@ -11,7 +11,7 @@ import { drawNeighbours } from './neighbours-watch-from-the-roof.js';
 
 const RING_COLORS = ['#2f67ad', '#f4f8fc', '#cf4436', '#f4f8fc'];
 /** Where the top of the far wall is. */
-export const PARAPET = 53;
+export const PARAPET = 62;
 /** The tower stands behind the wall, at the right edge. */
 const TOWER = { x: 1238, size: 0.46 };
 /** Sharper than the page on most screens, so it stays crisp when the picture is scaled up. */
@@ -281,7 +281,7 @@ function paintDrift(pen) {
 function paintWaterTower(pen) {
   const [x, ground] = [0, 236];
   pen.save();
-  pen.translate(TOWER.x, -3);
+  pen.translate(TOWER.x, 5);
   pen.scale(TOWER.size, TOWER.size);
   pen.strokeStyle = '#2b1c2a';
   pen.lineWidth = 7;

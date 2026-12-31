@@ -5,18 +5,33 @@ import { isMatchOver, removedSafeGuard, scoreEnd, teamToThrow } from '../rules/c
 import { copyIce, slideOneStep } from '../stones/heavy-stones-slide-and-curl.js';
 
 const POINT_EVERY_STEPS = 12;
+/** A stone knocked no further than this, in metres, is not worth a line on the ice. */
+const MOVED_FAR = 0.5;
 
-/** Answers { points, stop, team, count }: its path, where it lies in the end (null if off the ice), and who would count how many. */
+/**
+ * Answers { points, stop, team, count, struck }: its path, where it lies in the end (null if off the ice), who would count
+ * how many, and every other stone it would send more than half a metre: { team, number, points, stop } each.
+ */
 export function resultFromHere(match) {
   const trial = copyIce(match.ice);
   const stone = trial.stones.find((each) => each.isThrown);
   const points = [{ x: stone.x, y: stone.y }];
-  for (let step = 1; slideOneStep(trial); step += 1) if (stone.inPlay && step % POINT_EVERY_STEPS === 0) points.push({ x: stone.x, y: stone.y });
+  const others = trial.stones.filter((each) => each !== stone && each.inPlay).map((each) => ({ each, points: [{ x: each.x, y: each.y }] }));
+  const note = (track, { x, y }) => (track.at(-1).x !== x || track.at(-1).y !== y) && track.push({ x, y });
+  for (let step = 1; slideOneStep(trial); step += 1) {
+    if (step % POINT_EVERY_STEPS !== 0) continue;
+    if (stone.inPlay) points.push({ x: stone.x, y: stone.y });
+    for (const other of others) if (other.each.inPlay) note(other.points, other.each);
+  }
   const isBack = removedSafeGuard(match.before, trial.stones, teamToThrow(match.hammer, match.nth), match.nth, match.sheet);
   const isLying = stone.inPlay && !isBack;
   if (isLying) points.push({ x: stone.x, y: stone.y });
   const end = scoreEnd(isBack ? match.before : trial.stones, match.sheet);
-  return { points, stop: isLying ? { x: stone.x, y: stone.y } : null, team: end.team, count: end.points };
+  const struck = isBack ? [] : others.map(({ each, points: track }) => {
+    note(track, each);
+    return { team: each.team, number: each.number, points: track, stop: each.inPlay ? { x: each.x, y: each.y } : null };
+  }).filter(({ points: track }) => Math.hypot(track.at(-1).x - track[0].x, track.at(-1).y - track[0].y) > MOVED_FAR);
+  return { struck, points, stop: isLying ? { x: stone.x, y: stone.y } : null, team: end.team, count: end.points };
 }
 
 /** In plain words, from your side. Before the last stone nobody has scored yet: the closest stones only lie. */

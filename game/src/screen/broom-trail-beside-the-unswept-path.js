@@ -7,6 +7,8 @@ import { inside } from './stones-show-their-number-and-chips.js';
 
 const AIM_FADES_OVER = 2.2;
 export const PATH_COLORS = { swept: '#0b6fae', unswept: '#4a4f73', fresh: '#0d7a48', chipped: '#b3261a' };
+/** Your struck stones and the rival's, dark enough to read on ice. */
+const STRUCK_COLORS = ['#c96d08', '#6a2fc4'];
 
 /** Solid to the far hog line, gone a little after it: the last of the curl is the player's to judge. */
 export function drawAimLine(pen, path, broom) {
@@ -72,6 +74,27 @@ export function drawPathToRest(pen, { points: path, stop }, color) {
     pen.arc(x, y, DRAWN_RADIUS * HOUSE.scale, 0, 7);
     pen.fill();
     pen.stroke();
+  });
+}
+
+/** Where the thrown stone would send the ones it strikes: a thin line in each one's colour, and a faint ring where it stops. */
+export function drawStruckPaths(pen, struck) {
+  inside(pen, HOUSE, () => {
+    for (const { team, points, stop } of struck) {
+      const color = STRUCK_COLORS[team];
+      stroke(pen, points, inHouse, 'rgba(255,255,255,.75)', 7);
+      stroke(pen, points, inHouse, color, 4);
+      if (stop === null) continue;
+      pen.globalAlpha = 0.6;
+      pen.fillStyle = 'rgba(255,255,255,.4)';
+      pen.strokeStyle = color;
+      pen.lineWidth = 4;
+      pen.beginPath();
+      pen.arc(...inHouse(stop.x, stop.y), DRAWN_RADIUS * HOUSE.scale, 0, 7);
+      pen.fill();
+      pen.stroke();
+      pen.globalAlpha = 1;
+    }
   });
 }
 

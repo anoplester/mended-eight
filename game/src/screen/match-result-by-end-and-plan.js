@@ -4,7 +4,7 @@ import { COLORS, sign, sizeToFit, write, writeWrapped } from './where-things-go-
 import { drawStone } from './stones-show-their-number-and-chips.js';
 import { drawTheThrowInSmall } from './throw-that-decided-the-match.js';
 
-export const BOARD = { x: 14, y: 86, width: 432, height: 700 };
+export const BOARD = { x: 14, y: 94, width: 432, height: 698 };
 const LEFT = BOARD.x + 22;
 const RIGHT = BOARD.x + BOARD.width - 22;
 export const playAgainButton = () => ({ x: BOARD.x + 50, y: 716, width: BOARD.width - 100, height: 56 });
