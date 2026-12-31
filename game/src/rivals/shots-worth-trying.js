@@ -13,10 +13,12 @@ const TOUCH = 2 * STONE_RADIUS;
 const cleanPaths = new Map();
 
 function cleanPath(sheet, chips, speed, turn, chipBite) {
-  const key = `${chips} ${chipBite} ${speed.toFixed(3)} ${turn}`;
+  // Worked out for the rounded speed itself, so it never matters which of two near throws was thought of first.
+  const rounded = Number(speed.toFixed(3));
+  const key = `${chips} ${chipBite} ${rounded} ${turn}`;
   if (!cleanPaths.has(key)) {
     const openIce = createIce({ ...sheet, halfWidth: 50, backLine: 50 }, [], FRESH_ENERGY, chipBite);
-    cleanPaths.set(key, previewPath(openIce, { chips, speed, angle: 0, turn }, 6));
+    cleanPaths.set(key, previewPath(openIce, { chips, speed: rounded, angle: 0, turn }, 6));
   }
   return cleanPaths.get(key);
 }

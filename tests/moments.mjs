@@ -15,7 +15,7 @@ import { autopilot, runOn } from './autopilot.mjs';
  * `changesMind` { end, nth, seed, style }: from that stone on, your side throws with another hand and other ideas; a list
  * changes hands more than once. The match is still played stone by stone, and comes out the same every time.
  * `closeScore` is the most points a side may lead by.
- * 'cover' is a clear TAKE ONE or BLANK. 'decider' is your last stone of the match: won if swept, lost if not, with `stones` in
+ * 'cover' is a clear TAKE ONE or BLANK. 'decider' is your last stone of the match: won if swept and not if left alone, with `stones` in
  * play, `inRings` of them already in or touching the house, and at least `leastChips` on the stone thrown.
  */
 export function playTo(game, { seed, moment, keepsChipped, gap = 0, fromEnd = 2, stones = 0, playsFor = null, style = 'full', apart = 0.15, needsOtherHardness = true, closeScore = Infinity, inRings = 0, leastChips = 0, near = [], giveUp = () => false, changesMind = null }) {
@@ -95,7 +95,7 @@ export function winnerAfter(match, end) {
 }
 
 /**
- * The last stone of the match, yours: is there a throw with a chipped stone that wins the match swept and loses it
+ * The last stone of the match, yours: is there a throw with a chipped stone that wins the match swept and not
  * unswept? Then throw it, up to the picture. The game's own choice of one point or a blank is taken as it comes.
  */
 function throwTheStoneThatDecides(game, { stones, inRings, leastChips }) {
@@ -104,10 +104,12 @@ function throwTheStoneThatDecides(game, { stones, inRings, leastChips }) {
   const moment = {
     end: match.endNumber, score: [...match.score], one: choice?.one.winsCountingMisses ?? null, blank: choice?.blank.winsCountingMisses ?? null,
     inPlay: lying.length + 1, yours: lying.filter((stone) => stone.team === 0).length + 1, inRings: lying.filter((stone) => touchesHouse(stone, SHEET)).length,
+    // Where every stone lay, to the centimetre: a replay must find them there again.
+    lay: lying.map(({ team, number, x, y }) => `${team ? 'rival' : 'your'} ${number}: ${x.toFixed(2)}, ${y.toFixed(2)}`),
   };
   if (moment.inPlay < stones || moment.inRings < inRings) return moment;
   const isGood = ({ end }) => winnerAfter(match, end) === 0;
-  const throws = drawsThatNeedTheBrooms(match, lying, { leastChips, isGood, isKept: isGood, isBad: ({ end }) => winnerAfter(match, end) === 1 });
+  const throws = drawsThatNeedTheBrooms(match, lying, { leastChips, isGood, isKept: isGood, isBad: ({ end }) => winnerAfter(match, end) !== 0 });
   moment.draws = throws.length;
   if (throws.length === 0) return moment;
   const [{ held, turn, pull, line, seconds }] = throws;
@@ -121,7 +123,7 @@ function throwTheStoneThatDecides(game, { stones, inRings, leastChips }) {
   const { slide } = game;
   if (game.phase !== 'slide' || slide.touch !== null || !slide.ifSwept) return moment;
   const [swept, unswept] = [slide.ifSwept, slide.ifUnswept].map(({ team, count }) => ({ team, points: count }));
-  const isTaken = winnerAfter(match, swept) === 0 && winnerAfter(match, unswept) === 1;
+  const isTaken = winnerAfter(match, swept) === 0 && winnerAfter(match, unswept) !== 0;
   return { ...moment, isTaken, swept, unswept, number: held.number, chips: held.chips, freshIsAside: slide.fresh === null ? 0 : slide.unswept.at(-1).y - slide.fresh.at(-1).y };
 }
 
