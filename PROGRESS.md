@@ -2,7 +2,8 @@
 
 ## Now
 `good-7` (806abe8) is on GitHub and was submitted for Round 1 on Dec 30. That tag never moves. `good-3` was the entry before it.
-`good-8` to `good-11` are only on this computer: nothing is pushed, bundled, signed or submitted without the entrant's ok.
+`good-8` to `good-11` have no tag on GitHub. The entrant asked for `good-12` and main to be pushed on Dec 31. Nothing else is pushed, and nothing is
+bundled, signed or submitted, without the entrant's ok.
 
 Built, tag by tag: good-3 a full match and the winter; good-4 the closer picture; good-5 eight clubs; good-6 sound made in code (nobody
 has judged it by ear yet); good-7 the main picture with a real choice, crests, fixture list and new sweepers; good-8 this:
@@ -12,6 +13,19 @@ has judged it by ear yet); good-7 the main picture with a real choice, crests, f
   before the first stone and on the bills screen. The kept winter is never written while it is played.
 - A winter saved by good-7 loads and goes on at the new lengths (tests/winters-saved-by-good-7.json holds real ones).
 - Checked on the page: a four-end match with its bills, and a whole eight-end match, no errors and nothing stuck.
+
+`good-12`, Dec 31, is the calmer match screen:
+- One scale of five named parts shows the weight, while you pull and while the stone runs: the called part is lit, CALLED is marked above it and
+  THROWN below. Every part is as wide as its name needs; a mark stands inside its part by its true speed. No bare speed shows in a match.
+- The moving stone lies in a soft light, over every other stone, and granite never flies over it. Swept is the one strong path; unswept is thin and
+  pale with a clear ring. The broom trail is a smooth band. SWEPT and UNSWEPT now stand at the left of the plank, the scale stays in one place.
+- A sweeper never stands on a stone, an end ring or a name (`placeThePair`): with no room on one side, that one steps off. The broom heads still
+  scrub in front of the stone, under paths, rings and stones. Held over real throws by tests/screen.test.mjs.
+- Only the struck stone whose going changes the count most has a line (`decisive` in what-each-path-means-for-the-end.js).
+- Ice as in good-11: 78.5%, 75.03% with the TAKE ONE or BLANK card.
+- On a 768 x 480 page no word was under 12 px and no two overlapped, in 5023 drawn frames. Checked before the merge: 110 tests, a four-end match
+  with its bills and an eight-end match on the page, no errors, nothing stuck, and a winter saved by good-7 loaded. The tag is only set if the
+  kit check on its commit, with the good-7 bundle, says 0 failed.
 
 `good-11`, Dec 31, puts the bills on the ice, names the weights and lets the main picture explain itself:
 - Between matches the rink itself is the screen, 78.5% of the picture. Each of the eight stones has a line to where a draw to the button would
@@ -44,11 +58,12 @@ measured before this; they have not been measured again.
 
 good-10 was checked the same way, with 91 tests.
 
-## The four pictures, taken from good-11 by tests/photograph-the-match.js
+## The four pictures, taken from good-12 by tests/photograph-the-match.js
 The winter is the kept one in tests/winter-for-the-photographs.json.
-1. Match 12, seed 14, end 8 of 8 against Bell Tower, your last stone, 4-6 down, ten stones in play. Your 4 has 3 chips (curls 0.6 m more). Swept you
-   win 7-6, unswept you lose 4-7. A line shows rival 4 knocked from the button to 1.0 m away. Played from the first stone; in end 8 the player throws with other hands (`changesMind`), found by
-   `node tests/find-a-moment-in-the-final.mjs decider`.
+1. Match 12, seed 32, end 8 of 8 against Bell Tower, your last stone, 4-6 down, seven stones in play, none touching. Your 1 has 3 chips (curls 0.6 m
+   more). Swept it goes 2.3 m further, knocks rival 6 off the button and you win 7-6; unswept you lose 4-7. Played from the first stone; at the
+   end the player throws with other hands (`changesMind`), found by `node tests/find-a-moment-in-the-final.mjs clear` in 27 minutes of searching.
+   Until good-11 it was seed 14.
 2. Match 12, seed 15, end 8, 4-6: your 1 hits rival 8, both chip, 22 cm beside a fresh stone's line.
 3. The bills before match 8: 53 left in the purse, stone 5 marked for a regrind (4.2 m short before, on the button after), ice and sweepers unpaid.
 4. Match 8, seed 31, against Fox Alley: won 3-2, decided in end 4 by your stone 3 drawing to 0.1 m, two new chips, 1 of 4 plans made.
