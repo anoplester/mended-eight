@@ -1,4 +1,4 @@
-// The board on the far wall between matches: the next club with its crest and a few words on how it plays, and the
+// The board on the far wall between matches: the next club with its crest, and the
 // winter as one thin row of crests, each match won, lost, next or to come.
 import { MATCHES_IN_A_WINTER, clubFor, isWinterOver } from '../club/twelve-matches-with-the-same-eight-stones.js';
 import { COLORS, sign, sizeToFit, write } from './where-things-go-on-screen.js';
@@ -27,8 +27,8 @@ export function drawFixtures(pen, winter) {
   else {
     const club = clubFor(winter.played);
     drawCrest(pen, club.name, BOARD.x + 42, BOARD.y + 42, 70);
-    write(pen, club.name.toUpperCase(), BOARD.x + 84, BOARD.y + 38, { size: 30, weight: 900, color: COLORS.warm });
-    write(pen, club.brief, BOARD.x + 84, BOARD.y + 68, { size: sizeToFit(pen, club.brief, 356, 25), weight: 700 });
+    const name = club.name.toUpperCase();
+    write(pen, name, BOARD.x + 86, BOARD.y + 57, { size: sizeToFit(pen, name, 350, 44), weight: 900, color: COLORS.warm });
   }
   fixturesOf(winter).forEach(({ club, state }, i) => drawFixture(pen, TILE.x + i * TILE.step, club, LOOKS[state]));
 }

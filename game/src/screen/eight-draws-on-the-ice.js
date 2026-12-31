@@ -129,7 +129,8 @@ function drawLine(pen, { path }, color, strength) {
   pen.globalAlpha = 1;
 }
 
-const LABEL = 40;
+/** How large the metres are written. */
+export const LABEL = 58;
 
 function sayHowShort(pen, stone, wear) {
   if (stone.chips === 0) return;
@@ -139,6 +140,9 @@ function sayHowShort(pen, stone, wear) {
   const [x, y] = path === null ? [spot.x + 270, spot.y] : inHouse(path.at(-1).x, path.at(-1).y);
   const words = `${short.toFixed(1)} m short`;
   // On the outer side of the ring, away from the other lines, and clear of the stones at the near end.
-  const beside = (isUpper ? -1 : 1) * (path === null ? 0 : DRAWN_RADIUS * HOUSE.scale + 30);
-  nameOnIce(pen, words, Math.max(320, x), y + beside + LABEL * 0.36, PATH_COLORS.chipped, 'center', LABEL);
+  const beside = (isUpper ? -1 : 1) * (path === null ? 0 : DRAWN_RADIUS * HOUSE.scale + 38);
+  pen.font = `900 ${LABEL}px "Segoe UI", system-ui, sans-serif`;
+  // Clear of both rows of stones.
+  const nearest = ROWS[1] + RADIUS + 14 + pen.measureText(words).width / 2;
+  nameOnIce(pen, words, Math.max(nearest, x), y + beside + LABEL * 0.36, PATH_COLORS.chipped, 'center', LABEL);
 }
