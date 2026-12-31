@@ -5,11 +5,16 @@ import { test } from 'node:test';
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { STONE_RADIUS } from '../game/src/stones/struck-stones-take-the-weight.js';
 import { DRAWN_RADIUS, placeStones } from '../game/src/screen/bigger-stones-that-touch-truly.js';
-import { viewFor } from '../game/src/screen/camera-keeps-every-stone-in-view.js';
-import { choiceSign, placeSigns } from '../game/src/screen/rack-plan-and-hammer-cards.js';
+import { TALLEST, choiceSign, placeSigns } from '../game/src/screen/rack-plan-and-hammer-cards.js';
 import { BOARD } from '../game/src/screen/number-plates-on-the-railing.js';
 import { keepOffTheNumbers } from '../game/src/screen/granite-flies-at-a-hard-hit.js';
-import { HOUSE, PICTURE, SIGN, WIDE_SIGN, inHouse } from '../game/src/screen/where-things-go-on-screen.js';
+import { HOUSE, PICTURE, PLANK, ROOF_EDGE, SIGN, WIDE_SIGN, inHouse } from '../game/src/screen/where-things-go-on-screen.js';
+import { offTheIce } from '../game/src/screen/what-stands-on-the-snowy-roof.js';
+import { standsOffTheIce } from '../game/src/screen/neighbours-watch-from-the-roof.js';
+import { sayPieces, whatPiecesDoTo } from '../game/src/turns/what-loose-chips-do-to-this-throw.js';
+import { layPieces, piecesFrom } from '../game/src/stones/loose-chips-bend-the-next-stone.js';
+import { createIce } from '../game/src/stones/heavy-stones-slide-and-curl.js';
+import { previewPath } from '../game/src/shots/drag-sets-line-and-weight.js';
 import { isSeenAtOnce, whatMustShow } from '../game/src/screen/draw-the-match.js';
 import { BODY, placeThePair, standsAt } from '../game/src/screen/sweepers-scrub-ahead-of-the-stone.js';
 import { drawPullOnTheScale, drawWeightScale, placeOnScale } from '../game/src/screen/called-weight-and-tired-sweepers.js';
@@ -65,37 +70,60 @@ test('over real matches: drawn stones never overlap, and every contact shows as 
   assert.ok(contacts > 0, 'these matches have contacts to look at');
 });
 
-test('while a stone is aimed or slides, the ice fills three quarters of the picture, with the choice still up', () => {
+test('while a stone is aimed or slides, the ice fills at least 62% of the picture with the choice still up, and stones are 48 pixels wide', () => {
   const card = choiceSign();
   const share = (HOUSE.width * HOUSE.height - card.width * card.height) / (PICTURE.width * PICTURE.height);
-  assert.ok(share >= 0.75, `${(100 * share).toFixed(1)}%`);
+  assert.ok(share >= 0.62, `${(100 * share).toFixed(1)}%`);
+  assert.ok(2 * DRAWN_RADIUS * HOUSE.scale >= 48, `${2 * DRAWN_RADIUS * HOUSE.scale}`);
 });
 
-test('the camera shows the sheet from before the hog line, and every stone whole', () => {
-  const see = (stones, phase = 'look') => viewFor({ phase, match: { ice: { stones } }, slide: null });
-  for (const phase of ['look', 'aim', 'slide', 'end']) {
-    const { scale, toX } = see([], phase);
-    assert.ok(toX - HOUSE.width / scale < SHEET.farHogLine, phase);
-    assert.ok(HOUSE.height / scale >= 2 * SHEET.halfWidth - 1e-9, `${phase} from side to side`);
-  }
-  // As far back as a stone can lie and still be in play, it shows whole at the right edge too.
-  const farBack = SHEET.houseRadius + STONE_RADIUS - 0.01;
-  for (const phase of ['look', 'aim']) assert.ok(see(lying([farBack, 0.4]), phase).toX - farBack > DRAWN_RADIUS, phase);
+test('the view shows the sheet from side to side and from before the hog line to its end, and every stone whole', () => {
+  assert.ok(HOUSE.fromX < SHEET.farHogLine);
+  assert.ok(HOUSE.height / HOUSE.scale >= 2 * SHEET.halfWidth - 1e-9);
+  // As far back as a stone can lie and still be in play.
+  assert.ok(HOUSE.toX - (SHEET.houseRadius + STONE_RADIUS) > DRAWN_RADIUS);
+});
+
+test('roof shows above, below and beyond the ice, inside its wall, with the drop outside; nobody stands on the ice', () => {
+  assert.ok(ROOF_EDGE.top + ROOF_EDGE.thick < HOUSE.y && HOUSE.y + HOUSE.height < PLANK.y && HOUSE.x + HOUSE.width < ROOF_EDGE.right);
+  assert.ok(ROOF_EDGE.top > 60 && ROOF_EDGE.right + ROOF_EDGE.thick < PICTURE.width);
+  assert.ok(standsOffTheIce());
+  const areas = [];
+  offTheIce({ save() {}, restore() {}, beginPath() {}, clip() {}, rect: (...area) => areas.push(area) }, () => {});
+  for (const [x, y, wide, high] of areas) assert.ok(x >= HOUSE.x + HOUSE.width || y >= HOUSE.y + HOUSE.height || y + high <= HOUSE.y, `${[x, y, wide, high]}`);
+});
+
+test('the label by the pieces says the greater of short and wide, as the slide gives it, and nothing on clean ice', () => {
+  const ice = createIce(SHEET);
+  const shot = { chips: 0, speed: 2.126, angle: 0, turn: 1 };
+  assert.equal(whatPiecesDoTo(ice, shot), null);
+  const clean = previewPath(ice, shot, 1);
+  const on = clean.find((point) => point.x >= -3);
+  layPieces(ice, piecesFrom({ x: on.x - 0.3, y: on.y, speed: 1.8, heading: { x: 1, y: 0 } }, SHEET));
+  const effect = whatPiecesDoTo(ice, shot);
+  const [bent, straight] = [previewPath(ice, shot, 1).at(-1), clean.at(-1)];
+  assert.ok(Math.abs(effect.short - (straight.x - bent.x)) < 1e-9);
+  assert.ok(effect.from > -4 && effect.until < -2 && effect.at.x > effect.from);
+  assert.equal(sayPieces(effect), `CHIPS: ${effect.short.toFixed(1)} m short`);
+  assert.equal(sayPieces({ short: 0.1, aside: 0.32 }), 'CHIPS: 0.3 m wide');
+  assert.equal(sayPieces(null), null);
 });
 
 test('a sign never covers a stone at rest, nor the way in of the stone that is thrown', () => {
   const ring = DRAWN_RADIUS * HOUSE.scale;
   const justOverTheLine = SHEET.farHogLine + STONE_RADIUS;
   for (let y = -2.2; y <= 2.2; y += 0.1) {
-    for (const [phase, tall] of [['aim', choiceSign().height], ['end', 274]]) {
+    for (const [phase, tall] of [['aim', choiceSign().height], ['end', TALLEST]]) {
       for (const [stones, path] of [[lying([justOverTheLine, y]), null], [[], [{ x: -7, y }, { x: -6.6, y }, { x: -6.2, y }]]]) {
         placeSigns({ phase, match: { ice: { stones } } }, path);
         const at = HOUSE.y + HOUSE.height / 2 + y * HOUSE.scale;
-        assert.ok(at + ring < WIDE_SIGN.y || at - ring > WIDE_SIGN.y + tall, `${phase}: a stone ${y.toFixed(1)} m across`);
+        const right = SIGN.x + (phase === 'end' ? WIDE_SIGN : SIGN).width;
+        const isBeside = path === null && inHouse(justOverTheLine, y)[0] - ring > right;
+        assert.ok(isBeside || at + ring < WIDE_SIGN.y || at - ring > WIDE_SIGN.y + tall, `${phase}: a stone ${y.toFixed(1)} m across`);
       }
     }
   }
-  assert.ok(SIGN.y === WIDE_SIGN.y && WIDE_SIGN.y + 274 < HOUSE.y + HOUSE.height);
+  assert.ok(SIGN.y === WIDE_SIGN.y && WIDE_SIGN.y + TALLEST < HOUSE.y + HOUSE.height);
 });
 
 test('the roof cheers what helps you, groans at what hurts, and gasps at a hard hit', () => {

@@ -5,8 +5,8 @@ import { MATCHES_IN_A_WINTER, howItEnded, isWinterOver, matchesWon } from '../cl
 import { fullSweepAdds } from '../club/what-an-unpaid-bill-costs.js';
 import { COLORS, HOUSE, PLANK, sign, sizeToFit, write } from './where-things-go-on-screen.js';
 import { drawFixtures } from './twelve-fixtures-of-the-winter.js';
-import { drawRooftop } from './rooftop-rink-at-dusk.js';
-import { drawEightDraws, lookAtTheWholeIce } from './eight-draws-on-the-ice.js';
+import { drawRooftop } from './rooftop-rink-from-high-above.js';
+import { drawEightDraws } from './eight-draws-on-the-ice.js';
 
 export { stoneSpot } from './eight-draws-on-the-ice.js';
 
@@ -30,7 +30,6 @@ export function signsFor(winter, choice) {
 export function drawBetweenMatches(pen, page) {
   const { winter, choice, clock, asksAgain } = page;
   const isOver = isWinterOver(winter);
-  lookAtTheWholeIce();
   drawRooftop(pen, clock);
   drawFixtures(pen, winter);
   if (isOver) drawEnding(pen, winter);

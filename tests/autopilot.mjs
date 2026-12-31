@@ -25,8 +25,8 @@ const STYLES = {
   },
 };
 
-/** `keepsChipped` throws fresh stones first, so a chipped one is left for curling behind guards at the end. `playsFor` names the plans it calls and plays for with the hammer, end by end, as 'BLANK,SCORE TWO'; the last one stays, and 'BLANK,' plays end 1 for a blank and the rest in its `style`. */
-export function autopilot(seed, { keepsChipped = false, playsFor = null, style = 'full' } = {}) {
+/** `keepsChipped` throws fresh stones first, so a chipped one is left for curling behind guards at the end; `keepsFresh` the other way round. `playsFor` names the plans it calls and plays for with the hammer, end by end, as 'BLANK,SCORE TWO'; the last one stays, and 'BLANK,' plays end 1 for a blank and the rest in its `style`. */
+export function autopilot(seed, { keepsChipped = false, keepsFresh = false, playsFor = null, style = 'full' } = {}) {
   const luck = luckFromSeed(seed * 7919 + 13);
   const wanted = playsFor?.split(',') ?? [];
   const planFor = ({ match }) => (match.hammer === 0 ? wanted[Math.min(match.endNumber, wanted.length) - 1] : null) || null;
@@ -35,6 +35,7 @@ export function autopilot(seed, { keepsChipped = false, playsFor = null, style =
     aim(game) {
       const call = finishThinking(thinkOverShot(game.match, luck, { plan: planFor(game), temper: planFor(game) ? 'full' : STYLES[style] }));
       if (keepsChipped) call.number = stonesLeftToPick(game.match, 0).reduce((a, b) => (b.chips < a.chips ? b : a)).number;
+      if (keepsFresh) call.number = stonesLeftToPick(game.match, 0).reduce((a, b) => (b.chips > a.chips ? b : a)).number;
       // The same wandering hand as the rival's.
       const hand = throwByHand(call, luck);
       pickStone(game, call.number);

@@ -1,9 +1,11 @@
 // Looks for a picture of the final (match 12), with your last stone of an end:
 //   choice   end 5 or later, a close score, TAKE ONE and BLANK IT both open
 //   decider  the last end: swept you win the match, unswept you do not, with a full house and a chipped stone
+//   bank     the last end, a stone without chips: pushed through loose granite it wins you the match, unswept it loses on it
+//   bend     the same with the brooms up: it bends on the granite, beside its way on clean ice
 //   clear    the same with five to seven stones in play, none touching or hiding another, and both rings in the open
 // Run by hand:
-//   node tests/find-a-moment-in-the-final.mjs choice|decider|clear [first seed] [seeds] [minutes]
+//   node tests/find-a-moment-in-the-final.mjs choice|decider|clear|bank|bend [first seed] [seeds] [minutes]
 // Every stone is really played. At each of your throws several hands are tried from where the match stands, and the
 // positions with the most promise are played on. `changesMind` in the answer is the hands that got there, so
 // tests/moments.mjs plays the same match again. Each match has a worker of its own, and only what comes out the same
@@ -55,6 +57,15 @@ const SEARCHES = {
     },
   },
 };
+for (const through of ['bank', 'bend']) {
+  SEARCHES[through] = {
+    ...SEARCHES.clear,
+    wanted: { moment: 'decider', through, style: 'full', keepsFresh: true, stones: 5, mostStones: 7, inRings: 2, clearBy: 0.42 },
+    lead: [-2, 0], styles: ['full', 'waits', 'fills', 'guards'],
+    /** As for `clear`, with granite on the way to the button. */
+    promiseOf: (lying, pieces) => SEARCHES.clear.promiseOf(lying) + 0.5 * Math.min(5, pieces.filter(({ x, y }) => x > -4.5 && x < -0.3 && Math.abs(y) < 0.8).length),
+  };
+}
 const bothSides = (lying) => [0, 1].map((team) => lying.filter((stone) => stone.team === team).length);
 
 /** The same luck as ever, but it can be taken up again from where it was. */
@@ -79,9 +90,9 @@ function tryTheEnd(start, { looked = LOOKED_AT_LAST, wanted, styles, hands, kept
       for (let k = 1; k <= hands; k += 1) {
         const change = { end, nth, seed: 1000 * nth + k, style: styles[k % styles.length] };
         const trial = copyOf(game);
-        autopilot(change.seed, { keepsChipped: true, style: change.style }).act(trial);
+        autopilot(change.seed, { keepsChipped: wanted.keepsChipped, keepsFresh: wanted.keepsFresh, style: change.style }).act(trial);
         runOn(trial);
-        next.push({ game: trial, changesMind: [...changesMind, change], worth: promiseOf(trial.match.ice.stones.filter((stone) => stone.inPlay)) });
+        next.push({ game: trial, changesMind: [...changesMind, change], worth: promiseOf(trial.match.ice.stones.filter((stone) => stone.inPlay), trial.match.ice.pieces) });
       }
     }
     kept = next.sort((a, b) => b.worth - a.worth).slice(0, nth === 8 ? looked : most);
@@ -117,7 +128,7 @@ function searchOneMatch(winter, seed, search, tell) {
       for (let k = 1; k <= endBefore; k += 1) {
         const change = { end: match.endNumber, nth: match.nth, seed: 700 + k, style: search.styles[k % search.styles.length] };
         const trial = copyOf(game);
-        const pilot = autopilot(change.seed, { keepsChipped: true, style: change.style });
+        const pilot = autopilot(change.seed, { keepsChipped: wanted.keepsChipped, keepsFresh: wanted.keepsFresh, style: change.style });
         while (trial.phase !== 'result' && !(trial.match.endNumber === ends[0] && trial.phase === 'aim')) {
           pilot.act(trial);
           runOn(trial);
@@ -147,7 +158,7 @@ const inANewWorker = (job, hear) =>
 
 if (isMainThread) {
   const [which, ...numbers] = process.argv.slice(2);
-  if (!(which in SEARCHES)) throw new Error('say which: choice, decider or clear');
+  if (!(which in SEARCHES)) throw new Error('say which: choice, decider, clear, bank or bend');
   const [first = 1, count = 200, minutes = 10] = numbers.map(Number);
   const lanes = Math.min(count, Number(process.env.LANES) || Math.max(1, Math.floor((availableParallelism() * 2) / 3)));
   const stop = setTimeout(() => process.exit(0), minutes * 60000);

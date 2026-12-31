@@ -69,6 +69,25 @@ export function drawPathToRest(pen, { points: path, stop }, isSwept) {
   });
 }
 
+/** The way the stone would have gone on clean ice: thin, dashed, with a thin ring. */
+export function drawCleanIcePath(pen, { points, stop }) {
+  if (points.length < 2) return;
+  inside(pen, HOUSE, () => {
+    stroke(pen, points, inHouse, 'rgba(255,255,255,.8)', 6);
+    stroke(pen, points, inHouse, PATH_COLORS.unswept, 3, [11, 9]);
+    if (stop === null) return;
+    pen.beginPath();
+    pen.arc(...inHouse(stop.x, stop.y), DRAWN_RADIUS * HOUSE.scale, 0, 7);
+    for (const [color, wide, dash] of [['rgba(255,255,255,.85)', 7, []], [PATH_COLORS.unswept, 3, [11, 9]]]) {
+      pen.strokeStyle = color;
+      pen.lineWidth = wide;
+      pen.setLineDash(dash);
+      pen.stroke();
+    }
+    pen.setLineDash([]);
+  });
+}
+
 /** Where the thrown stone would send the one that matters most to the score: a thin line in its colour, and a faint ring where it stops. */
 export function drawStruckPath(pen, { team, points, stop }) {
   inside(pen, HOUSE, () => {
