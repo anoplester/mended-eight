@@ -1,7 +1,7 @@
 // Looks for a picture of the final (match 12), with your last stone of an end:
 //   choice   end 5 or later, a close score, TAKE ONE and BLANK IT both open
 //   decider  the last end: swept you win the match, unswept you do not, with a full house and a chipped stone
-//   bank     the last end, a stone without chips: pushed through loose granite it wins you the match, unswept it loses on it
+//   bank     the last end of the single eight-end match, where stones start fresh, with a stone without chips: pushed through loose granite it wins you the match, unswept it loses on it
 //   bend     the same with the brooms up: it bends on the granite, beside its way on clean ice
 //   clear    the same with five to seven stones in play, none touching or hiding another, and both rings in the open
 // Run by hand:
@@ -15,6 +15,7 @@ import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { nextMatch, payBills } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
 import { luckFromSeed } from '../game/src/luck/same-seed-same-luck.js';
+import { oneLongMatch } from '../game/src/club/one-match-of-eight-ends.js';
 import { distanceToButton, touchesHouse } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { startPlaying } from '../game/src/turns/you-and-the-rival-take-turns.js';
@@ -59,7 +60,7 @@ const SEARCHES = {
 };
 for (const through of ['bank', 'bend']) {
   SEARCHES[through] = {
-    ...SEARCHES.clear,
+    ...SEARCHES.clear, isLong: true,
     wanted: { moment: 'decider', through, style: 'full', keepsFresh: true, stones: 5, mostStones: 7, inRings: 2, clearBy: 0.42 },
     lead: [-2, 0], styles: ['full', 'waits', 'fills', 'guards'],
     /** As for `clear`, with granite on the way to the button. */
@@ -113,6 +114,10 @@ function startTheFinal(winter, seed) {
   return startPlaying({ ...nextMatch(paid), luck: countedLuck(seed + paid.played * 7919) });
 }
 
+/** The same match as the page plays at ?seed=<seed> once E is pressed. */
+const startTheLongMatch = (seed) => startPlaying({ ...oneLongMatch(seed), luck: countedLuck(seed) });
+const startOf = ({ isLong }, winter, seed) => (isLong ? startTheLongMatch(seed) : startTheFinal(winter, seed));
+
 function searchOneMatch(winter, seed, search, tell) {
   const { wanted, ends, lead, endBefore = 0 } = search;
   const looked = new Set();
@@ -141,7 +146,7 @@ function searchOneMatch(winter, seed, search, tell) {
     tryTheEnd(game, search, tell);
     return match.endNumber === ends[1];
   };
-  const found = playTo(startTheFinal(winter, seed), { ...wanted, seed, giveUp: lookAround });
+  const found = playTo(startOf(search, winter, seed), { ...wanted, seed, giveUp: lookAround });
   if (found) tell({ ...found, changesMind: [] });
 }
 
@@ -179,7 +184,7 @@ if (isMainThread) {
   const { which, seed, changesMind } = workerData;
   const winter = JSON.parse(readFileSync(new URL('./winter-for-the-photographs.json', import.meta.url), 'utf8'))[FINAL - 1];
   if (changesMind) {
-    const found = playTo(startTheFinal(winter, seed), { ...SEARCHES[which].wanted, seed, changesMind });
+    const found = playTo(startOf(SEARCHES[which], winter, seed), { ...SEARCHES[which].wanted, seed, changesMind });
     if (found) parentPort.postMessage({ seed, ...found, changesMind });
   } else searchOneMatch(winter, seed, SEARCHES[which], (found) => parentPort.postMessage({ seed, ...found }));
 }

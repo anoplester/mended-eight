@@ -13,7 +13,7 @@ import { drawSweepersAtWork } from './sweepers-scrub-ahead-of-the-stone.js';
 import { drawTape } from './tape-from-the-button-to-the-closest.js';
 import { drawFlash, drawFlyingGranite } from './granite-flies-at-a-hard-hit.js';
 import { drawChipsInTheAir, drawLooseChips, drawWhatPiecesDo } from './loose-chips-on-the-ice.js';
-import { drawStonesInPlay } from './stones-show-their-number-and-chips.js';
+import { drawLightOnTheIce, drawStonesInPlay } from './stones-show-their-number-and-chips.js';
 import { PATH_COLORS, drawAimLine, drawBroomTrail, drawCleanIcePath, drawChippedBesideFresh, drawPathToRest, drawStruckPath, nameARing } from './broom-trail-beside-the-unswept-path.js';
 import { drawChipsBesideTheStone, drawChipsOverTheRack } from './chip-label-beside-the-stone.js';
 import { drawRuleLine, drawScoreboard } from './number-plates-on-the-railing.js';
@@ -43,6 +43,7 @@ export function drawMatch(pen, game) {
   placeSigns(game, path ?? slide?.unswept);
   if (slide) drawPathsOfTheThrow(pen, slide, match.ice.stones);
   const isChoosing = game.choice !== null && match.ends.length < match.endNumber;
+  if (phase === 'slide') drawLightOnTheIce(pen, match.ice.stones);
   drawLooseChips(pen, match.ice, game.hardHit, slide ? match.piecesBefore : null);
   if (path) drawAimLine(pen, path, game.line);
   if (game.hardHit) drawFlash(pen, game.hardHit);
@@ -50,7 +51,7 @@ export function drawMatch(pen, game) {
   // The paths lie over the brooms and the stones over everyone, so nobody ever hides them.
   if (areBothPathsShown(slide)) drawBothPaths(pen, slide);
   else if (arePiecesAhead(slide)) drawBendAndCleanIce(pen, slide.piecesEffect);
-  drawStonesInPlay(pen, match.ice.stones, slide?.turned ?? 0, phase === 'slide');
+  drawStonesInPlay(pen, match.ice.stones, slide?.turned ?? 0);
   if (phase === 'end') drawTape(pen, match.ice.stones, match.sheet);
   if (isPairOut(game)) nameWhatRuns(pen, slide, match.ice, people, isChoosing ? choiceSign() : null);
   if (path) sayPiecesWhileAiming(pen, game, path, isChoosing);

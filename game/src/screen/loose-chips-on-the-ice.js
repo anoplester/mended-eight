@@ -42,11 +42,15 @@ export function drawChipsInTheAir(pen, hardHit, stones) {
 
 /** The low ridge of scraped ice a pushed piece lies on, beside the lane. */
 function drawBank(pen, x, y) {
-  const long = PIECE_SIZE * HOUSE.scale * 2.5;
-  for (const [color, down, thick] of [['rgba(70,96,150,.5)', 3, 0.34], ['rgba(255,255,255,.95)', 0, 0.28]]) {
+  const size = PIECE_SIZE * HOUSE.scale;
+  for (const [color, down] of [['rgba(58,82,140,.7)', 5], ['#ffffff', 0]]) {
     pen.fillStyle = color;
     pen.beginPath();
-    pen.ellipse(x, y + down, long, long * thick, 0, 0, 7);
+    // Lumps of snow, high in the middle and low at the ends.
+    for (const [along, wide] of [[-1.9, 0.34], [-1.1, 0.6], [-0.2, 0.8], [0.8, 0.68], [1.6, 0.42], [2.2, 0.26]]) {
+      pen.moveTo(x + (along + wide) * size, y + down);
+      pen.ellipse(x + along * size, y + down, wide * size, wide * size * 0.8, 0, 0, 7);
+    }
     pen.fill();
   }
 }
