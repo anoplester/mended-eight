@@ -71,9 +71,13 @@ for (const through of ['bank', 'bend']) {
 }
 // The same as `bank`, in the last end of the first match of a winter: four ends, so few pieces lie there.
 SEARCHES.few = {
-  ...SEARCHES.bank, isLong: false, isFirst: true, ends: [4, 4], mostPieces: 5, hands: 8, kept: 4, looked: 10, endBefore: 6,
-  wanted: { ...SEARCHES.bank.wanted, stones: 5, mostStones: 8, mostPieces: 5 },
-  promiseOf: (lying, pieces) => SEARCHES.clear.promiseOf(lying) + (pieces.length > 2 && pieces.some(({ x, y }) => x > -4.8 && x < -0.3 && Math.abs(y) < 1) ? 6 : 0),
+  ...SEARCHES.bank, isLong: false, isFirst: true, ends: [4, 4], mostPieces: 5, hands: 8, kept: 3, looked: 10, endBefore: 8,
+  wanted: { ...SEARCHES.bank.wanted, stones: 4, mostStones: 9, inRings: 1, clearBy: 0.36, mostPieces: 5, shownLater: 1.4 },
+  lead: [0, 1],
+  /** Pieces on the way in, and no rival stone so near the button that a draw cannot beat it. */
+  promiseOf: (lying, pieces) => SEARCHES.clear.promiseOf(lying)
+    + (pieces.length > 2 && pieces.filter(({ x, y }) => x > -4.6 && x < -1.4 && Math.abs(y) < 0.8).length > 1 ? 6 : 0)
+    - (lying.some((stone) => stone.team === 1 && distanceToButton(stone) < 0.55) ? 4 : 0),
 };
 const bothSides = (lying) => [0, 1].map((team) => lying.filter((stone) => stone.team === team).length);
 

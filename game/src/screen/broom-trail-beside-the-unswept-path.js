@@ -151,7 +151,7 @@ export function nameAPlace(pen, { x: metresAlong, y: metresAcross }, name, color
 }
 
 /** How large the line that says why is written. */
-const REASON = 26;
+const REASON = 21;
 const WHY_COLOR = '#33384f';
 
 /**

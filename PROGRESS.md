@@ -88,6 +88,14 @@ measured before this; they have not been measured again.
 
 good-10 was checked the same way, with 91 tests.
 
+## Look trial (branch `trial-painted-light`, from good-14, Dec 31; not merged, no tag)
+One warm light from the upper left on everything (`painted-in-warm-light.js`), people made of one set of parts with real faces
+(`faces-hats-and-coats.js`), sweepers and the rival skip much larger, seven neighbours who lean over the boards.
+- Pictures in `.local/look/`: with-pieces (good-14's moment), few-pieces (first match of winter 20001, end 4, 2-2, five pieces), no-pieces
+  (good-12's final, opened with `?pieces=none`), and pictures 2 to 4. `.local/lookshots.js` takes them all again.
+- `?pieces=none` is for this trial only. Take it out if the look is merged with loose pieces.
+- few-pieces turns 20.7 degrees in its last metre; good-14's own limit of 20 is unchanged for its picture.
+
 ## The four pictures, taken from good-14 by tests/photograph-the-match.js
 1. The last stone of the single eight-end match, seed 34, 5-5, six stones and 12 pieces. Stone 5 has no chip. Swept past the pieces it touches nothing, turns 16.4 degrees
    in its last metre, stops in the red ring and wins 6-5. Unswept the pieces stop it 1.2 m short and it loses 5-6; on clean ice it would win with no brooms at all. Nothing
