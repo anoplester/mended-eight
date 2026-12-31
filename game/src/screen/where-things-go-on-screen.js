@@ -1,22 +1,26 @@
-// One fixed 1280 x 800 picture, scaled to the window. The ice runs off the left edge and fills most of it;
-// the roof shows on the other three sides. Nothing is drawn over the house but stones, paths and people.
+// One fixed 1280 x 800 picture, scaled to the window. The ice runs from edge to edge and fills more than three
+// quarters of it: the far wall of the roof is above, one plank below. Signs stand on the ice before the hog line,
+// where no stone can come to rest. Nothing is drawn over the house but stones, paths and people.
 import { SHEET } from '../sheet/sheet-dimensions.js';
 
 export const PICTURE = { width: 1280, height: 800 };
 
 /** The window on the ice. `scale` (pixels a metre) and `toX` (metres at its right edge) are moved by the camera. */
 export const HOUSE = {
-  x: 0, y: 108, width: 1080, height: 576, scale: 576 / (2 * SHEET.halfWidth), toX: 2.1,
+  x: 0, y: 74, width: 1280, height: 636, scale: 636 / (2 * SHEET.halfWidth), toX: 2.1,
   /** Metres at its left edge. */
   get fromX() {
     return this.toX - this.width / this.scale;
   },
 };
-/** The whole length of the sheet, let into the wooden board along the near side of the ice. */
-export const STRIP = { x: 10, y: 687, width: 1060, height: 15, fromX: SHEET.releaseLine - 0.5, toX: 2.2 };
-/** The plank along the bottom, where your stones stand, and the free roof behind the house, for signs. */
-export const PLANK = { x: 0, y: 706, width: 1280, height: 94 };
-export const SIGN = { x: 1086, y: 236, width: 186, height: 450 };
+/** The plank along the bottom, where your stones stand. */
+export const PLANK = { x: 0, y: 710, width: 1280, height: 90 };
+/** The whole length of the sheet in small, on the plank, only while a stone is still on its way to the ice in view. */
+export const STRIP = { x: 640, y: PLANK.y + 12, width: 620, height: 16, fromX: SHEET.releaseLine - 0.5, toX: 2.2 };
+/** Where signs stand: on the ice before the hog line. */
+export const SIGN = { x: 6, y: 88, width: 164, height: 450 };
+/** Between throws a sign may be a little wider: the camera makes room for it. */
+export const WIDE_SIGN = { ...SIGN, width: 196 };
 
 /** From metres on the sheet to the big house view. */
 export const inHouse = (x, y) => [HOUSE.x + HOUSE.width - (HOUSE.toX - x) * HOUSE.scale, HOUSE.y + HOUSE.height / 2 + y * HOUSE.scale];

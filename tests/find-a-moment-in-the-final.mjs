@@ -1,14 +1,12 @@
 // Looks for a picture of the final (match 12), with your last stone of an end:
 //   choice   end 5 or later, a close score, TAKE ONE and BLANK IT both open
-//   decider  the last end: swept you win the match, unswept you lose it, with a full house and a chipped stone
+//   decider  the last end: swept you win the match, unswept you do not, with a full house and a chipped stone
 // Run by hand:
 //   node tests/find-a-moment-in-the-final.mjs choice|decider [first seed] [seeds] [minutes]
 // Every stone is really played. At each of your throws several hands are tried from where the match stands, and the
 // positions with the most promise are played on. `changesMind` in the answer is the hands that got there, so
-// tests/moments.mjs plays the same match again. The skip remembers paths by rounded speed (cleanPaths in
-// shots-worth-trying.js), so what was thought before shifts its aim by a hair and a match can drift apart. So every
-// match has a worker of its own, and only what comes out the same from a clean start is told. Stops when the minutes are up. LANES=4 uses fewer cores; TELL=1 tells
-// the near misses too.
+// tests/moments.mjs plays the same match again. Each match has a worker of its own, and only what comes out the same
+// from a clean start is told. Stops when the minutes are up. LANES=4 uses fewer cores; TELL=1 tells the near misses too.
 import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -35,7 +33,7 @@ const SEARCHES = {
     },
   },
   decider: {
-    wanted: { moment: 'decider', style: 'waits', keepsChipped: true, stones: 8, inRings: 5, leastChips: 2 },
+    wanted: { moment: 'decider', style: 'waits', keepsChipped: true, stones: 6, inRings: 3, leastChips: 2 },
     ends: [8, 8], lead: [-2, 1], styles: ['fills', 'full', 'guards'], hands: 12, kept: 6,
     /** As many stones as can be, in or touching the rings, with the button still open and theirs lying closest. */
     promiseOf(lying) {

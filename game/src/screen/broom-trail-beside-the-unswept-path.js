@@ -2,72 +2,65 @@
 // the stone stops swept and unswept, and at a take-out the chipped path beside a fresh stone's.
 import { SHEET } from '../sheet/sheet-dimensions.js';
 import { DRAWN_RADIUS } from './bigger-stones-that-touch-truly.js';
-import { COLORS, HOUSE, STRIP, inHouse, inStrip, write } from './where-things-go-on-screen.js';
+import { COLORS, HOUSE, inHouse, write } from './where-things-go-on-screen.js';
 import { inside } from './stones-show-their-number-and-chips.js';
 
 const AIM_FADES_OVER = 2.2;
-const VIEWS = [[HOUSE, inHouse], [STRIP, inStrip]];
 export const PATH_COLORS = { swept: '#0b6fae', unswept: '#4a4f73', fresh: '#0d7a48', chipped: '#b3261a' };
 
 /** Solid to the far hog line, gone a little after it: the last of the curl is the player's to judge. */
 export function drawAimLine(pen, path, broom) {
-  for (const [area, place] of VIEWS) {
-    inside(pen, area, () => {
-      for (let i = 1; i < path.length; i += 1) {
-        const seen = Math.min(1, (SHEET.farHogLine + AIM_FADES_OVER - path[i].x) / AIM_FADES_OVER);
-        if (seen <= 0) break;
-        stroke(pen, [path[i - 1], path[i]], place, `rgba(214,60,20,${seen})`, area === HOUSE ? 6 : 3);
-      }
-      if (area !== HOUSE) return;
-      const [x, y] = place(0, broom);
-      for (const [color, wide] of [['#ffffff', 9], [COLORS.ink, 5]]) {
-        pen.strokeStyle = color;
-        pen.lineWidth = wide;
-        pen.beginPath();
-        pen.moveTo(x - 15, y);
-        pen.lineTo(x + 15, y);
-        pen.moveTo(x, y - 15);
-        pen.lineTo(x, y + 15);
-        pen.stroke();
-      }
-    });
-  }
+  inside(pen, HOUSE, () => {
+    for (let i = 1; i < path.length; i += 1) {
+      const seen = Math.min(1, (SHEET.farHogLine + AIM_FADES_OVER - path[i].x) / AIM_FADES_OVER);
+      if (seen <= 0) break;
+      stroke(pen, [path[i - 1], path[i]], inHouse, `rgba(214,60,20,${seen})`, 6);
+    }
+    const [x, y] = inHouse(0, broom);
+    for (const [color, wide] of [['#ffffff', 9], [COLORS.ink, 5]]) {
+      pen.strokeStyle = color;
+      pen.lineWidth = wide;
+      pen.beginPath();
+      pen.moveTo(x - 15, y);
+      pen.lineTo(x + 15, y);
+      pen.moveTo(x, y - 15);
+      pen.lineTo(x, y + 15);
+      pen.stroke();
+    }
+  });
 }
 
 /** Swept ice: a wet, bright band as wide as the brooms, with the marks of the strokes fading behind. */
 export function drawBroomTrail(pen, trail) {
-  for (const [area, place] of VIEWS) {
-    inside(pen, area, () => {
-      const wide = area === HOUSE ? 2 * DRAWN_RADIUS * HOUSE.scale : 6;
-      for (const piece of trail) {
-        if (piece.length < 2) continue;
-        stroke(pen, piece, place, 'rgba(40,120,190,.38)', wide * 1.3);
-        stroke(pen, piece, place, 'rgba(255,255,255,.85)', wide * 0.95);
-        if (area !== HOUSE) continue;
-        pen.lineWidth = 2.5;
-        let next = piece[0].x;
-        let zig = 1;
-        const last = piece.at(-1).x;
-        for (const point of piece) {
-          if (point.x < next) continue;
-          next = point.x + 0.085;
-          const [x, y] = place(point.x, point.y);
-          pen.strokeStyle = `rgba(28,104,168,${0.35 + 0.55 * Math.max(0, 1 - (last - point.x) / 3)})`;
-          pen.beginPath();
-          pen.moveTo(x - 5, y - zig * wide * 0.5);
-          pen.lineTo(x + 5, y + zig * wide * 0.5);
-          pen.stroke();
-          zig = -zig;
-        }
+  inside(pen, HOUSE, () => {
+    const wide = 2 * DRAWN_RADIUS * HOUSE.scale;
+    for (const piece of trail) {
+      if (piece.length < 2) continue;
+      stroke(pen, piece, inHouse, 'rgba(40,120,190,.38)', wide * 1.3);
+      stroke(pen, piece, inHouse, 'rgba(255,255,255,.85)', wide * 0.95);
+      pen.lineWidth = 2.5;
+      let next = piece[0].x;
+      let zig = 1;
+      const last = piece.at(-1).x;
+      for (const point of piece) {
+        if (point.x < next) continue;
+        next = point.x + 0.085;
+        const [x, y] = inHouse(point.x, point.y);
+        pen.strokeStyle = `rgba(28,104,168,${0.35 + 0.55 * Math.max(0, 1 - (last - point.x) / 3)})`;
+        pen.beginPath();
+        pen.moveTo(x - 5, y - zig * wide * 0.5);
+        pen.lineTo(x + 5, y + zig * wide * 0.5);
+        pen.stroke();
+        zig = -zig;
       }
-    });
-  }
+    }
+  });
 }
 
 /** A dashed path, and a ring where the stone stops if it stays on the ice. */
 export function drawPathToRest(pen, { points: path, stop }, color) {
   if (path.length < 2) return;
-  for (const [area, place] of VIEWS) inside(pen, area, () => stroke(pen, path, place, color, area === HOUSE ? 4.5 : 2, area === HOUSE ? [13, 9] : [5, 4]));
+  inside(pen, HOUSE, () => stroke(pen, path, inHouse, color, 4.5, [13, 9]));
   const end = stop;
   if (end === null || end.x < HOUSE.fromX + 0.2) return;
   inside(pen, HOUSE, () => {
@@ -96,24 +89,32 @@ export function nameAPlace(pen, { x: metresAlong, y: metresAcross }, name, color
 }
 
 /**
- * A name for a ring, on clear ice only: never on a stone, a person, a path, the button, or the ice the stone has still
- * to cross (`lane`: { from, to, top, bottom } in pixels). A thin line leads to its ring. With no clear ice there is no
- * name: the plank says it. `hidden` is a list of [x, y, radius]. Answers the places it covers.
+ * The first by rank of `spots` ([x, y, rank] in pixels) where `words` cover nothing: no place in `hidden` ([x, y, radius]),
+ * and not the ice the stone has still to cross (`lane`: { from, to, top, bottom }). Answers [x, y, half, tall] or null.
  */
-export function nameARing(pen, stop, name, color, hidden, lane, size = 28) {
-  const [x, y] = inHouse(stop.x, stop.y);
+export function clearSpot(pen, words, size, spots, hidden, lane) {
   pen.font = `900 ${size}px "Segoe UI", system-ui, sans-serif`;
-  const half = pen.measureText(name).width / 2 + 8;
+  const half = pen.measureText(words).width / 2 + 8;
   const tall = size / 2 + 4;
-  const spots = [];
-  for (let dx = -260; dx <= 260; dx += 20) for (let dy = -220; dy <= 220; dy += 20) spots.push([x + dx, y + dy, Math.hypot(dx * 0.7, dy)]);
   const isClear = ([cx, cy]) =>
     cx - half > HOUSE.x + 6 && cx + half < HOUSE.x + HOUSE.width - 6 && cy - tall > HOUSE.y + 6 && cy + tall < HOUSE.y + HOUSE.height - 6 &&
     !(cx + half > lane.from && cx - half < lane.to && cy + tall > lane.top && cy - tall < lane.bottom) &&
     hidden.every(([hx, hy, radius]) => Math.hypot(Math.max(0, Math.abs(hx - cx) - half), Math.max(0, Math.abs(hy - cy) - tall)) > radius);
   const spot = spots.filter(isClear).sort((a, b) => a[2] - b[2])[0];
-  if (spot === undefined) return [];
-  const [cx, cy] = spot;
+  return spot === undefined ? null : [spot[0], spot[1], half, tall];
+}
+
+/**
+ * A name for a ring, on clear ice only: never on a stone, a person, a path, the button, or the stone's way. A thin line
+ * leads to its ring. With no clear ice there is no name: the plank says it. Answers the places it covers.
+ */
+export function nameARing(pen, stop, name, color, hidden, lane, size = 28) {
+  const [x, y] = inHouse(stop.x, stop.y);
+  const spots = [];
+  for (let dx = -260; dx <= 260; dx += 20) for (let dy = -220; dy <= 220; dy += 20) spots.push([x + dx, y + dy, Math.hypot(dx * 0.7, dy)]);
+  const spot = clearSpot(pen, name, size, spots, hidden, lane);
+  if (spot === null) return [];
+  const [cx, cy, half, tall] = spot;
   inside(pen, HOUSE, () => {
     const ring = DRAWN_RADIUS * HOUSE.scale + 2;
     const [nearX, nearY] = [Math.max(cx - half, Math.min(cx + half, x)), cy + Math.sign(y - cy) * tall];
@@ -131,8 +132,20 @@ export function nameARing(pen, stop, name, color, hidden, lane, size = 28) {
   return [-1, -0.5, 0, 0.5, 1].map((share) => [cx + share * half, cy, tall]);
 }
 
+/** Where the gap was written first, so it does not hop about while the stones part. */
+const gapStoodAt = new WeakMap();
+
+/** Beside the gap, above or below the two paths, clear of every stone and of both names. */
+function placeTheGap(pen, words, [gx, y0, y1], [nameX, chippedY, freshY], stones) {
+  const spots = [90, 130, 170, 220, 270, 330].flatMap((aside) => [-aside, aside * 0.7].flatMap((dx) => [70, 100, 130].flatMap((dy) => [[gx + dx, Math.max(y0, y1) + dy, aside + dy], [gx + dx, Math.min(y0, y1) - dy, aside + dy + 1]])));
+  const names = [chippedY, freshY].flatMap((y) => [-150, -90, -30, 30, 90, 150].map((dx) => [nameX + dx, y, 62]));
+  const lying = stones.filter((stone) => stone.inPlay).map((stone) => [...inHouse(stone.x, stone.y), DRAWN_RADIUS * HOUSE.scale + 4]);
+  return clearSpot(pen, words, 60, spots, [...names, ...lying], { from: 0, to: 0, top: 0, bottom: 0 });
+}
+
 /** At a take-out: the line the chipped stone took, the line a fresh one would have, and the gap at the hit. */
-export function drawChippedBesideFresh(pen, { track, fresh, touch }) {
+export function drawChippedBesideFresh(pen, slide, stones) {
+  const { track, fresh, touch } = slide;
   const near = fresh.filter((point) => point.x <= touch.x + 0.02);
   if (near.length < 2) return;
   inside(pen, HOUSE, () => {
@@ -142,11 +155,11 @@ export function drawChippedBesideFresh(pen, { track, fresh, touch }) {
     }
     const chippedIsLower = touch.gap > 0;
     const at = (path, x) => path.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
-    const beside = Math.min(HOUSE.fromX + 1.4, touch.x - 1.6);
+    const beside = Math.min(HOUSE.fromX + 1.6, touch.x - 1.6);
     const [cx, cy] = inHouse(beside, at(track, beside).y);
     const [, fy] = inHouse(beside, at(near, beside).y);
-    nameOnIce(pen, 'CHIPPED', cx, cy + (chippedIsLower ? 44 : -22), PATH_COLORS.chipped, 'center', 38);
-    nameOnIce(pen, 'FRESH STONE', cx, fy + (chippedIsLower ? -22 : 44), PATH_COLORS.fresh, 'center', 38);
+    nameOnIce(pen, 'CHIPPED', cx, cy + (chippedIsLower ? 54 : -24), PATH_COLORS.chipped, 'center', 50);
+    nameOnIce(pen, 'FRESH STONE', cx, fy + (chippedIsLower ? -24 : 54), PATH_COLORS.fresh, 'center', 50);
     // The gap, measured where they reach the stone that was hit.
     const [gx, y0] = inHouse(touch.x - 0.42, at(track, touch.x - 0.42).y);
     const [, y1] = inHouse(touch.x, at(near, touch.x - 0.42).y);
@@ -160,11 +173,14 @@ export function drawChippedBesideFresh(pen, { track, fresh, touch }) {
     pen.moveTo(gx, y0);
     pen.lineTo(gx, y1);
     pen.stroke();
-    nameOnIce(pen, `${Math.round(100 * Math.abs(touch.gap))} cm`, gx - 52, Math.max(y0, y1) + 62, COLORS.ink, 'right', 46);
+    const words = `${Math.round(100 * Math.abs(touch.gap))} cm`;
+    if (!gapStoodAt.has(slide)) gapStoodAt.set(slide, placeTheGap(pen, words, [gx, y0, y1], [cx, cy, fy], stones));
+    const spot = gapStoodAt.get(slide);
+    if (spot) nameOnIce(pen, words, spot[0], spot[1] + 21, COLORS.ink, 'center', 60);
   });
 }
 
-function nameOnIce(pen, name, x, y, color, align, size) {
+export function nameOnIce(pen, name, x, y, color, align, size) {
   pen.font = `900 ${size}px "Segoe UI", system-ui, sans-serif`;
   const half = pen.measureText(name).width / 2 + 8;
   const side = align === 'center' ? Math.max(half, Math.min(HOUSE.width - half, x)) : x;

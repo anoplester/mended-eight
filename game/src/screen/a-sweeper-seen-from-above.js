@@ -12,10 +12,10 @@ const COATS = [
 ];
 
 /** Facing along +x, towards the broom. `lunge` 0 to 1 is how low the legs drive, `weary` 0 to 1, `beat` the stroke's angle, `hands` how far out the gloves are. */
-export function drawSweeperFromAbove(pen, team, { lunge, weary, beat, seconds, hands, isStill, wearsBraid }) {
+export function drawSweeperFromAbove(pen, team, { lunge, weary, beat, seconds, hands, wearsBraid }) {
   const colors = COATS[team];
   const drive = lunge * (1 - 0.55 * weary);
-  const step = isStill ? 0 : 3.5 * Math.sin(seconds * 7) * (1 - lunge);
+  const step = 3.5 * Math.sin(seconds * 7) * (1 - lunge);
   const twist = 0.2 * Math.sin(beat) * lunge * (1 - 0.6 * weary);
   pen.lineJoin = 'round';
   pen.lineCap = 'round';

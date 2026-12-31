@@ -5,13 +5,16 @@ async (page) => {
   // Closed whatever happens: a browser left behind would slow every later run.
   try {
     const shots = [
-      { file: '1-last-stone-of-the-end.jpg', match: 3, seed: 234, moment: 'cover', stones: 6, apart: 0.15, playsFor: 'BLANK,', style: 'waits', keepsChipped: true, changesMind: { end: 2, nth: 6, seed: 6020 } },
-      { file: '2-hard-hit-chips-a-stone.jpg', match: 8, seed: 34, moment: 'hit', stones: 5, gap: 0.1 },
+      {
+        file: '1-last-stone-of-the-end.jpg', match: 12, seed: 14, moment: 'decider', stones: 6, inRings: 3, leastChips: 2, style: 'waits', keepsChipped: true,
+        changesMind: [{ end: 8, nth: 2, seed: 2002, style: 'guards' }, { end: 8, nth: 4, seed: 4009, style: 'fills' }, { end: 8, nth: 6, seed: 6002, style: 'guards' }, { end: 8, nth: 8, seed: 8002, style: 'guards' }],
+      },
+      { file: '2-hard-hit-chips-a-stone.jpg', match: 12, seed: 15, moment: 'hit', stones: 6, gap: 0.2, fromEnd: 8, keepsChipped: true },
       { file: '3-three-bills-one-small-purse.jpg', match: 8, moment: 'bills' },
-      { file: '4-what-decided-the-match.jpg', match: 8, seed: 25, moment: 'result', keepsChipped: true },
+      { file: '4-what-decided-the-match.jpg', match: 8, seed: 31, moment: 'result', keepsChipped: true },
     ];
     const told = [];
-    for (const shot of shots) {
+    await Promise.all(shots.map(async (shot) => {
       const tab = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       const errors = [];
       tab.on('pageerror', (error) => errors.push(String(error)));
@@ -32,7 +35,7 @@ async (page) => {
       await tab.waitForTimeout(200);
       await tab.screenshot({ path: `screenshots/${shot.file}`, type: 'jpeg', quality: 84 });
       await tab.close();
-    }
+    }));
     return told;
   } finally {
     await browser.close();

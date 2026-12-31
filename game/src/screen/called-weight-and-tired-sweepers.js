@@ -7,7 +7,7 @@ import { COLORS, PLANK, write } from './where-things-go-on-screen.js';
 
 const SCALE = { x: 560, y: PLANK.y + 31, width: 400, height: 27 };
 const ZONE_COLORS = ['#6f9fd6', '#5cb89b', '#e08a4c'];
-export const turnButton = { x: SCALE.x, y: PLANK.y + 66, width: 180, height: 28 };
+export const turnButton = { x: SCALE.x, y: PLANK.y + 60, width: 180, height: 28 };
 
 export function drawWeightScale(pen, pull, turn) {
   const at = (share) => SCALE.x + ((share - WEIGHT_ZONES[0].fromPull) / (1 - WEIGHT_ZONES[0].fromPull)) * SCALE.width;
@@ -47,8 +47,9 @@ export function drawCalledAndThrown(pen, called, thrown) {
 }
 
 /** Only while there is something to spend them on: before you throw, and when a pair at work is nearly done. */
-export function drawSweepersLeft(pen, energy) {
+export function drawSweepersLeft(pen, energy, plan = null) {
   const [x, width] = [1010, 252];
+  if (plan) write(pen, `PLAN: ${plan}`, x, PLANK.y + 80, { size: 22, weight: 800, color: COLORS.warm });
   const color = energy > 0.66 ? COLORS.good : energy > 0.33 ? COLORS.warm : COLORS.bad;
   write(pen, 'SWEEPERS', x, PLANK.y + 27, { size: 22, weight: 800 });
   pen.fillStyle = '#120d18';
@@ -57,12 +58,12 @@ export function drawSweepersLeft(pen, energy) {
   pen.fillRect(x, PLANK.y + 38, width * energy, 14);
 }
 
-export const askToSweep = (pen) => write(pen, 'HOLD SPACE TO SWEEP', 1262, PLANK.y + 59, { size: 30, weight: 800, align: 'right', color: COLORS.warm });
+export const askToSweep = (pen) => write(pen, 'HOLD SPACE TO SWEEP', 1262, PLANK.y + 70, { size: 30, weight: 800, align: 'right', color: COLORS.warm });
 
 /** Two lines, each with its ring from the ice: { swept, unswept } in words, and the metres between the rings, or null. */
 export function drawWhatEachMeans(pen, { swept, unswept }, metres) {
   [['SWEPT', swept, PATH_COLORS.swept, COLORS.good], ['UNSWEPT', unswept, PATH_COLORS.unswept, COLORS.text]].forEach(([name, words, ring, color], i) => {
-    const y = PLANK.y + 28 + i * 40;
+    const y = PLANK.y + 29 + i * 40;
     pen.fillStyle = '#ffffff';
     pen.strokeStyle = ring;
     pen.lineWidth = 6;

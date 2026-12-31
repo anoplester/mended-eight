@@ -2,7 +2,7 @@
 // number, and one clear bite out of the rim for every chip it carries.
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
 import { DRAWN_RADIUS, placeStones } from './bigger-stones-that-touch-truly.js';
-import { COLORS, HOUSE, STRIP, inHouse, inStrip } from './where-things-go-on-screen.js';
+import { HOUSE, inHouse } from './where-things-go-on-screen.js';
 
 const HANDLES = [
   { light: '#ffd27a', mid: '#ffab2e', dark: '#c96d08', ink: '#23160a' },
@@ -70,20 +70,44 @@ function rockWithBites(team, chips) {
   return canvas;
 }
 
-export function drawStone(pen, x, y, radius, stone, { faded = false, turned = 0 } = {}) {
+const scratch = { canvas: null };
+
+/** The rock as it lies now, with the low light on it from the upper left: however it turns, the lit side stays put. */
+function litRock(stone, turned) {
+  scratch.canvas ??= new OffscreenCanvas(PAINTED, PAINTED);
+  const pen = scratch.canvas.getContext('2d');
+  const middle = PAINTED / 2;
+  pen.globalCompositeOperation = 'source-over';
+  pen.clearRect(0, 0, PAINTED, PAINTED);
+  pen.save();
+  pen.translate(middle, middle);
+  pen.rotate(turned);
+  pen.drawImage(rockWithBites(stone.team, Math.min(6, stone.chips)), -middle, -middle);
+  pen.restore();
+  // Only on the rock itself: the bites stay open to the ice.
+  pen.globalCompositeOperation = 'source-atop';
+  const radius = PAINTED * 0.44;
+  const across = pen.createLinearGradient(middle - radius * 0.75, middle - radius * 0.8, middle + radius * 0.75, middle + radius * 0.8);
+  for (const [at, color] of [[0, 'rgba(255,244,214,.62)'], [0.36, 'rgba(255,236,200,.12)'], [0.55, 'rgba(24,18,66,0)'], [1, 'rgba(18,12,56,.66)']]) across.addColorStop(at, color);
+  pen.fillStyle = across;
+  pen.fillRect(0, 0, PAINTED, PAINTED);
+  return scratch.canvas;
+}
+
+export function drawStone(pen, x, y, radius, stone, { faded = false, turned = 0, isNumbered = true } = {}) {
   pen.save();
   pen.globalAlpha = faded ? 0.38 : 1;
   pen.translate(x, y);
-  const shadow = pen.createRadialGradient(radius * 0.3, radius * 0.3, radius * 0.6, radius * 0.3, radius * 0.3, radius * 1.35);
-  shadow.addColorStop(0, 'rgba(22,18,60,.6)');
-  shadow.addColorStop(1, 'rgba(22,18,60,0)');
-  pen.fillStyle = shadow;
-  disc(pen, radius * 0.3, radius * 0.3, radius * 1.35);
+  // Dark where the stone meets the ice, then a long soft shadow away from the light.
+  for (const [off, from, to, dark] of [[0.42, 0.45, 1.5, 0.4], [0.14, 0.8, 1.16, 0.55]]) {
+    const shadow = pen.createRadialGradient(radius * off, radius * off, radius * from, radius * off, radius * off, radius * to);
+    shadow.addColorStop(0, `rgba(26,20,72,${dark})`);
+    shadow.addColorStop(1, 'rgba(26,20,72,0)');
+    pen.fillStyle = shadow;
+    disc(pen, radius * off, radius * off, radius * to);
+  }
   const across = (radius * 2) / 0.88;
-  pen.save();
-  pen.rotate(turned);
-  pen.drawImage(rockWithBites(stone.team, Math.min(6, stone.chips)), -across / 2, -across / 2, across, across);
-  pen.restore();
+  pen.drawImage(litRock(stone, turned), -across / 2, -across / 2, across, across);
   const { light, mid, dark, ink } = HANDLES[stone.team];
   const cap = pen.createRadialGradient(-radius * 0.22, -radius * 0.28, radius * 0.05, 0, 0, radius * 0.62);
   cap.addColorStop(0, light);
@@ -99,11 +123,17 @@ export function drawStone(pen, x, y, radius, stone, { faded = false, turned = 0 
   pen.beginPath();
   pen.arc(0, 0, radius * 0.85, -2.6, -1.75);
   pen.stroke();
+  // The handle is round too: a bright edge towards the light.
+  pen.strokeStyle = 'rgba(255,255,255,.6)';
+  pen.lineWidth = Math.max(1, radius * 0.06);
+  pen.beginPath();
+  pen.arc(0, 0, radius * 0.55, -2.75, -1.6);
+  pen.stroke();
   pen.fillStyle = ink;
   pen.font = `900 ${Math.round(radius * 1.04)}px "Segoe UI", system-ui, sans-serif`;
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
-  pen.fillText(stone.number, 0, radius * 0.06);
+  if (isNumbered) pen.fillText(stone.number, 0, radius * 0.06);
   pen.restore();
 }
 
@@ -113,20 +143,10 @@ function disc(pen, x, y, radius) {
   pen.fill();
 }
 
-/** Every stone in play, on the ice and in small on the board. `turned` spins the one being thrown. */
+/** Every stone in play. `turned` spins the one being thrown. */
 export function drawStonesInPlay(pen, stones, turned) {
   inside(pen, HOUSE, () => {
     for (const { stone, x, y } of placeStones(stones)) drawStone(pen, ...inHouse(x, y), DRAWN_RADIUS * HOUSE.scale, stone, { turned: stone.isThrown ? turned : 0 });
-  });
-  inside(pen, STRIP, () => {
-    for (const stone of stones) {
-      if (!stone.inPlay) continue;
-      pen.fillStyle = HANDLES[stone.team].mid;
-      pen.strokeStyle = COLORS.ink;
-      pen.lineWidth = 1.5;
-      disc(pen, ...inStrip(stone.x, stone.y), stone.isThrown ? 6 : 4.5);
-      pen.stroke();
-    }
   });
 }
 

@@ -1,6 +1,6 @@
 // Two sweepers for each side, one with a braid. They walk with the
 // stone and scrub the ice just ahead of it, throwing their shoulders into every stroke. As they tire the strokes
-// slow, their heads drop, they puff, and between stones they lean on their brooms.
+// slow, their heads drop and they puff.
 import { FRESH_ENERGY, sweepStrength } from '../sweeping/sweeping-bends-the-line.js';
 import { HOUSE, inHouse } from './where-things-go-on-screen.js';
 import { inside } from './stones-show-their-number-and-chips.js';
@@ -77,30 +77,9 @@ export function drawSweepersAtWork(pen, slide, energy, seconds, clearOf = []) {
   return places;
 }
 
-/** Does any of these places on the ice lie where this side's pair would wait? */
-export function isWaitingPlaceNear(team, places) {
-  const edge = HOUSE.height / 2 / HOUSE.scale - 0.7;
-  return places.some(({ x, y }) => x > HOUSE.fromX && x < HOUSE.fromX + 1.5 && (team === 0 ? y : -y) > edge);
-}
-
-/** Waiting for the next stone at the edge of the ice, brooms in hand; a tired pair hangs over them. */
-export function drawSweepersWaiting(pen, team, clock, energy) {
-  const weariness = wearinessAt(energy);
-  const sign = team === 0 ? 1 : -1;
-  const y = sign * (HOUSE.height / 2 / HOUSE.scale - 0.28);
-  inside(pen, HOUSE, () => {
-    for (const [i, { wearsBraid }] of PAIR.entries()) {
-      const x = HOUSE.fromX + 0.35 + i * 0.7;
-      const breathes = (0.012 + 0.02 * weariness) * Math.sin(clock * (1.3 + 2 * weariness) + i * 2);
-      const pad = { x: x + 0.33 - 0.08 * weariness, y: y - sign * 0.13 };
-      drawSweeper(pen, { x, y: y + breathes }, pad, team, wearsBraid, { heading: { x: 1, y: 0 }, seconds: clock, reach: 0, weariness, trail: [], beat: clock, isStill: true });
-    }
-  });
-}
-
 const along = ({ x, y }, heading, ahead, aside) => ({ x: x + heading.x * ahead - heading.y * aside, y: y + heading.y * ahead + heading.x * aside });
 
-function drawSweeper(pen, at, pad, team, wearsBraid, { heading, seconds, reach, weariness, trail, beat, isStill = false }) {
+function drawSweeper(pen, at, pad, team, wearsBraid, { heading, seconds, reach, weariness, trail, beat }) {
   const [x, y] = inHouse(at.x, at.y);
   const [px, py] = inHouse(pad.x, pad.y);
   const size = grownUp();
@@ -126,7 +105,7 @@ function drawSweeper(pen, at, pad, team, wearsBraid, { heading, seconds, reach, 
   pen.scale(size, size);
   // The gloves stay on the handle, however near the pad comes.
   const hands = Math.min(33, Math.hypot(px - x, py - y) / size - 6);
-  drawSweeperFromAbove(pen, team, { lunge: reach, weary: weariness, beat, seconds, hands, isStill, wearsBraid });
+  drawSweeperFromAbove(pen, team, { lunge: reach, weary: weariness, beat, seconds, hands, wearsBraid });
   pen.restore();
   if (reach > 0.4 && weariness < 0.7) drawEffort(pen, x, y, facing, size, beat, 1 - weariness);
   if (weariness > 0.25) drawPuffs(pen, x, y, facing, size, seconds, weariness);

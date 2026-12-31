@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AT_THE_DOOR, FLOOD_THE_ICE, REGRIND_ONE_STONE, REST_THE_SWEEPERS, TIN_HOLDS, crowdPays, earnings, payForPlan, priceOf, putInTheTin } from '../game/src/club/purse-never-pays-for-everything.js';
 import { LEAST_LEGS, LIGHTEST_STONE, REGRIND_TAKES_KG, WORST_ICE, bookMatch, chipBite, howItEnded, isSoundWinter, isWinterOver, nextMatch, payBills, releaseStrays, startWinter } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
-import { chipsCost, fullSweepAdds } from '../game/src/club/what-an-unpaid-bill-costs.js';
+import { chipsCost, fullSweepAdds, waysOfADraw } from '../game/src/club/what-an-unpaid-bill-costs.js';
 import { keepWinter, keptWinter } from '../game/src/club/winter-is-kept-in-this-browser.js';
 import { shotsWorthTrying } from '../game/src/rivals/shots-worth-trying.js';
 import { slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
@@ -155,4 +155,13 @@ test('a wreck of a stone cannot reach the button at draw weight without the broo
   const alone = drawnToTheButton(4, WORST_ICE).x;
   assert.ok(alone < -1);
   assert.ok(drawnToTheButton(4, WORST_ICE, true).x > alone + 1.5);
+});
+
+test('the regrind drawn on its bill is real: smooth it stops on the button, chipped it curls more and stops short', () => {
+  for (const [chips, wear] of [[1, 0], [3, 2], [5, 1]]) {
+    const { now, reground } = waysOfADraw({ chips, mass: 19 }, wear);
+    const [left, fixed] = [now.at(-1), reground.at(-1)];
+    assert.ok(Math.hypot(fixed.x, fixed.y) < 0.1, `${fixed.x} ${fixed.y}`);
+    assert.ok(left.x < fixed.x && left.y > fixed.y);
+  }
 });
