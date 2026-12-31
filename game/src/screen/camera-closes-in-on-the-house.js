@@ -12,13 +12,15 @@ const ROOM_ROUND_A_STONE = DRAWN_RADIUS + 0.02;
 const ROOM_BEHIND = 0.9;
 /** Beside the result board the house stands further to the right. */
 const BESIDE_THE_BOARD = { scale: FAR_VIEW.scale, toX: 1.86 };
+/** The card of a finished end stands over the edge of the ice, so the camera makes room for it, in metres. */
+const ROOM_FOR_THE_CARD = 0.28;
 const MOVES_IN = 0.35;
 
 /** Where the camera wants to be for what the match shows now: { scale, toX }. */
 export function viewFor({ phase, match, slide }) {
   if (phase === 'result') return BESIDE_THE_BOARD;
   // A stone right behind the house must not be cut off by the edge of the ice.
-  const toX = Math.max(FAR_VIEW.toX, ...match.ice.stones.filter((stone) => stone.inPlay).map((stone) => stone.x + ROOM_ROUND_A_STONE));
+  const toX = Math.max(FAR_VIEW.toX, ...match.ice.stones.filter((stone) => stone.inPlay).map((stone) => stone.x + ROOM_ROUND_A_STONE)) + (phase === 'end' ? ROOM_FOR_THE_CARD : 0);
   if (phase === 'aim') return { scale: FAR_VIEW.scale, toX };
   let scale = CLOSEST;
   for (const stone of match.ice.stones) {

@@ -6,17 +6,19 @@ export const PICTURE = { width: 1280, height: 800 };
 
 /** The window on the ice. `scale` (pixels a metre) and `toX` (metres at its right edge) are moved by the camera. */
 export const HOUSE = {
-  x: 0, y: 108, width: 1080, height: 576, scale: 576 / (2 * SHEET.halfWidth), toX: 2.1,
+  x: 0, y: 108, width: 1114, height: 576, scale: 576 / (2 * SHEET.halfWidth), toX: 2.1,
   /** Metres at its left edge. */
   get fromX() {
     return this.toX - this.width / this.scale;
   },
 };
 /** The whole length of the sheet, let into the wooden board along the near side of the ice. */
-export const STRIP = { x: 10, y: 687, width: 1060, height: 15, fromX: SHEET.releaseLine - 0.5, toX: 2.2 };
+export const STRIP = { x: 10, y: 687, width: 1094, height: 15, fromX: SHEET.releaseLine - 0.5, toX: 2.2 };
 /** The plank along the bottom, where your stones stand, and the free roof behind the house, for signs. */
 export const PLANK = { x: 0, y: 706, width: 1280, height: 94 };
-export const SIGN = { x: 1086, y: 236, width: 186, height: 450 };
+export const SIGN = { x: 1120, y: 236, width: 152, height: 450 };
+/** Between throws a sign may stand over the edge of the ice: then no stone lies there. */
+export const WIDE_SIGN = { ...SIGN, x: 1086, width: 186 };
 
 /** From metres on the sheet to the big house view. */
 export const inHouse = (x, y) => [HOUSE.x + HOUSE.width - (HOUSE.toX - x) * HOUSE.scale, HOUSE.y + HOUSE.height / 2 + y * HOUSE.scale];

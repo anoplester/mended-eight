@@ -7,8 +7,14 @@ const BENCH = { x: 1098, y: 668, width: 158, height: 24 };
 const JAR_HOLDS = 24;
 const LINE = '#1d1524';
 
+/** Smaller than life by this much, from its near right corner, to stand clear of the ice. */
+const FITS = 0.86;
+
 export function drawMendingBench(pen, clock, mood, granite) {
   const { x, y, width, height } = BENCH;
+  pen.save();
+  pen.translate((x + width) * (1 - FITS), (y + height) * (1 - FITS));
+  pen.scale(FITS, FITS);
   pen.fillStyle = 'rgba(40,36,90,.45)';
   pen.beginPath();
   pen.ellipse(x + width / 2 + 6, y + height + 2, width / 2 + 6, 8, 0, 0, 7);
@@ -25,6 +31,7 @@ export function drawMendingBench(pen, clock, mood, granite) {
   pen.fillRect(x, y, width, height - 2);
   snowAlong(pen, x + 58, y + height - 1, 60, 4);
   drawCat(pen, x + 128, y - 1, clock, mood);
+  pen.restore();
 }
 
 function drawCrackedStone(pen, x, y) {

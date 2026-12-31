@@ -5,7 +5,7 @@
 import { SHEET } from '../sheet/sheet-dimensions.js';
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
 import { HOUSE, PICTURE, PLANK, STRIP, inHouse, inStrip, snowAlong } from './where-things-go-on-screen.js';
-import { LAMPS, drawLamps, drawSmoke, drawSnow } from './lamps-swing-and-snow-falls.js';
+import { LAMPS, drawLampShine, drawLamps, drawSmoke, drawSnow } from './lamps-swing-and-snow-falls.js';
 import { drawMendingBench } from './mending-bench-and-roof-cat.js';
 import { drawNeighbours } from './neighbours-watch-from-the-roof.js';
 
@@ -14,7 +14,7 @@ const PARAPET = 84;
 /** Sharper than the page on most screens, so it stays crisp when the picture is scaled up. */
 const DETAIL = 1.5;
 /** The painted ice, in metres round the button, and the pixels it has for each. */
-const ICE = { fromX: -7.3, toX: 2.3, halfWidth: SHEET.halfWidth + 0.05, sharp: 210 };
+const ICE = { fromX: -7.3, toX: 2.7, halfWidth: SHEET.halfWidth + 0.05, sharp: 210 };
 let still = null;
 
 /** `granite` is how many chips are missing from your eight: they lie in the jar on the mending bench. */
@@ -25,7 +25,7 @@ export function drawRooftop(pen, clock = 0, mood = 'calm', granite = 0) {
       paintCity(own);
       paintRoof(own);
       paintBoards(own);
-      paintWaterTower(own, 1176, 236);
+      paintWaterTower(own, 1190, 236);
       paintChimney(own, 1206, 420);
       paintPlank(own);
     }),
@@ -51,6 +51,7 @@ export function drawRooftop(pen, clock = 0, mood = 'calm', granite = 0) {
   pen.globalCompositeOperation = 'source-over';
   pen.drawImage(still.shine, HOUSE.x, HOUSE.y);
   pen.restore();
+  drawLampShine(pen, clock);
   drawSmoke(pen, clock);
   drawSnow(pen, clock);
   drawNeighbours(pen, clock, mood);
@@ -314,9 +315,9 @@ function paintBoards(pen) {
   snowAlong(pen, -4, HOUSE.y - 4, HOUSE.width + 14, 7);
   pen.fillStyle = '#eef2ff';
   pen.beginPath();
-  pen.moveTo(1086, 104);
-  for (let y = 104; y <= 692; y += 16) pen.quadraticCurveTo(1096 + 5 * Math.sin(y * 0.2), y - 8, 1090 + 4 * Math.sin(y * 0.07), y);
-  pen.lineTo(1086, 692);
+  pen.moveTo(HOUSE.width + 6, 104);
+  for (let y = 104; y <= 692; y += 16) pen.quadraticCurveTo(HOUSE.width + 16 + 5 * Math.sin(y * 0.2), y - 8, HOUSE.width + 10 + 4 * Math.sin(y * 0.07), y);
+  pen.lineTo(HOUSE.width + 6, 692);
   pen.fill();
   pen.fillStyle = '#dfe9f6';
   pen.fillRect(STRIP.x, STRIP.y, STRIP.width, STRIP.height);

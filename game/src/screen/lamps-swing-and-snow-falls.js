@@ -6,7 +6,7 @@ import { HOUSE, PICTURE, PLANK } from './where-things-go-on-screen.js';
 /** Where each lamp hangs in still air: twelve along the far side, then five behind the house. */
 export const LAMPS = [
   ...Array.from({ length: 12 }, (_, i) => ({ x: 34 + i * 96, y: 100 + 7 * Math.sin(i * 2.1) })),
-  ...Array.from({ length: 5 }, (_, i) => ({ x: 1083 + 4 * Math.sin(i * 1.7), y: 186 + i * 116 })),
+  ...Array.from({ length: 5 }, (_, i) => ({ x: HOUSE.width + 3 + 4 * Math.sin(i * 1.7), y: 186 + i * 116 })),
 ];
 const FLAKES = 90;
 
@@ -20,9 +20,9 @@ export function drawLamps(pen, clock) {
   pen.lineWidth = 2;
   pen.beginPath();
   now.forEach((lamp, i) => {
-    if (i === 0 || i === 12) return pen.moveTo(i === 0 ? -20 : 1090, i === 0 ? 92 : 112);
+    if (i === 0 || i === 12) return pen.moveTo(i === 0 ? -20 : HOUSE.width + 10, i === 0 ? 92 : 112);
     const last = now[i - 1];
-    pen.lineTo(i === 13 ? 1086 : last.x, last.y - 6);
+    pen.lineTo(i === 13 ? HOUSE.width + 6 : last.x, last.y - 6);
     pen.quadraticCurveTo((last.x + lamp.x) / 2, (last.y + lamp.y) / 2 + (i < 12 ? 7 : 0), lamp.x, lamp.y - 6);
   });
   pen.stroke();
@@ -39,6 +39,31 @@ export function drawLamps(pen, clock) {
     pen.arc(x, y, 5, 0, 7);
     pen.fill();
   });
+}
+
+/** Wet light on polished ice: a soft glow under each lamp that sways and flickers with it. Under everything that slides. */
+export function drawLampShine(pen, clock) {
+  pen.save();
+  pen.beginPath();
+  pen.rect(HOUSE.x, HOUSE.y, HOUSE.width, HOUSE.height);
+  pen.clip();
+  pen.globalCompositeOperation = 'soft-light';
+  LAMPS.forEach(({ x, y }, i) => {
+    const isFar = i < 12;
+    const bright = 0.85 + 0.15 * Math.sin(clock * 2.3 + i * 2.7);
+    const sway = 7 * Math.sin(clock * 1.5 - i * 0.7);
+    pen.save();
+    pen.translate(isFar ? x + sway : HOUSE.width - 74, isFar ? HOUSE.y + 92 : y + sway);
+    pen.scale(isFar ? 0.36 : 1, isFar ? 1 : 0.36);
+    const glow = pen.createRadialGradient(0, 0, 4, 0, 0, 112);
+    glow.addColorStop(0, `rgba(255,236,190,${0.95 * bright})`);
+    glow.addColorStop(0.45, `rgba(255,214,150,${0.45 * bright})`);
+    glow.addColorStop(1, 'rgba(255,200,130,0)');
+    pen.fillStyle = glow;
+    pen.fillRect(-112, -112, 224, 224);
+    pen.restore();
+  });
+  pen.restore();
 }
 
 let flakes = null;
