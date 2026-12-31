@@ -10,7 +10,11 @@ import { choiceSign, placeSigns } from '../game/src/screen/rack-plan-and-hammer-
 import { BOARD } from '../game/src/screen/number-plates-on-the-railing.js';
 import { keepOffTheNumbers } from '../game/src/screen/granite-flies-at-a-hard-hit.js';
 import { HOUSE, PICTURE, SIGN, WIDE_SIGN, inHouse } from '../game/src/screen/where-things-go-on-screen.js';
-import { isSeenAtOnce } from '../game/src/screen/draw-the-match.js';
+import { isSeenAtOnce, whatMustShow } from '../game/src/screen/draw-the-match.js';
+import { BODY, placeThePair, standsAt } from '../game/src/screen/sweepers-scrub-ahead-of-the-stone.js';
+import { drawPullOnTheScale, drawWeightScale, placeOnScale } from '../game/src/screen/called-weight-and-tired-sweepers.js';
+import { drawPathToRest } from '../game/src/screen/broom-trail-beside-the-unswept-path.js';
+import { NAMED_WEIGHTS, nameOfWeight } from '../game/src/shots/curling-names-for-the-weight.js';
 import { endNews } from '../game/src/screen/big-news-under-the-house.js';
 import { howTheRoofFeels } from '../game/src/turns/the-roof-cheers-a-good-shot.js';
 import { luckFromSeed } from '../game/src/luck/same-seed-same-luck.js';
@@ -129,4 +133,80 @@ test('flying granite keeps off the number of every stone in play', () => {
     assert.deepEqual([cx, cy], inHouse(x, y));
     assert.ok(radius > 0.6 * tall && isOtherWay);
   });
+  // The stone thrown is kept clear whole.
+  holes.length = 0;
+  keepOffTheNumbers({ beginPath() {}, rect() {}, moveTo() {}, arc: (...hole) => holes.push(hole), clip() {} }, [{ ...stones[2], isThrown: true }]);
+  assert.ok(holes[0][2] >= DRAWN_RADIUS * HOUSE.scale);
+});
+
+/** A pen that only keeps what it was asked to write and draw. */
+function notingPen() {
+  const [words, strokes] = [[], []];
+  const pen = { fillText: (said, x) => words.push({ said: String(said), x, color: pen.fillStyle }), stroke: () => strokes.push({ color: pen.strokeStyle, wide: pen.lineWidth }), measureText: () => ({ width: 50 }) };
+  return { words, strokes, pen: new Proxy(pen, { get: (it, key) => it[key] ?? (() => {}), set: (it, key, value) => ((it[key] = value), true) }) };
+}
+
+test('the weight scale puts every speed inside the part of its name, faster always further right, so a miss shows', () => {
+  let before = -1;
+  for (let speed = 1.89; speed <= 3.2; speed += 0.01) {
+    const x = placeOnScale(speed);
+    assert.ok(x > before, `${speed}`);
+    before = x;
+    const i = NAMED_WEIGHTS.findIndex(({ name }) => name === nameOfWeight(speed));
+    assert.ok(x >= placeOnScale(NAMED_WEIGHTS[i].from) && (i === 4 || x < placeOnScale(NAMED_WEIGHTS[i + 1].from)));
+  }
+  // The most a careless hand slips on a draw is easily seen, even on a small page.
+  assert.ok(placeOnScale(2.13 * 1.018) - placeOnScale(2.13) > 15);
+});
+
+test('the scale shows CALLED and THROWN and the five names, and no bare speed, both while pulling and while the stone runs', () => {
+  const slide = notingPen();
+  drawWeightScale(slide.pen, 2.13, 2.16);
+  assert.deepEqual(slide.words.map(({ said }) => said), ['GUARD', 'DRAW', 'TAP', 'TAKE-OUT', 'PEEL', 'CALLED', 'THROWN']);
+  const inkOf = (name) => slide.words.find(({ said }) => said === name).color;
+  assert.ok(['GUARD', 'TAP', 'TAKE-OUT', 'PEEL'].every((name) => inkOf(name) === inkOf('GUARD')) && inkOf('DRAW') !== inkOf('GUARD'), 'only the called part is lit');
+  assert.notEqual(inkOf('CALLED'), inkOf('THROWN'));
+  const aim = notingPen();
+  drawPullOnTheScale(aim.pen, 0.5, 1);
+  assert.deepEqual(aim.words.map(({ said }) => said), ['GUARD', 'DRAW', 'TAP', 'TAKE-OUT', 'PEEL', 'CALLED', 'T: CURLS DOWN']);
+  assert.ok(![...slide.words, ...aim.words].some(({ said }) => /\d/.test(said)));
+  const idle = notingPen();
+  drawPullOnTheScale(idle.pen, 0, 1);
+  assert.ok(!idle.words.some(({ said }) => said === 'CALLED'));
+});
+
+test('the way swept is the one strong path; unswept is thin and pale, but its ring is not', () => {
+  const lines = (isSwept) => {
+    const { pen, strokes } = notingPen();
+    drawPathToRest(pen, { points: [{ x: -4, y: 0 }, { x: 0, y: 0 }], stop: { x: 0, y: 0 } }, isSwept);
+    return strokes;
+  };
+  const [swept, unswept] = [lines(true), lines(false)];
+  assert.ok(swept.at(-2).wide > 2.5 * unswept.at(-2).wide);
+  assert.match(unswept.at(-2).color, /rgba\(.*, ?0?\.5\)/);
+  assert.match(unswept.at(-1).color, /^#/);
+});
+
+test('over real throws no sweeper ever stands on a stone or an end ring, and nearly always both are on the ice', () => {
+  const seen = { frames: 0, out: 0 };
+  for (const seed of [3, 8]) {
+    const game = startPlaying({ hammer: 0, luck: luckFromSeed(seed) });
+    const pilot = autopilot(seed);
+    while (game.phase !== 'result') {
+      pilot.act(game);
+      runOn(game, ({ phase, match, slide }) => {
+        if (phase !== 'slide' || !slide.stone.inPlay || slide.touch !== null) return false;
+        const places = whatMustShow(game);
+        placeThePair(slide, places, match.ice.seconds).forEach((place, i) => {
+          seen.frames += 1;
+          if (!place.isOut) return;
+          seen.out += 1;
+          const at = standsAt(slide, i, place);
+          for (const [x, y, radius] of places.never) assert.ok(Math.hypot(at.x - x, at.y - y) >= radius + BODY - 1e-9, `on ${x}, ${y}`);
+        });
+        return false;
+      }, 0.05);
+    }
+  }
+  assert.ok(seen.frames > 1000 && seen.out > 0.97 * seen.frames, JSON.stringify(seen));
 });

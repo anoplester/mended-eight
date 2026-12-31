@@ -25,13 +25,13 @@ export function drawFlash(pen, { x, y, age }) {
 /** The part of a drawn stone that holds its number, as a share of its radius. */
 const NUMBER_TAKES = 0.7;
 
-/** Everywhere but on the numbers: the way round the circles is the other way than round the edge, so they are left out. */
+/** Everywhere but on the numbers, and on no part of the stone thrown: the way round the circles is the other way than round the edge, so they are left out. */
 export function keepOffTheNumbers(pen, stones) {
   pen.beginPath();
   pen.rect(HOUSE.x, HOUSE.y, HOUSE.width, HOUSE.height);
-  for (const { x, y } of placeStones(stones)) {
+  for (const { stone, x, y } of placeStones(stones)) {
     const [cx, cy] = inHouse(x, y);
-    const hole = NUMBER_TAKES * DRAWN_RADIUS * HOUSE.scale;
+    const hole = (stone.isThrown ? 1 : NUMBER_TAKES) * DRAWN_RADIUS * HOUSE.scale;
     pen.moveTo(cx + hole, cy);
     pen.arc(cx, cy, hole, 0, 2 * Math.PI, true);
   }

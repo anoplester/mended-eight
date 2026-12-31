@@ -8,13 +8,13 @@ import { YOU, aimedPath, chipsOnTheAim, isYourTurn } from '../turns/you-and-the-
 import { howTheRoofFeels } from '../turns/the-roof-cheers-a-good-shot.js';
 import { metresApart, sayWhatItMeans } from '../turns/what-each-path-means-for-the-end.js';
 import { moveCamera } from './camera-keeps-every-stone-in-view.js';
-import { DRAWN_RADIUS } from './bigger-stones-that-touch-truly.js';
+import { DRAWN_RADIUS, placeStones } from './bigger-stones-that-touch-truly.js';
 import { drawRooftop } from './rooftop-rink-at-dusk.js';
 import { drawSweepersAtWork } from './sweepers-scrub-ahead-of-the-stone.js';
 import { drawTape } from './tape-from-the-button-to-the-closest.js';
 import { drawFlash, drawFlyingGranite } from './granite-flies-at-a-hard-hit.js';
 import { drawStonesInPlay } from './stones-show-their-number-and-chips.js';
-import { PATH_COLORS, drawAimLine, drawBroomTrail, drawChippedBesideFresh, drawPathToRest, drawStruckPaths, nameARing } from './broom-trail-beside-the-unswept-path.js';
+import { PATH_COLORS, drawAimLine, drawBroomTrail, drawChippedBesideFresh, drawPathToRest, drawStruckPath, nameARing } from './broom-trail-beside-the-unswept-path.js';
 import { drawChipsBesideTheStone, drawChipsOverTheRack } from './chip-label-beside-the-stone.js';
 import { drawRuleLine, drawScoreboard } from './number-plates-on-the-railing.js';
 import { choiceSign, drawCallCard, drawEndCard, drawHammerChoice, drawPlanCard, drawRack, isRackShown, placeSigns } from './rack-plan-and-hammer-cards.js';
@@ -48,7 +48,7 @@ export function drawMatch(pen, game) {
   const people = isPairOut(game) ? drawSweepersAtWork(pen, slide, match.ice.sweeperEnergy / FRESH_ENERGY, match.ice.seconds, whatMustShow(game)) : [];
   // The paths lie over the brooms and the stones over everyone, so nobody ever hides them.
   if (areBothPathsShown(slide)) drawBothPaths(pen, slide);
-  drawStonesInPlay(pen, match.ice.stones, slide?.turned ?? 0);
+  drawStonesInPlay(pen, match.ice.stones, slide?.turned ?? 0, phase === 'slide');
   if (phase === 'end') drawTape(pen, match.ice.stones, match.sheet);
   if (isPairOut(game)) nameWhatRuns(pen, slide, match.ice.stones, people, isChoosing ? choiceSign() : null);
   if (game.hardHit) drawFlyingGranite(pen, game.hardHit, match.ice.stones);
@@ -72,19 +72,21 @@ function drawPathsOfTheThrow(pen, slide, stones) {
 const areBothPathsShown = (slide) => Boolean(slide?.ifSwept) && slide.touch === null && slide.stone.inPlay;
 
 function drawBothPaths(pen, { ifSwept, ifUnswept }) {
-  drawStruckPaths(pen, ifSwept.struck);
-  drawPathToRest(pen, ifUnswept, PATH_COLORS.unswept);
-  drawPathToRest(pen, ifSwept, PATH_COLORS.swept);
+  if (ifSwept.decisive) drawStruckPath(pen, ifSwept.decisive);
+  drawPathToRest(pen, ifUnswept, false);
+  drawPathToRest(pen, ifSwept, true);
 }
 
-/** Places on the ice, in metres, that no sweeper may stand on. */
-function whatMustShow({ match, slide }) {
-  const paths = [slide.ifSwept, slide.ifUnswept, ...(slide.ifSwept?.struck ?? [])].filter(Boolean);
-  return [
-    [0, 0, 0.4],
-    ...match.ice.stones.filter((stone) => stone.inPlay && stone !== slide.stone).map((stone) => [stone.x, stone.y, DRAWN_RADIUS]),
-    ...paths.flatMap(({ points, stop }) => [...points.filter((point) => point.x > slide.stone.x - 1).map((point) => [point.x, point.y, 0.03]), ...(stop ? [[stop.x, stop.y, DRAWN_RADIUS]] : [])]),
-  ];
+/**
+ * Places on the ice, [x, y, radius] in metres: `never` are the stones, where they are drawn, and the end rings, which no sweeper may stand on;
+ * `rather` the button and the paths, which they keep off if they can.
+ */
+export function whatMustShow({ match, slide }) {
+  const paths = areBothPathsShown(slide) ? [slide.ifSwept, slide.ifUnswept, slide.ifSwept.decisive].filter(Boolean) : [];
+  return {
+    never: [...placeStones(match.ice.stones).map(({ x, y }) => [x, y, DRAWN_RADIUS]), ...paths.filter(({ stop }) => stop).map(({ stop }) => [stop.x, stop.y, DRAWN_RADIUS])],
+    rather: [[0, 0, 0.4], ...paths.flatMap(({ points }) => points.filter((point) => point.x > slide.stone.x - 1).map((point) => [point.x, point.y, 0.03]))],
+  };
 }
 
 /** The names of the two rings, and what the chips do beside the stone. None may cover what matters. */
@@ -93,7 +95,7 @@ function nameWhatRuns(pen, slide, stones, people, standing) {
   const ring = DRAWN_RADIUS * HOUSE.scale + 4;
   const spots = (points, radius) => points.map(({ x, y }) => [...inHouse(x, y), radius]);
   const isTold = areBothPathsShown(slide);
-  const struck = isTold ? ifSwept.struck : [];
+  const struck = isTold && ifSwept.decisive ? [ifSwept.decisive] : [];
   const stops = isTold ? [ifSwept.stop, ifUnswept.stop, ...struck.map(({ stop }) => stop)].filter(Boolean) : [];
   const ahead = (isTold ? [...ifSwept.points, ...ifUnswept.points, ...struck.flatMap(({ points }) => points)] : []).filter((point) => point.x > HOUSE.fromX);
   const hidden = [...spots(stones.filter((each) => each.inPlay), ring), ...people, ...spots(stops, ring), ...spots(ahead, 8), [...inHouse(0, 0), ring], ...(standing ? [0.2, 0.5, 0.8].map((down) => [standing.x + standing.width / 2, standing.y + down * standing.height, standing.width / 2]) : [])];
