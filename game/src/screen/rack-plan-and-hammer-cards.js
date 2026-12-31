@@ -1,15 +1,13 @@
-// Your eight stones standing on the plank, and the signs that go up at the edge of the ice only when there is something
+// Your eight stones standing on the plank, and the signs that go up behind the house only when there is something
 // to decide or to be told: the plan, the hammer choice, the rival's call, and how the end came out.
 import { betterOption, howHard } from '../hammer/say-which-option-is-better.js';
 import { PLANS } from '../plans/each-end-is-graded-against-your-plan.js';
 import { STONES_PER_SIDE } from '../rules/closest-stones-score-and-pass-the-hammer.js';
 import { STONES_IN_A_SET } from '../match/five-of-eight-stones-each-end.js';
-import { COLORS, HOUSE, PLANK, RIVAL_TEXT, SIGN, TEAM_COLORS, WIDE_SIGN, inHouse, percent, sign, sizeToFit, write, writeWrapped } from './where-things-go-on-screen.js';
-import { DRAWN_RADIUS } from './bigger-stones-that-touch-truly.js';
+import { COLORS, PLANK, RIVAL_TEXT, SIGN, TEAM_COLORS, percent, sign, signOf, sizeToFit, write, writeWrapped } from './where-things-go-on-screen.js';
 import { drawStone } from './stones-show-their-number-and-chips.js';
 
-const inner = { x: SIGN.x + 12, width: SIGN.width - 22 };
-const wide = { x: WIDE_SIGN.x + 13, width: WIDE_SIGN.width - 24 };
+const inner = { x: SIGN.x + 13, width: SIGN.width - 24 };
 
 /** The rack only stands on the plank while there is a stone to choose, or a plan to choose with it in mind. */
 export const isRackShown = ({ phase, match }) => phase === 'aim' || (phase === 'plan' && match.endNumber > 1);
@@ -35,8 +33,9 @@ export function drawRack(pen, match, selected, isTold = false) {
 
 /** The plans on offer before an end. `pays` is what each puts in the purse. */
 export function drawPlanCard(pen, offered, pays) {
-  sign(pen, { ...WIDE_SIGN, height: 62 + offered.length * 122 });
-  write(pen, 'YOUR PLAN?', WIDE_SIGN.x + WIDE_SIGN.width / 2, WIDE_SIGN.y + 40, { size: 27, weight: 900, align: 'center', color: COLORS.warm });
+  const card = planSign(offered.length);
+  sign(pen, card);
+  write(pen, 'YOUR PLAN?', card.x + card.width / 2, card.y + 40, { size: 27, weight: 900, align: 'center', color: COLORS.warm });
   offered.forEach((plan, i) => {
     const box = planButton(i);
     sign(pen, box, { slate: '#3b3150', frame: COLORS.warm, snow: false });
@@ -45,13 +44,15 @@ export function drawPlanCard(pen, offered, pays) {
     if (pays) write(pen, `pays ${pays(plan)}`, box.x + 11, box.y + 104, { size: 21, weight: 900, color: COLORS.good });
   });
 }
-export const planButton = (i) => ({ x: WIDE_SIGN.x + 9, y: WIDE_SIGN.y + 54 + i * 122, width: WIDE_SIGN.width - 18, height: 115 });
+/** Its top stays where it is with three plans, however many there are, so a button is always in the same place. */
+const planSign = (count) => ({ ...signOf(62 + 3 * 122), height: 62 + count * 122 });
+export const planButton = (i) => ({ x: SIGN.x + 9, y: planSign(3).y + 54 + i * 122, width: SIGN.width - 18, height: 115 });
 
 /** TAKE ONE or BLANK, each with one number: the chance to win the match if you try it, misses counted. `chosen` stays lit while the stone runs. */
 export function drawHammerChoice(pen, choice, chosen) {
   sign(pen, choiceSign(), { frame: COLORS.warm });
   const heading = betterOption(choice) === null ? 'TOO CLOSE' : 'LAST STONE';
-  write(pen, heading, SIGN.x + SIGN.width / 2, SIGN.y + 30, { size: 22, weight: 900, color: COLORS.warm, align: 'center' });
+  write(pen, heading, SIGN.x + SIGN.width / 2, choiceSign().y + 30, { size: 22, weight: 900, color: COLORS.warm, align: 'center' });
   [['one', 'TAKE ONE'], ['blank', 'BLANK IT']].forEach(([name, title], i) => {
     const box = choiceButton(i);
     const lit = chosen === name;
@@ -63,33 +64,19 @@ export function drawHammerChoice(pen, choice, chosen) {
     write(pen, howHard(choice[name].shotWorks), box.x + 9, box.y + 84, { size: 20, color });
   });
 }
-export const choiceButton = (i) => ({ x: SIGN.x + 7, y: SIGN.y + 39 + i * 92, width: SIGN.width - 14, height: 88 });
-export const choiceSign = () => ({ ...SIGN, height: 228 });
+export const choiceButton = (i) => ({ x: SIGN.x + 7, y: choiceSign().y + 39 + i * 92, width: SIGN.width - 14, height: 88 });
+export const choiceSign = () => signOf(228);
 
-const TOP = SIGN.y;
-/** No sign that shares the ice with stones is taller than this. */
+/** How tall the sign of an end is. */
 export const TALLEST = 246;
-const BOTTOM = HOUSE.y + HOUSE.height - TALLEST - 4;
-
-/**
- * Signs stand in the upper corner before the hog line, or in the lower one when a stone lies in the upper or the throw
- * comes through it. `path` is that of the throw, in metres.
- */
-export function placeSigns({ phase, match }, path = null) {
-  const right = SIGN.x + (phase === 'end' ? WIDE_SIGN : SIGN).width;
-  const ring = DRAWN_RADIUS * HOUSE.scale + 3;
-  const places = [...match.ice.stones.filter((stone) => stone.inPlay), ...(path ?? [])].map(({ x, y }) => inHouse(x, y)).filter(([x]) => x > -ring && x < right + ring);
-  const isFree = (top) => places.every(([, y]) => y < top - ring || y > top + TALLEST + ring);
-  SIGN.y = isFree(TOP) || !isFree(BOTTOM) ? TOP : BOTTOM;
-  WIDE_SIGN.y = SIGN.y;
-}
 
 /** A small sign: who, and a few words. It is only as tall as it needs to be. */
 export function drawCallCard(pen, { title, color = COLORS.text, words = '' }) {
   const rows = words === '' ? 0 : countRows(pen, words, inner.width, 22);
-  sign(pen, { ...SIGN, height: rows === 0 ? 54 : 62 + rows * 27 });
-  write(pen, title, inner.x, SIGN.y + 36, { size: sizeToFit(pen, title, inner.width - 4, 24), weight: 800, color });
-  writeWrapped(pen, words, inner.x, SIGN.y + 68, inner.width, { size: 22, line: 27 });
+  const card = signOf(rows === 0 ? 54 : 62 + rows * 27);
+  sign(pen, card);
+  write(pen, title, inner.x, card.y + 36, { size: sizeToFit(pen, title, inner.width - 4, 24), weight: 800, color });
+  writeWrapped(pen, words, inner.x, card.y + 68, inner.width, { size: 22, line: 27 });
 }
 
 function countRows(pen, text, width, size) {
@@ -109,15 +96,15 @@ function countRows(pen, text, width, size) {
 /** The end is over: the score, and the one throw that decided your plan. The plan's grade is on the plank below. */
 export function drawEndCard(pen, end, cause, isLast) {
   const mine = end.team === 0;
-  sign(pen, { ...WIDE_SIGN, height: TALLEST }, { frame: end.team === null ? COLORS.panelEdge : TEAM_COLORS[end.team] });
+  sign(pen, signOf(TALLEST), { frame: end.team === null ? COLORS.panelEdge : TEAM_COLORS[end.team] });
   const score = end.team === null ? 'BLANK END' : `${mine ? 'YOU SCORE' : 'THEY SCORE'} ${end.points}`;
-  const y = writeWrapped(pen, score, wide.x, WIDE_SIGN.y + 38, wide.width, { size: 32, line: 34, weight: 900, color: end.team === null ? COLORS.text : mine ? TEAM_COLORS[0] : RIVAL_TEXT });
+  const y = writeWrapped(pen, score, inner.x, signOf(TALLEST).y + 38, inner.width, { size: 32, line: 34, weight: 900, color: end.team === null ? COLORS.text : mine ? TEAM_COLORS[0] : RIVAL_TEXT });
   const box = continueButton();
   // As large as fits above the button.
   const room = box.y - 6 - (y + 2);
-  const size = [23, 22, 21, 20].find((each) => countRows(pen, cause, wide.width, each) * (each + 3) <= room) ?? 20;
-  writeWrapped(pen, cause, wide.x, y + 2 + size * 0.6, wide.width, { size, line: size + 3 });
+  const size = [23, 22, 21, 20].find((each) => countRows(pen, cause, inner.width, each) * (each + 3) <= room) ?? 20;
+  writeWrapped(pen, cause, inner.x, y + 2 + size * 0.6, inner.width, { size, line: size + 3 });
   sign(pen, box, { slate: COLORS.warm, frame: '#ffffff', snow: false });
   write(pen, isLast ? 'RESULT' : 'NEXT END', box.x + box.width / 2, box.y + 31, { size: 27, weight: 900, align: 'center', color: COLORS.ink });
 }
-export const continueButton = () => ({ x: WIDE_SIGN.x + 10, y: WIDE_SIGN.y + TALLEST - 54, width: WIDE_SIGN.width - 20, height: 44 });
+export const continueButton = () => ({ x: SIGN.x + 10, y: SIGN.foot - 54, width: SIGN.width - 20, height: 44 });

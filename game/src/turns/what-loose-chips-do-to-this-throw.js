@@ -62,3 +62,19 @@ export function sayPieces(effect) {
   const { short, aside } = effect;
   return short >= aside ? `CHIPS: ${short.toFixed(1)} m short` : `CHIPS: ${aside.toFixed(1)} m wide`;
 }
+
+/** Of all that lies between the two stops, the pieces must make at least this share to be called the cause. */
+const MOST_OF_IT = 0.5;
+
+/**
+ * Why the unswept stone stops where it does, or null when the pieces are not what keeps it from the swept one's place. `effect` is what the
+ * pieces do to the throw left alone, from its release (a real slide with them and one without), `swept` what those still in its way do
+ * to the swept stone (null when it crosses none), and `apart` the metres between the two stops.
+ */
+export function sayWhyUnswept(effect, swept, apart) {
+  // A stone that would touch another on either way has no plain number to tell.
+  if (effect === null || swept !== null || effect.path.stop === null || effect.clean.stop === null) return null;
+  const { short, aside } = effect;
+  if (Math.max(short, aside) < MOST_OF_IT * apart) return null;
+  return short >= aside ? `chips stop it ${short.toFixed(1)} m short` : `chips pull it ${aside.toFixed(1)} m wide`;
+}

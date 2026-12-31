@@ -1,11 +1,11 @@
 // What the wind moves: strings of lamps along the boards round the ice, seen from above, and their light on it.
 import { HOUSE } from './where-things-go-on-screen.js';
 
-const FAR = 13;
+const FAR = 11;
 const RIGHT = HOUSE.x + HOUSE.width;
 /** Where each lamp hangs in still air: along the far boards, then down the end of the sheet. */
 export const LAMPS = [
-  ...Array.from({ length: FAR }, (_, i) => ({ x: 24 + i * 95, y: HOUSE.y - 4 + 2 * Math.sin(i * 2.1) })),
+  ...Array.from({ length: FAR }, (_, i) => ({ x: 24 + i * 100, y: HOUSE.y - 4 + 2 * Math.sin(i * 2.1) })),
   ...Array.from({ length: 5 }, (_, i) => ({ x: RIGHT + 4 + Math.sin(i * 1.7), y: HOUSE.y + 58 + i * 110 })),
 ];
 

@@ -3,9 +3,11 @@ import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { howHard } from '../game/src/hammer/say-which-option-is-better.js';
 import { distanceToButton, isMatchOver, scoreEnd, touchesHouse } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
 import { shotsWorthTrying } from '../game/src/rivals/shots-worth-trying.js';
+import { STONE_RADIUS } from '../game/src/stones/struck-stones-take-the-weight.js';
 import { STONES_PER_END } from '../game/src/match/five-of-eight-stones-each-end.js';
+import { HOUSE } from '../game/src/screen/where-things-go-on-screen.js';
 import { layPieces } from '../game/src/stones/loose-chips-bend-the-next-stone.js';
-import { whatPiecesDoTo } from '../game/src/turns/what-loose-chips-do-to-this-throw.js';
+import { sayWhyUnswept, whatPiecesDoFromHere, whatPiecesDoTo } from '../game/src/turns/what-loose-chips-do-to-this-throw.js';
 import { copyIce, createStone, releaseStone, slideUntilRest } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { pullForWeight, weightFromPull } from '../game/src/shots/drag-sets-line-and-weight.js';
 import { choose, flipTurn, letGo, passTime, pickStone, setAim } from '../game/src/turns/you-and-the-rival-take-turns.js';
@@ -15,7 +17,8 @@ import { autopilot, runOn } from './autopilot.mjs';
  * Play `game` on to the wanted moment. Answers what is on the ice then, or null if this match never gets there.
  * `changesMind` { end, nth, seed, style }: from that stone on, your side throws with another hand and other ideas; a list
  * changes hands more than once. The match is still played stone by stone, and comes out the same every time.
- * 'hit' stops `later` seconds after one of your stones chips.
+ * 'hit' stops `later` seconds after one of your stones chips, with at most `mostPieces` in view. With `clearsTheHouse` your stone must knock a
+ * rival's out of the rings, for good.
  * `closeScore` is the most points a side may lead by.
  * 'cover' is a clear TAKE ONE or BLANK. 'decider' is your last stone of the match: won if swept and not if left alone, with `stones` in
  * play, `inRings` of them already in or touching the house, and at least `leastChips` on the stone thrown.
@@ -23,7 +26,7 @@ import { autopilot, runOn } from './autopilot.mjs';
  * strike, with middles closer than that many metres. With `through` the stone is a fresh one and crosses granite an earlier hit left:
  * 'bank' is swept through it to win, and loses on it unswept; 'bend' is let go over it with the brooms up.
  */
-export function playTo(game, { seed, moment, keepsChipped, keepsFresh, through = null, shownLater = 0.05, gap = 0, later = 0.1, fromEnd = 2, stones = 0, playsFor = null, style = 'full', apart = 0.15, needsOtherHardness = true, closeScore = Infinity, inRings = 0, leastChips = 0, mostStones = Infinity, clearBy = 0, near = [], giveUp = () => false, changesMind = null }) {
+export function playTo(game, { seed, moment, keepsChipped, keepsFresh, through = null, shownLater = 0.3, gap = 0, later = 0.1, fromEnd = 2, stones = 0, playsFor = null, style = 'full', apart = 0.15, needsOtherHardness = true, closeScore = Infinity, inRings = 0, leastChips = 0, mostStones = Infinity, clearBy = 0, mostPieces = Infinity, clearsTheHouse = false, near = [], giveUp = () => false, changesMind = null }) {
   let pilot = autopilot(seed, { keepsChipped, keepsFresh, playsFor, style });
   const { match } = game;
   const changes = [changesMind ?? []].flat();
@@ -45,14 +48,24 @@ export function playTo(game, { seed, moment, keepsChipped, keepsFresh, through =
       return null;
     }
     pilot.act(game);
-    if (moment === 'hit' && runOn(game, (now) => now.hardHit?.chipped.some((stone) => stone.team === 0) && now.slide?.stone.team === 0 && match.endNumber >= fromEnd && Math.abs(now.slide.touch?.gap ?? 0) >= gap && now.hardHit.x > -1.6 && match.ice.stones.filter((stone) => stone.inPlay).length >= stones)) {
+    if (moment === 'hit' && runOn(game, (now) => now.hardHit?.chipped.some((stone) => stone.team === 0) && now.slide?.stone.team === 0 && match.endNumber >= fromEnd && Math.abs(now.slide.touch?.gap ?? 0) >= gap && now.hardHit.x > -1.6 && match.ice.stones.filter((stone) => stone.inPlay).length >= stones
+      && piecesInView(match.ice) <= mostPieces && (!clearsTheHouse || isKnockedOut(game)))) {
       // A moment later, so the stones have parted.
       passTime(game, later);
-      return { chipped: game.hardHit.chipped, gap: game.slide.touch.gap, end: match.endNumber, score: match.score, lying: match.ice.stones.filter((stone) => stone.inPlay).length };
+      return { chipped: game.hardHit.chipped, gap: game.slide.touch.gap, end: match.endNumber, score: match.score, lying: match.ice.stones.filter((stone) => stone.inPlay).length, pieces: piecesInView(match.ice) };
     }
     runOn(game);
   }
   return moment === 'result' ? { score: match.score, decided: game.decided, taken: match.sets[0].reduce((sum, stone) => sum + stone.chips - stone.chipsBefore, 0), plans: game.grades.map((grade) => grade.made), lying: match.ice.stones.filter((stone) => stone.inPlay).length } : null;
+}
+
+/** At a hard hit of yours: is a rival stone that lay in the rings on its way out of them, never to come back? */
+function isKnockedOut({ match, slide }) {
+  const inTheRings = (stones) => stones.filter((stone) => stone.team === 1 && stone.inPlay && touchesHouse(stone, SHEET)).map(({ number }) => number);
+  const ice = copyIce(match.ice);
+  slideUntilRest(ice);
+  const after = inTheRings(ice.stones);
+  return inTheRings(slide.before).some((number) => !after.includes(number)) && ice.stones.some((stone) => stone.team === 0 && stone.number === slide.stone.number && stone.inPlay);
 }
 
 /** Metres before the button: near enough to see where it goes, far enough that both paths still show. */
@@ -133,6 +146,30 @@ function throwTheStoneThatDecides(game, { stones, inRings, leastChips, mostStone
   return { ...moment, isTaken, swept, unswept, struck: slide.ifSwept.struck.map(({ team, number }) => `${team ? 'rival' : 'your'} ${number}`), stops: [slide.ifSwept.stop, slide.ifUnswept.stop], number: held.number, chips: held.chips, freshIsAside: slide.fresh === null ? 0 : slide.unswept.at(-1).y - slide.fresh.at(-1).y };
 }
 
+/**
+ * How far a stone's heading turns over its last metre, in degrees, along the way it took. A heading is taken over a stretch as long as a
+ * stone's radius: every curling stone twists hard in its very last centimetres, which nobody can see and no throw can change.
+ */
+export function turnsInItsLastMetre(points) {
+  const marks = [points.at(-1)];
+  let gone = 0;
+  for (let i = points.length - 2; i >= 0 && gone < 1; i -= 1) {
+    const [last, point] = [marks.at(-1), points[i]];
+    const long = Math.hypot(point.x - last.x, point.y - last.y);
+    if (long < STONE_RADIUS) continue;
+    gone += long;
+    marks.push(point);
+  }
+  const headings = marks.slice(1).map((from, i) => (Math.atan2(marks[i].y - from.y, marks[i].x - from.x) * 180) / Math.PI);
+  return Math.max(...headings) - Math.min(...headings);
+}
+/** The drawn way has a point every this many steps. */
+const DRAWN_EVERY = 12;
+/** What a way that anyone believes keeps to, in degrees. */
+export const TURNS_AT_MOST = 20;
+/** Pieces that lie on the ice in view. */
+export const piecesInView = (ice) => ice.pieces.filter(({ x }) => x > HOUSE.fromX).length;
+
 /** Metres before the first piece where the brooms go down for a bank, and come up for a bend. */
 const BROOMS_FROM = -7.9;
 /** Metres a bent stone must lose to the pieces, along the ice and to the side. */
@@ -146,30 +183,36 @@ function throwOverThePieces(game, { through, shownLater, stones, inRings, mostSt
   const { match } = game;
   const lying = match.ice.stones.filter((stone) => stone.inPlay);
   const moment = {
-    through, end: match.endNumber, score: [...match.score], inPlay: lying.length + 1, inRings: lying.filter((stone) => touchesHouse(stone, SHEET)).length, pieces: match.ice.pieces.length,
+    through, end: match.endNumber, score: [...match.score], inPlay: lying.length + 1, inRings: lying.filter((stone) => touchesHouse(stone, SHEET)).length, pieces: piecesInView(match.ice),
     lay: lying.map(({ team, number, x, y }) => `${team ? 'rival' : 'your'} ${number}: ${x.toFixed(2)}, ${y.toFixed(2)}`),
   };
   const held = match.sets[0].find((stone) => !stone.thrown && stone.chips === 0);
-  if (!held || match.ice.pieces.length < 3 || moment.inPlay < stones || moment.inPlay > mostStones || moment.inRings < inRings || closestTwo(lying) < clearBy) return moment;
+  const isMixed = [0, 1].every((team) => lying.some((stone) => stone.team === team && touchesHouse(stone, SHEET)));
+  if (!held || !isMixed || match.ice.pieces.length < 3 || moment.inPlay < stones || moment.inPlay > mostStones || moment.inRings < inRings || closestTwo(lying) < clearBy) return moment;
   const run = (shot, from, to, isClean = false) => {
     const ice = copyIce(match.ice);
     if (isClean) layPieces(ice, []);
     [ice.sweeperEnergy] = match.sweeperEnergy;
     const stone = releaseStone(ice, createStone({ ...held, team: 0 }), shot);
     const seconds = [];
+    const points = [];
+    let ahead = null;
     slideUntilRest(ice, (now) => {
+      // What the pieces still in its way would do from where the brooms come up.
+      if (points.length > 0 && points.at(-1).x < to - 0.05 && stone.x >= to - 0.05 && from < to) ahead = whatPiecesDoFromHere(now);
+      points.push({ x: stone.x, y: stone.y });
       const sweeps = stone.x >= from && stone.x < to && !stone.hasTouched;
       if (sweeps) seconds.push(now.seconds);
       return sweeps;
     });
-    return { wins: winnerAfter(match, scoreEnd(ice.stones, SHEET)) === 0, x: stone.x, y: stone.y, stays: stone.inPlay, touched: stone.hasTouched, seconds: [seconds[0], seconds.at(-1)], pushed: ice.pieces.filter((piece) => !match.ice.pieces.includes(piece)).length };
+    return { wins: winnerAfter(match, scoreEnd(ice.stones, SHEET)) === 0, x: stone.x, y: stone.y, stays: stone.inPlay, touched: stone.hasTouched, points, ahead, seconds: [seconds[0], seconds.at(-1)], pushed: ice.pieces.filter((piece) => !match.ice.pieces.includes(piece)).length };
   };
   // Rings that lie in the open come first: the picture must show both.
   const inTheOpen = (one, two) => (closestTwo([one, two]) >= 2 * clearBy && lying.every((each) => closestTwo([each, one]) >= clearBy && closestTwo([each, two]) >= clearBy) ? 10 : 0);
   const found = [];
   for (const idea of shotsWorthTrying(lying, SHEET, 0, match.nth, [held], match.ice.chipBite, match.ice.pieces)) {
     if (idea.kind !== 'draw' && idea.kind !== 'freeze') continue;
-    for (const less of [-0.02, 0, 0.02, 0.04, 0.06]) for (const aside of [-0.3, -0.15, 0, 0.15, 0.3]) {
+    for (const less of [-0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06]) for (const aside of [-0.3, -0.2, -0.15, -0.1, 0, 0.1, 0.15, 0.2, 0.3]) {
       const pull = pullForWeight(idea.weight) - less;
       const angle = idea.angle + Math.atan(aside / -SHEET.releaseLine);
       const weight = weightFromPull(pull);
@@ -185,13 +228,23 @@ function throwOverThePieces(game, { through, shownLater, stones, inRings, mostSt
         found.push({ turn: idea.turn, pull, line, effect, seconds: bent.seconds, photographAt: effect.from - 0.25, rank: inTheOpen(effect.path.stop, effect.clean.stop) + 2 * effect.aside + 0.5 * effect.short + (run(shot, 9, 9, true).wins ? 0.5 : 0) });
         continue;
       }
-      const to = effect.until + 0.5;
-      const swept = run(shot, BROOMS_FROM, to);
       const unswept = run(shot, 9, 9);
-      if (!swept.wins || swept.pushed < 2 || unswept.wins) continue;
-      if (![-0.002, 0.002].every((slip) => run({ ...shot, speed: shot.speed * (1 + slip) }, BROOMS_FROM, to).wins)) continue;
+      if (unswept.wins || lying.some((each) => closestTwo([each, unswept]) < clearBy)) continue;
       const winsOnCleanIce = run(shot, 9, 9, true).wins;
-      found.push({ turn: idea.turn, pull, line, effect, winsOnCleanIce, seconds: swept.seconds, photographAt: effect.until + shownLater, rank: inTheOpen(swept, unswept) + swept.pushed + effect.short + (winsOnCleanIce ? 20 : 0) });
+      // The way that is drawn is the way with the brooms up from there on, so they come up right where the picture is taken.
+      for (let at = effect.until + shownLater; at > effect.from; at -= 0.1) {
+        const swept = run(shot, BROOMS_FROM, at + 0.05);
+        // Measured on fewer points, as the drawn way has, wherever those happen to fall.
+        const turns = Math.max(...[0, 3, 6, 9].map((from) => turnsInItsLastMetre([...swept.points.filter((_, i) => i % DRAWN_EVERY === from), swept.points.at(-1)])));
+        // It wins by itself: it knocks nothing away, comes in on a smooth line and stops on red or white.
+        if (!swept.wins || swept.touched || swept.pushed < 2 || distanceToButton(swept) > SHEET.ringRadii[1] || turns >= TURNS_AT_MOST - 0.5) continue;
+        // Nothing hides anything.
+        const point = swept.points.find(({ x }) => x >= at);
+        if (closestTwo([swept, unswept]) < 2 * clearBy || closestTwo([point, unswept]) < 1.2 * clearBy || lying.some((each) => closestTwo([each, swept]) < clearBy || closestTwo([each, point]) < clearBy)) continue;
+        if (![-0.002, 0.002].every((slip) => run({ ...shot, speed: shot.speed * (1 + slip) }, BROOMS_FROM, at + 0.05).wins)) continue;
+        const why = sayWhyUnswept(effect, swept.ahead, Math.hypot(swept.x - unswept.x, swept.y - unswept.y));
+        found.push({ turn: idea.turn, pull, line, effect, winsOnCleanIce, seconds: swept.seconds, photographAt: at, rank: 0.5 * swept.pushed + 2 * Math.min(1.2, effect.short) + (winsOnCleanIce ? 20 : 0) + (why ? 8 : 0) + (at < unswept.x - 0.8 ? 4 : 0) - 0.3 * turns });
+      }
     }
   }
   moment.draws = found.length;
@@ -215,7 +268,10 @@ function throwOverThePieces(game, { through, shownLater, stones, inRings, mostSt
     return { ...told, short, aside, stops: [path.stop, clean.stop], isTaken: isClear && Math.max(short, aside) >= 0.4 };
   }
   const [swept, unswept] = [slide.ifSwept, slide.ifUnswept].map(({ team, count }) => ({ team, points: count }));
-  return { ...told, winsOnCleanIce, swept, unswept, stops: [slide.ifSwept.stop, slide.ifUnswept.stop], isTaken: isEasyToSee(slide, lying, clearBy) && told.pushed >= 2 && winnerAfter(match, swept) === 0 && winnerAfter(match, unswept) === 1 };
+  // The way that is drawn, not only the one that was looked for.
+  const turns = slide.ifSwept.stop ? turnsInItsLastMetre(slide.ifSwept.points) : 180;
+  const isBelievable = turns < TURNS_AT_MOST && slide.ifSwept.struck.length === 0 && slide.ifSwept.stop !== null && distanceToButton(slide.ifSwept.stop) <= SHEET.ringRadii[1];
+  return { ...told, winsOnCleanIce, turns, why: slide.whyUnswept, swept, unswept, stops: [slide.ifSwept.stop, slide.ifUnswept.stop], isTaken: isBelievable && winsOnCleanIce && isEasyToSee(slide, lying, clearBy) && told.pushed >= 2 && winnerAfter(match, swept) === 0 && winnerAfter(match, unswept) === 1 };
 }
 
 const closestTwo = (stones) => Math.min(...stones.flatMap((a, i) => stones.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));

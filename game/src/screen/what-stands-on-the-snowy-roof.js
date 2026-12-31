@@ -1,17 +1,16 @@
 // The roof round the ice, from above: old snow with footprints and drifts, pipes, vents that steam, the low wall along the
 // edge and the club's own water tower. Darker and softer than the ice, and all of it off the ice, the steam too.
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
-import { HOUSE, PICTURE, PLANK, ROOF_EDGE } from './where-things-go-on-screen.js';
+import { CORNER, HOUSE, PICTURE, PLANK, ROOF_EDGE } from './where-things-go-on-screen.js';
 
 const ICE_RIGHT = HOUSE.x + HOUSE.width;
 const ICE_BOTTOM = HOUSE.y + HOUSE.height;
-const TOWER = { x: 1248, y: 618, radius: 33 };
-/** Each vent: where, how large, and which way its steam drifts. */
+const TOWER = { x: 1222, y: 644, radius: 48 };
+/** Each vent: where, how large, and which way its steam drifts: over the corner, or out over the street. */
 const VENTS = [
-  { x: 96, y: ICE_BOTTOM + 20, size: 9, drift: 1 },
-  { x: 742, y: ICE_BOTTOM + 20, size: 10, drift: 1 },
-  { x: 1232, y: 512, size: 12, drift: 0 },
-  { x: 1232, y: 214, size: 10, drift: 0 },
+  { x: 1138, y: 612, size: 15, drift: 0 },
+  { x: 1091, y: 470, size: 9, drift: 1 },
+  { x: 1091, y: 230, size: 9, drift: 1 },
 ];
 
 /** Everything but the ice: `draw` only reaches the roof and what lies beyond it. */
@@ -33,28 +32,29 @@ export function paintRoof(pen) {
   snow.addColorStop(0, '#626a9d');
   snow.addColorStop(1, '#565d92');
   pen.fillStyle = snow;
-  pen.fillRect(0, top, right, PLANK.y - top);
+  const areas = [[0, top, right, PLANK.y - top], [right, CORNER.y, PICTURE.width - right, PLANK.y - CORNER.y]];
+  for (const area of areas) pen.fillRect(...area);
   const luck = luckFromSeed(90);
   offTheIce(pen, () => {
     pen.beginPath();
-    pen.rect(0, top, right, PLANK.y - top);
+    for (const area of areas) pen.rect(...area);
     pen.clip();
     // Soft hollows and drifts in the snow.
-    for (let i = 0; i < 90; i += 1) {
-      const [x, y] = [luck() * right, luck() < 0.5 ? top + luck() * 36 : ICE_BOTTOM + luck() * 36];
-      blob(pen, x, y, 26 + luck() * 60, 4 + luck() * 6, luck() < 0.5 ? 'rgba(176,186,226,.32)' : 'rgba(54,56,104,.28)');
-    }
-    for (let i = 0; i < 26; i += 1) blob(pen, ICE_RIGHT + 8 + luck() * 30, top + luck() * 600, 5 + luck() * 8, 20 + luck() * 30, luck() < 0.5 ? 'rgba(176,186,226,.3)' : 'rgba(54,56,104,.28)');
+    const shade = () => (luck() < 0.5 ? 'rgba(176,186,226,.32)' : 'rgba(54,56,104,.28)');
+    for (let i = 0; i < 60; i += 1) blob(pen, luck() * right, top + 10 + luck() * 40, 26 + luck() * 60, 4 + luck() * 6, shade());
+    for (let i = 0; i < 24; i += 1) blob(pen, ICE_RIGHT + 8 + luck() * 22, top + luck() * 600, 5 + luck() * 8, 20 + luck() * 30, shade());
+    for (let i = 0; i < 26; i += 1) blob(pen, right + luck() * 190, CORNER.y + 14 + luck() * 130, 16 + luck() * 34, 6 + luck() * 10, shade());
     paintFootprints(pen);
     paintPipes(pen);
-    for (const [x, y, wide, deep] of [[10, PLANK.y, 90, 12], [600, PLANK.y + 2, 120, 11], [1130, PLANK.y, 120, 15], [1242, 330, 9, 60]]) {
+    for (const [x, y, wide, deep] of [[60, PLANK.y + 2, 130, 10], [610, PLANK.y + 3, 170, 10], [1000, PLANK.y + 2, 110, 9], [1262, 588, 40, 14], [1150, PLANK.y, 70, 15]]) {
       blob(pen, x + 4, y + 3, wide, deep, 'rgba(40,40,90,.45)');
       blob(pen, x, y, wide, deep, '#98a1cd');
     }
     for (const vent of VENTS) paintVent(pen, vent);
   });
   paintLowWall(pen, 0, top, right + thick, thick, true);
-  paintLowWall(pen, right, top, thick, PLANK.y - top, false);
+  paintLowWall(pen, right, top, thick, CORNER.y - top + thick, false);
+  paintLowWall(pen, right, CORNER.y, PICTURE.width - right, thick, true);
   paintBoards(pen);
   paintTower(pen);
 }
@@ -80,21 +80,21 @@ function paintFootprints(pen) {
     }
     pen.restore();
   };
-  for (let i = 0; i < 22; i += 1) step(824 + i * 15, ICE_BOTTOM + 21 + 3 * Math.sin(i * 0.5), 0.1 * Math.cos(i * 0.5), i);
-  for (let i = 0; i < 12; i += 1) step(ICE_RIGHT + 20 + 2 * Math.sin(i), 262 + i * 15, Math.PI / 2, i);
+  for (let i = 0; i < 24; i += 1) if (Math.abs(i - 13) > 1) step(ICE_RIGHT + 18 + 2 * Math.sin(i), 252 + i * 16, Math.PI / 2, i);
+  for (let i = 0; i < 5; i += 1) step(ICE_RIGHT + 34 + i * 15, 684 + 2 * Math.sin(i), 0, i);
 }
 
 function paintPipes(pen) {
-  const y = ICE_BOTTOM + 17;
-  for (const [from, to, at, thick] of [[178, 560, y, 7], [178, 420, y + 10, 5]]) {
+  const [from, long] = [CORNER.y + 26, 104];
+  for (const [at, thick] of [[1164, 7], [1175, 5]]) {
     pen.fillStyle = 'rgba(30,28,72,.5)';
-    pen.fillRect(from + 3, at + 4, to - from, thick);
-    const metal = pen.createLinearGradient(0, at, 0, at + thick);
+    pen.fillRect(at + 4, from + 3, thick, long);
+    const metal = pen.createLinearGradient(at, 0, at + thick, 0);
     for (const [stop, color] of [[0, '#c3c9e6'], [0.35, '#8a7f98'], [1, '#4b4263']]) metal.addColorStop(stop, color);
     pen.fillStyle = metal;
-    pen.fillRect(from, at, to - from, thick);
+    pen.fillRect(at, from, thick, long);
     pen.fillStyle = '#4b4263';
-    for (let x = from; x <= to; x += 63) pen.fillRect(x - 2, at - 1.5, 5, thick + 3);
+    for (let y = from; y <= from + long; y += 34) pen.fillRect(at - 1.5, y, thick + 3, 5);
   }
 }
 
@@ -114,15 +114,15 @@ function paintVent(pen, { x, y, size }) {
 /** Brick seen from above, snow on its cap, a bright lip where the roof ends and a hard shadow on the roof side. */
 function paintLowWall(pen, x, y, wide, deep, isAlong) {
   pen.fillStyle = 'rgba(26,24,66,.42)';
-  if (isAlong) pen.fillRect(x, y + deep, wide - deep, 6);
+  if (isAlong) pen.fillRect(x, y + deep, wide - deep, 7);
   else pen.fillRect(x - 5, y + wide, 5, deep - wide);
-  pen.fillStyle = '#6b3f45';
+  pen.fillStyle = '#8f5248';
   pen.fillRect(x, y, wide, deep);
   pen.fillStyle = '#3c2436';
   if (isAlong) for (let at = x; at < x + wide; at += 13) pen.fillRect(at, y, 1.5, deep);
   else for (let at = y; at < y + deep; at += 13) pen.fillRect(x, at, wide, 1.5);
   // Snow lies along the middle of the cap, worn through here and there.
-  pen.fillStyle = '#c6cdec';
+  pen.fillStyle = '#dde2f7';
   const luck = luckFromSeed(isAlong ? 5 : 6);
   const long = isAlong ? wide : deep;
   for (let at = 0; at < long; ) {
@@ -182,7 +182,7 @@ function paintTower(pen) {
   pen.strokeStyle = '#3a1f22';
   pen.lineWidth = 5;
   pen.lineJoin = 'round';
-  pen.font = '900 40px "Segoe UI", system-ui, sans-serif';
+  pen.font = '900 56px "Segoe UI", system-ui, sans-serif';
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
   pen.strokeText('8', x, y + 2);
@@ -197,7 +197,7 @@ export function drawSteam(pen, clock) {
       for (let puff = 0; puff < 7; puff += 1) {
         const age = (clock * 0.16 + puff / 7 + i * 0.21) % 1;
         const sway = 5 * Math.sin(clock * 0.8 + puff * 1.7 + i);
-        const [px, py] = drift === 1 ? [x + 118 * age, y - 3 * age + sway * 0.4] : [x + 26 * age + sway * 0.6, y - 74 * age];
+        const [px, py] = drift === 1 ? [x + 92 * age, y - 26 * age + sway * 0.4] : [x + 40 * age + sway * 0.6, y - 84 * age];
         const wide = size * (1 + 2 * age);
         const cloud = pen.createRadialGradient(px, py, 0, px, py, wide);
         cloud.addColorStop(0, `rgba(236,239,255,${0.85 * (1 - age) ** 1.4})`);

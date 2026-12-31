@@ -143,6 +143,43 @@ function disc(pen, x, y, radius) {
   pen.fill();
 }
 
+/** Metres a second below which a struck stone leaves no streaks, and the seconds of its way they show. */
+const STREAKS_FROM = 0.35;
+const STREAKS_LAST = 0.42;
+
+/** The way a struck stone runs, told by short streaks behind it, longer the faster it goes: `stone` as three lines in metres, or none. */
+export function streaksBehind({ x, y, vx, vy, isThrown, inPlay }) {
+  const speed = Math.hypot(vx, vy);
+  if (isThrown || !inPlay || speed < STREAKS_FROM) return [];
+  const [hx, hy] = [vx / speed, vy / speed];
+  return [-0.62, 0, 0.62].map((aside) => {
+    const [from, long] = [DRAWN_RADIUS * (aside === 0 ? 1.1 : 0.9), speed * STREAKS_LAST * (aside === 0 ? 1 : 0.7)];
+    const at = (back) => ({ x: x - hx * back - hy * aside * DRAWN_RADIUS, y: y - hy * back + hx * aside * DRAWN_RADIUS });
+    return [at(from), at(from + long)];
+  });
+}
+
+/** Under the stones, over the ice and what lies on it. */
+export function drawStreaks(pen, stones) {
+  inside(pen, HOUSE, () => {
+    pen.lineCap = 'round';
+    for (const [from, to] of stones.flatMap(streaksBehind)) {
+      const [[ax, ay], [bx, by]] = [inHouse(from.x, from.y), inHouse(to.x, to.y)];
+      for (const [color, wide] of [['52,62,150', 8], ['255,255,255', 3.5]]) {
+        const fading = pen.createLinearGradient(ax, ay, bx, by);
+        fading.addColorStop(0, `rgba(${color},.85)`);
+        fading.addColorStop(1, `rgba(${color},0)`);
+        pen.strokeStyle = fading;
+        pen.lineWidth = wide;
+        pen.beginPath();
+        pen.moveTo(ax, ay);
+        pen.lineTo(bx, by);
+        pen.stroke();
+      }
+    }
+  });
+}
+
 /** The soft light round the running stone. It lies on the ice itself, under loose granite and brooms. */
 export function drawLightOnTheIce(pen, stones) {
   inside(pen, HOUSE, () => {

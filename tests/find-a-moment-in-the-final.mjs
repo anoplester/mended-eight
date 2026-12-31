@@ -9,7 +9,8 @@
 // Every stone is really played. At each of your throws several hands are tried from where the match stands, and the
 // positions with the most promise are played on. `changesMind` in the answer is the hands that got there, so
 // tests/moments.mjs plays the same match again. Each match has a worker of its own, and only what comes out the same
-// from a clean start is told. Stops when the minutes are up. LANES=4 uses fewer cores; TELL=1 tells the near misses too.
+// from a clean start is told. Stops when the minutes are up. LANES=4 uses fewer cores; TELL=1 tells the near misses too;
+// STYLE=waits has your side play the ends before in another way.
 import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -61,10 +62,11 @@ const SEARCHES = {
 for (const through of ['bank', 'bend']) {
   SEARCHES[through] = {
     ...SEARCHES.clear, isLong: true,
-    wanted: { moment: 'decider', through, style: 'full', keepsFresh: true, stones: 5, mostStones: 7, inRings: 2, clearBy: 0.42 },
-    lead: [-2, 0], styles: ['full', 'waits', 'fills', 'guards'],
+    wanted: { moment: 'decider', through, style: process.env.STYLE ?? 'full', keepsFresh: true, stones: 4, mostStones: 8, inRings: 2, clearBy: 0.42 },
+    mostPieces: 18,
+    lead: [-2, 1], styles: ['full', 'waits', 'fills', 'guards'],
     /** As for `clear`, with granite on the way to the button. */
-    promiseOf: (lying, pieces) => SEARCHES.clear.promiseOf(lying) + 0.5 * Math.min(5, pieces.filter(({ x, y }) => x > -4.5 && x < -0.3 && Math.abs(y) < 0.8).length),
+    promiseOf: (lying, pieces) => SEARCHES.clear.promiseOf(lying) + 0.5 * Math.min(5, pieces.filter(({ x, y }) => x > -4.5 && x < -0.3 && Math.abs(y) < 0.8).length) - 0.5 * Math.max(0, pieces.length - 12),
   };
 }
 const bothSides = (lying) => [0, 1].map((team) => lying.filter((stone) => stone.team === team).length);
@@ -119,7 +121,7 @@ const startTheLongMatch = (seed) => startPlaying({ ...oneLongMatch(seed), luck: 
 const startOf = ({ isLong }, winter, seed) => (isLong ? startTheLongMatch(seed) : startTheFinal(winter, seed));
 
 function searchOneMatch(winter, seed, search, tell) {
-  const { wanted, ends, lead, endBefore = 0 } = search;
+  const { wanted, ends, lead, endBefore = 0, mostPieces = Infinity } = search;
   const looked = new Set();
   const isAStart = ({ match, phase }) => {
     const ahead = match.score[0] - match.score[1];
@@ -127,6 +129,7 @@ function searchOneMatch(winter, seed, search, tell) {
   };
   const lookAround = (game) => {
     const { match, phase } = game;
+    if (match.ice.pieces.length > mostPieces) return true;
     if (endBefore > 0 && match.endNumber === ends[0] - 1 && phase === 'aim' && match.nth <= 2 && !looked.has(match.endNumber)) {
       // Other hands in the end before bring many more matches to a last end worth looking at.
       looked.add(match.endNumber);
@@ -173,7 +176,10 @@ if (isMainThread) {
       const seed = next;
       next += 1;
       const finds = [];
-      await inANewWorker({ which, seed }, (found) => (found.missed ? console.log(JSON.stringify(found, short)) : finds.push(found)));
+      await inANewWorker({ which, seed }, (found) => {
+        if (found.missed || process.env.TELL) console.log(JSON.stringify(found.missed ? found : { unproved: true, ...found }, short));
+        if (!found.missed) finds.push(found);
+      });
       for (const { changesMind } of finds) await inANewWorker({ which, seed, changesMind }, (again) => console.log(JSON.stringify(again, short)));
       if (process.env.TELL) console.log(JSON.stringify({ seed, found: finds.length }));
     }
