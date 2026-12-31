@@ -1,20 +1,23 @@
-// The place: a curling sheet laid on a snowy roof at dusk. The city and a burning sky stand behind the
-// parapet, a mended water tower and a smoking chimney behind the house, and strings of lamps light the ice.
+// The place: a curling sheet laid on a snowy roof at dusk. The city and a burning sky stand behind the far wall,
+// with the neighbours, a mended water tower and the mending bench along it, and strings of lamps light the ice.
 // The still parts are painted once and kept: the roof as it stands on screen, the ice in metres, so the camera
 // can move over it, and the evening light that lies on whatever ice is in view.
 import { SHEET } from '../sheet/sheet-dimensions.js';
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
-import { HOUSE, PICTURE, PLANK, STRIP, inHouse, inStrip, snowAlong } from './where-things-go-on-screen.js';
-import { LAMPS, drawLampShine, drawLamps, drawSmoke, drawSnow } from './lamps-swing-and-snow-falls.js';
+import { HOUSE, PICTURE, PLANK, inHouse, snowAlong } from './where-things-go-on-screen.js';
+import { LAMPS, drawLampShine, drawLamps, drawSnow } from './lamps-swing-and-snow-falls.js';
 import { drawMendingBench } from './mending-bench-and-roof-cat.js';
 import { drawNeighbours } from './neighbours-watch-from-the-roof.js';
 
 const RING_COLORS = ['#2f67ad', '#f4f8fc', '#cf4436', '#f4f8fc'];
-const PARAPET = 84;
+/** Where the top of the far wall is. */
+export const PARAPET = 53;
+/** The tower stands behind the wall, at the right edge. */
+const TOWER = { x: 1238, size: 0.46 };
 /** Sharper than the page on most screens, so it stays crisp when the picture is scaled up. */
 const DETAIL = 1.5;
 /** The painted ice, in metres round the button, and the pixels it has for each. */
-const ICE = { fromX: -7.3, toX: 2.7, halfWidth: SHEET.halfWidth + 0.05, sharp: 210 };
+const ICE = { fromX: -8, toX: 2.7, halfWidth: SHEET.halfWidth + 0.05, sharp: 210 };
 let still = null;
 
 /** `granite` is how many chips are missing from your eight: they lie in the jar on the mending bench. */
@@ -23,12 +26,10 @@ export function drawRooftop(pen, clock = 0, mood = 'calm', granite = 0) {
     roof: paintOnce(PICTURE.width, PICTURE.height, DETAIL, (own) => {
       paintSky(own);
       paintCity(own);
-      paintRoof(own);
-      paintBoards(own);
-      paintWaterTower(own, 1190, 236);
-      paintChimney(own, 1206, 420);
+      paintWaterTower(own);
       paintPlank(own);
     }),
+    wall: paintOnce(PICTURE.width, PICTURE.height, DETAIL, paintWall),
     ice: paintOnce(ICE.toX - ICE.fromX, 2 * ICE.halfWidth, ICE.sharp, (own) => {
       own.translate(-ICE.fromX, ICE.halfWidth);
       paintIce(own);
@@ -52,9 +53,9 @@ export function drawRooftop(pen, clock = 0, mood = 'calm', granite = 0) {
   pen.drawImage(still.shine, HOUSE.x, HOUSE.y);
   pen.restore();
   drawLampShine(pen, clock);
-  drawSmoke(pen, clock);
   drawSnow(pen, clock);
   drawNeighbours(pen, clock, mood);
+  pen.drawImage(still.wall, 0, 0, PICTURE.width, PICTURE.height);
   drawMendingBench(pen, clock, mood, granite);
   drawLamps(pen, clock);
 }
@@ -68,11 +69,11 @@ function paintOnce(width, height, sharp, paint) {
 }
 
 function paintSky(pen) {
-  const sky = pen.createLinearGradient(0, 0, 0, 100);
+  const sky = pen.createLinearGradient(0, 0, 0, 62);
   for (const [at, color] of [[0, '#1d1a45'], [0.4, '#5b2f6e'], [0.75, '#d8604f'], [1, '#ffb45e']]) sky.addColorStop(at, color);
   pen.fillStyle = sky;
   pen.fillRect(0, 0, PICTURE.width, 110);
-  const sun = pen.createRadialGradient(120, 92, 4, 120, 92, 260);
+  const sun = pen.createRadialGradient(120, 56, 4, 120, 56, 260);
   sun.addColorStop(0, 'rgba(255,240,170,.95)');
   sun.addColorStop(0.14, 'rgba(255,190,100,.6)');
   sun.addColorStop(1, 'rgba(255,140,90,0)');
@@ -82,7 +83,7 @@ function paintSky(pen) {
 
 function paintCity(pen) {
   const luck = luckFromSeed(31);
-  for (const [color, edge, low, tall, lit] of [['#8a4668', 'rgba(255,170,110,.35)', 78, 34, 0.05], ['#3d2650', 'rgba(255,150,100,.5)', 88, 44, 0.2]]) {
+  for (const [color, edge, low, tall, lit] of [['#8a4668', 'rgba(255,170,110,.35)', 46, 30, 0.05], ['#3d2650', 'rgba(255,150,100,.5)', 54, 36, 0.2]]) {
     for (let x = -12; x < PICTURE.width; ) {
       const width = 26 + luck() * 50;
       const top = low - luck() * tall;
@@ -94,45 +95,20 @@ function paintCity(pen) {
       pen.fillStyle = 'rgba(240,235,255,.7)';
       pen.fillRect(x, top - 1.5, width, 2);
       pen.fillStyle = '#ffd98a';
-      for (let wy = top + 6; wy < 96; wy += 9) for (let wx = x + 7; wx < x + width - 5; wx += 8) if (luck() < lit) pen.fillRect(wx, wy, 3, 4.5);
+      for (let wy = top + 6; wy < 56; wy += 9) for (let wx = x + 7; wx < x + width - 5; wx += 8) if (luck() < lit) pen.fillRect(wx, wy, 3, 4.5);
       x += width + 2;
     }
   }
 }
 
-function paintRoof(pen) {
-  // The far parapet, brick in shadow, with snow on top.
-  bricks(pen, 0, PARAPET, PICTURE.width, 30, '#4b2f3d', '#5f3b44');
-  snowAlong(pen, -4, PARAPET + 2, PICTURE.width + 8, 9);
-  const roof = pen.createLinearGradient(1060, 0, 1280, 0);
-  roof.addColorStop(0, '#a9b3dc');
-  roof.addColorStop(1, '#5d6296');
-  pen.fillStyle = roof;
-  pen.fillRect(1060, 112, 220, 590);
-  // Trodden snow: drifts lit from the left, hollows in blue.
-  const luck = luckFromSeed(5);
-  for (let i = 0; i < 70; i += 1) {
-    const [x, y, wide] = [1075 + luck() * 215, 120 + luck() * 575, 14 + luck() * 42];
-    pen.fillStyle = luck() < 0.5 ? 'rgba(238,241,255,.28)' : 'rgba(52,50,110,.13)';
-    pen.beginPath();
-    pen.ellipse(x, y, wide, wide * 0.32, -0.12, 0, 7);
-    pen.fill();
-  }
-  pen.fillStyle = 'rgba(48,46,100,.4)';
-  for (let i = 0; i < 16; i += 1) {
-    pen.beginPath();
-    pen.ellipse(1112 + 9 * (i % 2) + i * 5.5, 300 + i * 17, 4, 6.5, 0.4, 0, 7);
-    pen.fill();
-  }
-  // The right-hand parapet, seen from above.
-  bricks(pen, 1262, 100, 18, 600, '#4b2f3d', '#6b4248');
-  pen.fillStyle = '#eef2ff';
-  pen.beginPath();
-  pen.moveTo(1256, 98);
-  for (let y = 98; y <= 700; y += 14) pen.quadraticCurveTo(1254 + 4 * Math.sin(y * 0.3), y - 7, 1258 + 3 * Math.sin(y * 0.11), y);
-  pen.lineTo(1270, 700);
-  pen.lineTo(1270, 98);
-  pen.fill();
+/** The far wall, brick in shadow, with snow on top, and the wooden board that holds the ice. The neighbours lean on it. */
+function paintWall(pen) {
+  bricks(pen, 0, PARAPET, PICTURE.width, HOUSE.y - PARAPET, '#4b2f3d', '#5f3b44');
+  snowAlong(pen, -4, PARAPET + 3, PICTURE.width + 8, 9);
+  pen.fillStyle = '#5a3a2c';
+  pen.fillRect(0, HOUSE.y - 6, PICTURE.width, 6);
+  pen.fillStyle = 'rgba(255,200,140,.35)';
+  pen.fillRect(0, HOUSE.y - 6, PICTURE.width, 2);
 }
 
 function bricks(pen, x, y, width, height, mortar, brick) {
@@ -301,45 +277,12 @@ function paintDrift(pen) {
   }
 }
 
-/** Wooden boards round the ice, snow heaped against them, and the whole sheet in small in the near one. */
-function paintBoards(pen) {
-  const wood = (x, y, width, height) => {
-    pen.fillStyle = '#5a3a2c';
-    pen.fillRect(x, y, width, height);
-    pen.fillStyle = 'rgba(255,200,140,.35)';
-    pen.fillRect(x, y, width, 2);
-  };
-  wood(0, HOUSE.y - 7, HOUSE.width + 8, 7);
-  wood(HOUSE.width, HOUSE.y - 7, 9, HOUSE.height + 14);
-  wood(0, HOUSE.y + HOUSE.height, HOUSE.width + 9, PLANK.y - HOUSE.y - HOUSE.height);
-  snowAlong(pen, -4, HOUSE.y - 4, HOUSE.width + 14, 7);
-  pen.fillStyle = '#eef2ff';
-  pen.beginPath();
-  pen.moveTo(HOUSE.width + 6, 104);
-  for (let y = 104; y <= 692; y += 16) pen.quadraticCurveTo(HOUSE.width + 16 + 5 * Math.sin(y * 0.2), y - 8, HOUSE.width + 10 + 4 * Math.sin(y * 0.07), y);
-  pen.lineTo(HOUSE.width + 6, 692);
-  pen.fill();
-  pen.fillStyle = '#dfe9f6';
-  pen.fillRect(STRIP.x, STRIP.y, STRIP.width, STRIP.height);
-  const [bx, by] = inStrip(0, 0);
-  const scale = (STRIP.width / (STRIP.toX - STRIP.fromX));
-  SHEET.ringRadii.slice(0, 3).forEach((radius, i) => {
-    pen.fillStyle = RING_COLORS[i];
-    pen.beginPath();
-    pen.ellipse(bx, by, radius * scale, Math.min(STRIP.height / 2, (radius * STRIP.height) / (2 * SHEET.halfWidth)), 0, 0, 7);
-    pen.fill();
-  });
-  pen.fillStyle = '#cf4436';
-  for (const line of [SHEET.releaseLine, SHEET.farHogLine]) pen.fillRect(inStrip(line, 0)[0] - 1.5, STRIP.y, 3, STRIP.height);
-}
-
-/** The club's own water tower, patched like its stones, with a big 8. `ground` is where its feet stand. */
-function paintWaterTower(pen, x, ground) {
+/** The club's own water tower, patched like its stones, with a big 8. The wall hides its feet. */
+function paintWaterTower(pen) {
+  const [x, ground] = [0, 236];
   pen.save();
-  pen.fillStyle = 'rgba(40,36,90,.42)';
-  pen.beginPath();
-  pen.ellipse(x + 34, ground + 6, 74, 15, 0.12, 0, 7);
-  pen.fill();
+  pen.translate(TOWER.x, -3);
+  pen.scale(TOWER.size, TOWER.size);
   pen.strokeStyle = '#2b1c2a';
   pen.lineWidth = 7;
   pen.beginPath();
@@ -391,34 +334,7 @@ function paintWaterTower(pen, x, ground) {
   pen.restore();
 }
 
-function paintChimney(pen, x, y) {
-  pen.fillStyle = 'rgba(40,36,90,.42)';
-  pen.beginPath();
-  pen.moveTo(x - 30, y + 92);
-  pen.lineTo(x + 30, y + 92);
-  pen.lineTo(x + 74, y + 112);
-  pen.lineTo(x + 16, y + 112);
-  pen.fill();
-  bricks(pen, x - 32, y, 64, 92, '#4a2a30', '#9a4f3e');
-  const shade = pen.createLinearGradient(x - 32, 0, x + 32, 0);
-  shade.addColorStop(0, 'rgba(255,170,90,.35)');
-  shade.addColorStop(0.4, 'rgba(0,0,0,0)');
-  shade.addColorStop(1, 'rgba(20,10,40,.55)');
-  pen.fillStyle = shade;
-  pen.fillRect(x - 32, y, 64, 92);
-  pen.fillStyle = '#2a1a22';
-  pen.beginPath();
-  pen.ellipse(x, y - 2, 34, 11, 0, 0, 7);
-  pen.fill();
-  pen.fillStyle = '#ff9a4a';
-  pen.beginPath();
-  pen.ellipse(x, y - 1, 17, 5, 0, 0, 7);
-  pen.fill();
-  snowAlong(pen, x - 36, y + 3, 22, 9);
-  snowAlong(pen, x + 14, y + 3, 22, 9);
-}
-
-/** The near edge of the roof: one thick plank with snow behind it. Your stones stand here. */
+/** The near edge of the roof: one thick plank. Your stones stand here. */
 function paintPlank(pen) {
   const wood = pen.createLinearGradient(0, PLANK.y, 0, PLANK.y + PLANK.height);
   wood.addColorStop(0, '#5b3b2d');
@@ -436,5 +352,4 @@ function paintPlank(pen) {
     pen.bezierCurveTo(x + long / 3, y + 3 - luck() * 6, x + long / 1.5, y + 3 - luck() * 6, x + long, y);
     pen.stroke();
   }
-  snowAlong(pen, 1072, PLANK.y + 3, 214, 11);
 }

@@ -1,20 +1,20 @@
-// What no other rink has: the bench in the corner of the roof where the eight are mended. A cracked stone stands in
+// What no other rink has: the bench on the far wall where the eight are mended. A cracked stone stands in
 // the clamp with steel staples across it, and beside it a jar holds every chip knocked off the eight that has not
 // been ground away. The roof's cat sleeps on the end of the bench and wakes when granite flies.
 import { snowAlong } from './where-things-go-on-screen.js';
 
-const BENCH = { x: 1098, y: 668, width: 158, height: 24 };
+const BENCH = { x: 0, y: 0, width: 158, height: 24 };
 const JAR_HOLDS = 24;
 const LINE = '#1d1524';
 
-/** Smaller than life by this much, from its near right corner, to stand clear of the ice. */
-const FITS = 0.86;
+/** Where it stands on the wall, and how much smaller than it is painted. */
+const STANDS = { x: 1096, y: 50, size: 0.62 };
 
 export function drawMendingBench(pen, clock, mood, granite) {
   const { x, y, width, height } = BENCH;
   pen.save();
-  pen.translate((x + width) * (1 - FITS), (y + height) * (1 - FITS));
-  pen.scale(FITS, FITS);
+  pen.translate(STANDS.x, STANDS.y);
+  pen.scale(STANDS.size, STANDS.size);
   pen.fillStyle = 'rgba(40,36,90,.45)';
   pen.beginPath();
   pen.ellipse(x + width / 2 + 6, y + height + 2, width / 2 + 6, 8, 0, 0, 7);

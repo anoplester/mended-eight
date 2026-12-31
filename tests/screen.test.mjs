@@ -5,8 +5,9 @@ import { test } from 'node:test';
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { STONE_RADIUS } from '../game/src/stones/struck-stones-take-the-weight.js';
 import { DRAWN_RADIUS, placeStones } from '../game/src/screen/bigger-stones-that-touch-truly.js';
-import { FAR_VIEW, viewFor } from '../game/src/screen/camera-closes-in-on-the-house.js';
-import { HOUSE } from '../game/src/screen/where-things-go-on-screen.js';
+import { viewFor } from '../game/src/screen/camera-keeps-every-stone-in-view.js';
+import { choiceSign, placeSigns } from '../game/src/screen/rack-plan-and-hammer-cards.js';
+import { HOUSE, PICTURE, SIGN, WIDE_SIGN } from '../game/src/screen/where-things-go-on-screen.js';
 import { isSeenAtOnce } from '../game/src/screen/draw-the-match.js';
 import { endNews } from '../game/src/screen/big-news-under-the-house.js';
 import { howTheRoofFeels } from '../game/src/turns/the-roof-cheers-a-good-shot.js';
@@ -58,18 +59,37 @@ test('over real matches: drawn stones never overlap, and every contact shows as 
   assert.ok(contacts > 0, 'these matches have contacts to look at');
 });
 
-test('the camera keeps every stone in view, close on the house and far back for aiming', () => {
+test('while a stone is aimed or slides, the ice fills three quarters of the picture, with the choice still up', () => {
+  const card = choiceSign();
+  const share = (HOUSE.width * HOUSE.height - card.width * card.height) / (PICTURE.width * PICTURE.height);
+  assert.ok(share >= 0.75, `${(100 * share).toFixed(1)}%`);
+});
+
+test('the camera shows the sheet from before the hog line, and every stone whole', () => {
   const see = (stones, phase = 'look') => viewFor({ phase, match: { ice: { stones } }, slide: null });
-  assert.ok(see([]).scale > 1.2 * FAR_VIEW.scale);
-  assert.deepEqual(see([], 'aim'), FAR_VIEW);
-  for (const [x, y] of [[-6.2, 0], [-3, 1.9], [1.5, -2.1], [0, 0]]) {
-    const { scale, toX } = see(lying([x, y]));
-    assert.ok(HOUSE.width - (toX - x) * scale > STONE_RADIUS * scale, `stone at ${x} along`);
-    assert.ok(HOUSE.height / 2 - Math.abs(y) * scale > STONE_RADIUS * scale, `stone at ${y} across`);
+  for (const phase of ['look', 'aim', 'slide', 'end']) {
+    const { scale, toX } = see([], phase);
+    assert.ok(toX - HOUSE.width / scale < SHEET.farHogLine, phase);
+    assert.ok(HOUSE.height / scale >= 2 * SHEET.halfWidth - 1e-9, `${phase} from side to side`);
   }
   // As far back as a stone can lie and still be in play, it shows whole at the right edge too.
   const farBack = SHEET.houseRadius + STONE_RADIUS - 0.01;
   for (const phase of ['look', 'aim']) assert.ok(see(lying([farBack, 0.4]), phase).toX - farBack > DRAWN_RADIUS, phase);
+});
+
+test('a sign never covers a stone at rest, nor the way in of the stone that is thrown', () => {
+  const ring = DRAWN_RADIUS * HOUSE.scale;
+  const justOverTheLine = SHEET.farHogLine + STONE_RADIUS;
+  for (let y = -2.2; y <= 2.2; y += 0.1) {
+    for (const [phase, tall] of [['aim', choiceSign().height], ['end', 274]]) {
+      for (const [stones, path] of [[lying([justOverTheLine, y]), null], [[], [{ x: -7, y }, { x: -6.6, y }, { x: -6.2, y }]]]) {
+        placeSigns({ phase, match: { ice: { stones } } }, path);
+        const at = HOUSE.y + HOUSE.height / 2 + y * HOUSE.scale;
+        assert.ok(at + ring < WIDE_SIGN.y || at - ring > WIDE_SIGN.y + tall, `${phase}: a stone ${y.toFixed(1)} m across`);
+      }
+    }
+  }
+  assert.ok(SIGN.y === WIDE_SIGN.y && WIDE_SIGN.y + 274 < HOUSE.y + HOUSE.height);
 });
 
 test('the roof cheers what helps you, groans at what hurts, and gasps at a hard hit', () => {

@@ -1,12 +1,12 @@
 // A small sign with a speaker in the top left corner, clear of every heading: M, or a click on it, turns the sound off and on.
 import { COLORS, PICTURE, sign, write } from './where-things-go-on-screen.js';
 
-export const speakerButton = { x: 14, y: 10, width: 76, height: 38 };
+export const speakerButton = { x: 10, y: 3, width: 98, height: 33 };
 
 export function drawSpeaker(pen, isMuted) {
   sign(pen, speakerButton, { snow: false });
   pen.save();
-  pen.translate(speakerButton.x + 2, speakerButton.y + 5);
+  pen.translate(speakerButton.x + 10, speakerButton.y + 4);
   pen.fillStyle = isMuted ? '#8f86a5' : COLORS.warm;
   pen.beginPath();
   for (const [x, y] of [[12, 10], [17, 10], [24, 4], [24, 23], [17, 17], [12, 17]]) pen.lineTo(x, y);
@@ -26,7 +26,7 @@ export function drawSpeaker(pen, isMuted) {
     pen.arc(25, 13.5, 11, -0.8, 0.8);
   }
   pen.stroke();
-  write(pen, 'M', 46, 21, { size: 19, weight: 900, color: isMuted ? '#8f86a5' : COLORS.warm });
+  write(pen, 'M', 46, 21, { size: 20, weight: 900, color: isMuted ? '#8f86a5' : COLORS.warm });
   pen.restore();
 }
 

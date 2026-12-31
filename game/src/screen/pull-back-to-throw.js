@@ -3,7 +3,7 @@
 import { stonesLeftToPick } from '../match/five-of-eight-stones-each-end.js';
 import { plansOnOffer } from '../plans/each-end-is-graded-against-your-plan.js';
 import { YOU, callPlan, choose, flipTurn, goOn, letGo, pickStone, setAim } from '../turns/you-and-the-rival-take-turns.js';
-import { HOUSE, PICTURE, STRIP } from './where-things-go-on-screen.js';
+import { HOUSE, PICTURE } from './where-things-go-on-screen.js';
 import { choiceButton, continueButton, isRackShown, planButton, rackSpot } from './rack-plan-and-hammer-cards.js';
 import { turnButton } from './called-weight-and-tired-sweepers.js';
 import { playAgainButton } from './match-result-by-end-and-plan.js';
@@ -32,7 +32,7 @@ export function listenForThrows(canvas, getGame, again) {
     if (game === null) return;
     const [x, y] = at(event);
     if (press(game, x, y, again)) return;
-    const onIce = isIn(HOUSE, x, y) || isIn(STRIP, x, y);
+    const onIce = isIn(HOUSE, x, y);
     if (game.phase === 'aim' && onIce) {
       canvas.setPointerCapture(event.pointerId);
       drag = { x, y, line: game.line, scale: HOUSE.scale, trail: [] };

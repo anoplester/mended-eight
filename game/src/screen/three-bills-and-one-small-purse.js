@@ -3,26 +3,29 @@
 import { FLOOD_THE_ICE, REGRIND_ONE_STONE, REST_THE_SWEEPERS, crowdPays, priceOf } from '../club/purse-never-pays-for-everything.js';
 import { MATCHES_IN_A_WINTER, howItEnded, isWinterOver, matchesWon } from '../club/twelve-matches-with-the-same-eight-stones.js';
 import { chipsCost, fullSweepAdds } from '../club/what-an-unpaid-bill-costs.js';
-import { COLORS, PICTURE, sign, sizeToFit, write, writeWrapped } from './where-things-go-on-screen.js';
+import { COLORS, PICTURE, sign, sizeToFit, write } from './where-things-go-on-screen.js';
 import { FIXTURES, drawFixtures } from './twelve-fixtures-of-the-winter.js';
 import { drawRooftop } from './rooftop-rink-at-dusk.js';
 import { drawStone } from './stones-show-their-number-and-chips.js';
+import { drawRegrindOnTheIce } from './regrind-shown-on-the-ice.js';
 
 const SHELF = { x: 14, y: 102, width: 1252, height: 196 };
 const BILLS_Y = 310;
-const BILL = { width: 316, height: 256 };
-const TIN = { x: 992, y: BILLS_Y, width: 274, height: BILL.height };
+const BILL = { height: 256 };
+/** The regrind shows what it does on the ice, so its bill is the widest. */
+const BILLS = [{ x: 14, width: 530 }, { x: 554, width: 236 }, { x: 800, width: 236 }];
+const TIN = { x: 1046, y: BILLS_Y, width: 220, height: BILL.height };
 /** Clear of the speaker in the corner. */
-const HEADLINE = { x: 104, y: 10, width: 1162, height: 80 };
+const HEADLINE = { x: 122, y: 10, width: 1144, height: 80 };
 const PAPER = '#fbf1dc';
 const PAPER_INK = '#2a2036';
 const GREEN = '#1d7a4a';
 const RED = '#b3261a';
 
 export const stoneSpot = (number) => ({ x: 92 + (number - 1) * 156.5, y: SHELF.y + 79, radius: 62 });
-export const billButton = (i) => ({ x: 14 + i * (BILL.width + 10), y: BILLS_Y, ...BILL });
+export const billButton = (i) => ({ ...BILLS[i], y: BILLS_Y, ...BILL });
 export const playButton = { x: 992, y: FIXTURES.y + 14, width: 258, height: 54 };
-export const newWinterButton = { x: 1090, y: FIXTURES.y + 73, width: 160, height: 26 };
+export const newWinterButton = { x: 1090, y: FIXTURES.y + 73, width: 160, height: 28 };
 
 const cost = remember((chips, wear) => chipsCost(chips, wear));
 const sweepAdds = remember((legs) => fullSweepAdds(legs));
@@ -31,19 +34,22 @@ const sweepAdds = remember((legs) => fullSweepAdds(legs));
 export function billsFor(winter, choice) {
   const worst = winter.stones.filter((stone) => !choice.regrind.includes(stone.number)).reduce((a, b) => (b.chips > a.chips ? b : a), { chips: 0, number: 0 });
   const chosen = choice.regrind.length;
+  // The marked stone with the most chips, or else the one that needs it most.
+  const shown = chosen > 0 ? winter.stones.filter((stone) => choice.regrind.includes(stone.number)).reduce((a, b) => (b.chips > a.chips ? b : a)) : worst;
   const [hasChips, isWorn, isTired] = [winter.stones.some((stone) => stone.chips > 0), winter.iceWear > 0, winter.legs < 1];
   return [
     {
       name: 'REGRIND', price: REGRIND_ONE_STONE * Math.max(1, chosen), isPaid: chosen > 0, isNeeded: hasChips,
-      says: chosen > 0 ? `Stone${chosen > 1 ? 's' : ''} ${choice.regrind.join(', ')}: smooth again, but lighter` : hasChips ? `Stone ${worst.number} stops ${metres(cost(worst.chips, winter.iceWear).short)} short` : 'Every stone is sound',
+      stone: shown.chips > 0 ? shown : null,
+      says: hasChips ? `NOW: ${metres(cost(shown.chips, winter.iceWear).short)} short` : 'Every stone is sound',
     },
     {
       name: 'FLOOD ICE', price: FLOOD_THE_ICE, isPaid: choice.flood, isNeeded: isWorn,
-      says: choice.flood || !isWorn ? 'Smooth ice, and a full crowd pays' : `Chips bite harder, the crowd pays ${crowdPays(0) - crowdPays(winter.iceWear)} less`,
+      says: choice.flood || !isWorn ? 'Smooth ice' : `Crowd pays ${crowdPays(0) - crowdPays(winter.iceWear)} less`,
     },
     {
       name: 'REST PAIR', price: REST_THE_SWEEPERS, isPaid: choice.rest, isNeeded: isTired,
-      says: choice.rest || !isTired ? `Fresh: a sweep adds ${metres(sweepAdds(1))}` : `Tired: a sweep adds only ${metres(sweepAdds(winter.legs))}, and throws stray`,
+      says: choice.rest || !isTired ? 'Full strength' : `Sweeps lose ${metres(sweepAdds(1) - sweepAdds(winter.legs))}`,
     },
   ];
 }
@@ -66,7 +72,7 @@ export function drawBetweenMatches(pen, { winter, choice, clock, asksAgain }) {
   drawShelf(pen, winter, choice);
   if (isOver) drawEnding(pen, winter, ending);
   else {
-    billsFor(winter, choice).forEach((bill, i) => drawBill(pen, bill, billButton(i), winter.purse - priceOf(choice)));
+    billsFor(winter, choice).forEach((bill, i) => drawBill(pen, bill, billButton(i), winter.purse - priceOf(choice), winter.iceWear));
     drawTin(pen, winter, choice);
   }
   drawWinter(pen, winter, asksAgain);
@@ -96,16 +102,27 @@ function drawShelf(pen, winter, choice) {
   }
 }
 
-/** A paper bill nailed to the board, stamped PAID or UNPAID. */
-function drawBill(pen, bill, box, moneyLeft) {
+/** A paper bill nailed to the board, stamped PAID or UNPAID. The regrind shows on the ice what it buys. */
+function drawBill(pen, bill, box, moneyLeft, iceWear) {
   sign(pen, box, { slate: PAPER, frame: bill.isPaid ? COLORS.good : COLORS.panelEdge });
-  const x = box.x + 20;
-  write(pen, bill.name, x, box.y + 50, { size: 36, weight: 900, color: PAPER_INK });
-  write(pen, String(bill.price), x, box.y + 126, { size: 86, weight: 900, color: PAPER_INK });
+  const x = box.x + 18;
   const lacks = bill.isPaid ? 0 : bill.price - moneyLeft;
   const stamp = bill.isPaid ? 'PAID' : !bill.isNeeded ? 'NOT DUE' : lacks > 0 ? `${lacks} SHORT` : 'UNPAID';
-  drawStamp(pen, stamp, box.x + box.width - 92, box.y + 98, bill.isPaid ? GREEN : bill.isNeeded ? RED : '#7c7088');
-  writeWrapped(pen, bill.says, x, box.y + 172, box.width - 34, { size: 28, line: 32, weight: 800, color: bill.isPaid || !bill.isNeeded ? GREEN : RED });
+  const color = bill.isPaid ? GREEN : bill.isNeeded ? RED : '#7c7088';
+  if ('stone' in bill) {
+    write(pen, `${bill.name} ${bill.price}`, x, box.y + 50, { size: 42, weight: 900, color: PAPER_INK });
+    drawStamp(pen, stamp, box.x + box.width - 90, box.y + 40, color);
+    if (bill.stone === null) return write(pen, bill.says, x, box.y + 150, { size: 34, weight: 800, color: GREEN });
+    drawRegrindOnTheIce(pen, bill.stone, iceWear, { x, y: box.y + 72, width: box.width - 36, height: 134 });
+    write(pen, bill.says, x, box.y + 240, { size: 26, weight: 900, color: RED });
+    write(pen, 'AFTER: on button', box.x + box.width - 18, box.y + 240, { size: 26, weight: 900, align: 'right', color: GREEN });
+    return;
+  }
+  const middle = box.x + box.width / 2;
+  write(pen, bill.name, x, box.y + 50, { size: 34, weight: 900, color: PAPER_INK });
+  write(pen, String(bill.price), middle, box.y + 122, { size: 80, weight: 900, align: 'center', color: PAPER_INK });
+  drawStamp(pen, stamp, middle, box.y + 160, color);
+  write(pen, bill.says, middle, box.y + 234, { size: sizeToFit(pen, bill.says, box.width - 26, 27), weight: 800, align: 'center', color: bill.isPaid || !bill.isNeeded ? GREEN : RED });
 }
 
 function drawStamp(pen, words, x, y, color) {
@@ -123,12 +140,12 @@ function drawTin(pen, winter, choice) {
   sign(pen, TIN, { frame: COLORS.warm });
   const middle = TIN.x + TIN.width / 2;
   write(pen, 'PURSE', middle, TIN.y + 50, { size: 36, weight: 900, align: 'center' });
-  write(pen, String(winter.purse - priceOf(choice)), middle, TIN.y + 190, { size: 150, weight: 900, align: 'center', color: COLORS.warm });
+  write(pen, String(winter.purse - priceOf(choice)), middle, TIN.y + 190, { size: 130, weight: 900, align: 'center', color: COLORS.warm });
 }
 
 function drawWinter(pen, winter, asksAgain) {
   drawFixtures(pen, winter);
-  button(pen, newWinterButton, asksAgain ? 'SURE?' : 'NEW WINTER', { size: 18, slate: '#3a3350', color: asksAgain ? COLORS.bad : COLORS.quiet });
+  button(pen, newWinterButton, asksAgain ? 'SURE?' : 'NEW WINTER', { size: 20, slate: '#3a3350', color: asksAgain ? COLORS.bad : COLORS.quiet });
   button(pen, playButton, isWinterOver(winter) ? 'PLAY AGAIN' : `MATCH ${winter.played + 1}`, { size: 34, slate: COLORS.warm, color: COLORS.ink });
 }
 

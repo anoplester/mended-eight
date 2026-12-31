@@ -1,43 +1,41 @@
-// The end of a match, on a board standing in front of the ice, with the last stones still in view beside it: who
-// won, then three facts: the throw that decided it, the chips it cost, and how each end's plan went.
+// The end of a match, on a board at the side of the ice, with the last stones in full view beside it: who won, then
+// three facts: the throw that decided it, the chips it cost, and how each end's plan went.
 import { COLORS, sign, sizeToFit, write, writeWrapped } from './where-things-go-on-screen.js';
 import { drawStone } from './stones-show-their-number-and-chips.js';
+import { drawTheThrowInSmall } from './throw-that-decided-the-match.js';
 
-export const BOARD = { x: 18, y: 116, width: 640, height: 670 };
-const LEFT = BOARD.x + 26;
-const RIGHT = BOARD.x + BOARD.width - 26;
-const MARKS_BESIDE = 5;
-export const playAgainButton = () => ({ x: BOARD.x + 130, y: 706, width: BOARD.width - 260, height: 62 });
+export const BOARD = { x: 14, y: 86, width: 432, height: 700 };
+const LEFT = BOARD.x + 22;
+const RIGHT = BOARD.x + BOARD.width - 22;
+export const playAgainButton = () => ({ x: BOARD.x + 50, y: 716, width: BOARD.width - 100, height: 56 });
 
-export function drawMatchResult(pen, { match, grades, decided, onward }) {
+export function drawMatchResult(pen, { match, grades, decided, decidedBy, onward }) {
   const won = match.score[0] > match.score[1];
   const color = won ? COLORS.good : COLORS.bad;
   sign(pen, BOARD, { frame: color });
   const headline = `${won ? 'YOU WIN' : 'YOU LOSE'} ${match.score[0]}-${match.score[1]}`;
-  write(pen, headline, BOARD.x + BOARD.width / 2, 224, { size: sizeToFit(pen, headline, BOARD.width - 48, 112), weight: 900, align: 'center', color });
+  write(pen, headline, BOARD.x + BOARD.width / 2, 162, { size: sizeToFit(pen, headline, BOARD.width - 40, 78), weight: 900, align: 'center', color });
 
-  writeWrapped(pen, decided, LEFT, 288, RIGHT - LEFT, { size: 36, line: 43, weight: 800 });
+  // A throw of the last end is on the ice beside the board. One from an earlier end is drawn here, under its words.
+  const { isInTheLastEnd } = decidedBy;
+  const below = writeWrapped(pen, decided, LEFT, isInTheLastEnd ? 222 : 212, RIGHT - LEFT, isInTheLastEnd ? { size: 40, line: 47, weight: 800 } : { size: 31, line: 37, weight: 800 });
+  if (!isInTheLastEnd) drawTheThrowInSmall(pen, decidedBy, { x: LEFT, y: below - 18, width: RIGHT - LEFT, height: 466 - below });
 
-  rule(pen, 418);
+  rule(pen, 466);
   const taken = match.sets[0].map((stone) => stone.chips - stone.chipsBefore);
   const total = taken.reduce((a, b) => a + b, 0);
-  write(pen, total === 0 ? 'NO NEW CHIPS' : `${total} NEW CHIP${total > 1 ? 'S' : ''}`, LEFT, 462, { size: 36, weight: 900, color: total > 0 ? COLORS.bad : COLORS.good });
-  match.sets[0].forEach((stone, i) => {
-    const x = LEFT + 34 + i * 74.3;
-    drawStone(pen, x, 516, 33, { ...stone, team: 0 }, { faded: total > 0 && taken[i] === 0 });
-  });
+  write(pen, total === 0 ? 'NO NEW CHIPS' : `${total} NEW CHIP${total > 1 ? 'S' : ''}`, LEFT, 503, { size: 32, weight: 900, color: total > 0 ? COLORS.bad : COLORS.good });
+  match.sets[0].forEach((stone, i) => drawStone(pen, LEFT + 24 + i * 48.6, 542, 22, { ...stone, team: 0 }, { faded: total > 0 && taken[i] === 0 }));
 
-  rule(pen, 570);
+  rule(pen, 580);
   const made = grades.filter((grade) => grade.made).length;
-  // A long match has more marks than fit beside the words, so they stand in a row below.
-  const isLong = grades.length > MARKS_BESIDE;
-  write(pen, `${made} OF ${grades.length} PLANS MADE`, LEFT, isLong ? 612 : 648, { size: 36, weight: 900, color: made > 0 ? COLORS.warm : COLORS.quiet });
-  const apart = Math.min(46, (RIGHT - LEFT - 38) / (grades.length - 1));
-  grades.forEach((grade, i) => (isLong ? drawMark(pen, LEFT + 19 + i * apart, 654, grade.made) : drawMark(pen, RIGHT - 22 - (grades.length - 1 - i) * 46, 636, grade.made)));
+  write(pen, `${made} OF ${grades.length} PLANS MADE`, LEFT, 617, { size: 32, weight: 900, color: made > 0 ? COLORS.warm : COLORS.quiet });
+  const apart = Math.min(46, (RIGHT - LEFT - 38) / Math.max(1, grades.length - 1));
+  grades.forEach((grade, i) => drawMark(pen, LEFT + 19 + i * apart, 655, grade.made));
 
   const again = playAgainButton();
   sign(pen, again, { slate: COLORS.warm, frame: '#ffffff', snow: false });
-  write(pen, onward, again.x + again.width / 2, again.y + 43, { size: 34, weight: 900, align: 'center', color: COLORS.ink });
+  write(pen, onward, again.x + again.width / 2, again.y + 39, { size: 31, weight: 900, align: 'center', color: COLORS.ink });
 }
 
 /** A tick for a plan made, a cross for one that failed. */

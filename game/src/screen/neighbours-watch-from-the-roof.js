@@ -1,14 +1,11 @@
-// The people of the house, come up to watch in the cold: a crowd in the corner of the roof and a few along the
-// far wall. They hop at a good shot, hang their heads at a bad one, gasp when granite flies, and their breath shows.
+// The people of the house, come up to watch in the cold, side by side along the far wall. They hop at a good shot, hang their heads at a bad one, gasp when granite flies, and their breath shows.
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
 
 const COATS = ['#c65b46', '#3f6f8f', '#7a5a9a', '#4a5f96', '#a34a58', '#4d8064', '#c08a3e', '#d98a2b'];
 const HATS = ['#f0d7a0', '#e9e2f5', '#ffb347', '#d96a55', '#8fd0c8', '#ffab2e'];
 
-const crowd = [
-  ...[20, 58, 100, 1004, 1034, 1064].map((x, i) => ({ x, y: 92, size: 1, coat: i, hat: i + 1 })),
-  ...[[1142, 566], [1174, 560], [1206, 565], [1237, 560], [1136, 592], [1167, 587], [1199, 593], [1232, 587], [1150, 622], [1184, 617], [1217, 622], [1244, 618]].map(([x, y], i) => ({ x, y, size: 1.32, coat: i * 3, hat: i * 5 + 2, waves: i === 1 || i === 4 })),
-];
+/** Shoulder to shoulder, but for the bench and the tower at the right. The scoreboard hangs in front of some. */
+const crowd = Array.from({ length: 28 }, (_, i) => ({ x: 22 + i * 38 + 5 * Math.sin(i * 2.3), y: 38 + 3 * Math.sin(i * 1.9), size: 1.2, coat: i * 3, hat: i * 5 + 2, waves: i % 5 === 3 }));
 
 /** `mood` is 'calm', 'gasp', 'cheer' or 'groan'. */
 export function drawNeighbours(pen, clock, mood) {
@@ -17,33 +14,26 @@ export function drawNeighbours(pen, clock, mood) {
 }
 
 function drawOne(pen, { x, y, size, coat, hat, waves }, i, clock, mood) {
-  const isStanding = size > 1;
   const hop = mood === 'cheer' ? -9 * Math.abs(Math.sin(clock * 6.5 + i * 1.3)) : mood === 'gasp' ? -2 : 0.8 * Math.sin(clock * 1.6 + i * 1.9);
   const sway = mood === 'calm' ? 1.2 * Math.sin(clock * 0.8 + i) : 0;
   const idle = mood === 'calm' ? idling(i, clock) : null;
   pen.save();
   pen.translate(x + sway, y);
   pen.scale(size, size);
-  if (isStanding) {
-    pen.fillStyle = 'rgba(40,36,90,.4)';
-    pen.beginPath();
-    pen.ellipse(8, 23, 16, 5, 0.1, 0, 7);
-    pen.fill();
-  }
   pen.translate(0, hop);
   const color = COATS[coat % COATS.length];
   if (waves && mood !== 'groan') drawFlag(pen, clock, i, mood === 'cheer');
   pen.fillStyle = color;
   pen.beginPath();
-  pen.roundRect(-11, 0, 22, isStanding ? 24 : 12, [9, 9, 3, 3]);
+  pen.roundRect(-11, 0, 22, 24, [9, 9, 3, 3]);
   pen.fill();
   pen.fillStyle = 'rgba(255,180,100,.45)';
-  pen.fillRect(-11, 5, 3, isStanding ? 17 : 7);
+  pen.fillRect(-11, 5, 3, 17);
   // Heads hang when it goes wrong.
   const head = mood === 'groan' ? 4 : 0;
   pen.fillStyle = '#e8b48e';
   disc(pen, 0, head - 4, 7);
-  if (isStanding && mood !== 'groan') drawFace(pen, mood, idle?.looks ?? -1);
+  if (mood !== 'groan') drawFace(pen, mood, idle?.looks ?? -1);
   pen.fillStyle = HATS[hat % HATS.length];
   pen.beginPath();
   pen.arc(0, head - 6, 7.6, Math.PI, 0);

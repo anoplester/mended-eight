@@ -2,7 +2,7 @@
 // number, and one clear bite out of the rim for every chip it carries.
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
 import { DRAWN_RADIUS, placeStones } from './bigger-stones-that-touch-truly.js';
-import { COLORS, HOUSE, STRIP, inHouse, inStrip } from './where-things-go-on-screen.js';
+import { HOUSE, inHouse } from './where-things-go-on-screen.js';
 
 const HANDLES = [
   { light: '#ffd27a', mid: '#ffab2e', dark: '#c96d08', ink: '#23160a' },
@@ -94,7 +94,7 @@ function litRock(stone, turned) {
   return scratch.canvas;
 }
 
-export function drawStone(pen, x, y, radius, stone, { faded = false, turned = 0 } = {}) {
+export function drawStone(pen, x, y, radius, stone, { faded = false, turned = 0, isNumbered = true } = {}) {
   pen.save();
   pen.globalAlpha = faded ? 0.38 : 1;
   pen.translate(x, y);
@@ -133,7 +133,7 @@ export function drawStone(pen, x, y, radius, stone, { faded = false, turned = 0 
   pen.font = `900 ${Math.round(radius * 1.04)}px "Segoe UI", system-ui, sans-serif`;
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
-  pen.fillText(stone.number, 0, radius * 0.06);
+  if (isNumbered) pen.fillText(stone.number, 0, radius * 0.06);
   pen.restore();
 }
 
@@ -143,20 +143,10 @@ function disc(pen, x, y, radius) {
   pen.fill();
 }
 
-/** Every stone in play, on the ice and in small on the board. `turned` spins the one being thrown. */
+/** Every stone in play. `turned` spins the one being thrown. */
 export function drawStonesInPlay(pen, stones, turned) {
   inside(pen, HOUSE, () => {
     for (const { stone, x, y } of placeStones(stones)) drawStone(pen, ...inHouse(x, y), DRAWN_RADIUS * HOUSE.scale, stone, { turned: stone.isThrown ? turned : 0 });
-  });
-  inside(pen, STRIP, () => {
-    for (const stone of stones) {
-      if (!stone.inPlay) continue;
-      pen.fillStyle = HANDLES[stone.team].mid;
-      pen.strokeStyle = COLORS.ink;
-      pen.lineWidth = 1.5;
-      disc(pen, ...inStrip(stone.x, stone.y), stone.isThrown ? 6 : 4.5);
-      pen.stroke();
-    }
   });
 }
 

@@ -38,7 +38,7 @@ export function startPlaying({ endsToPlay, hammer = YOU, chips, masses, legs, ch
 }
 
 function startEnd(game) {
-  Object.assign(game, { phase: 'plan', plan: null, choice: null, chosen: null, pull: 0, line: 0, slide: null, last: null, hardHit: null, call: null, stories: [] });
+  Object.assign(game, { phase: 'plan', plan: null, choice: null, chosen: null, pull: 0, line: 0, slide: null, last: null, hardHit: null, call: null, stories: [], lays: [] });
   game.held = stonesLeftToPick(game.match, YOU).reduce((a, b) => (b.chips < a.chips ? b : a)).number;
 }
 
@@ -287,6 +287,7 @@ function comeToRest(game) {
   const done = finishThrow(match);
   const story = sayWhatItDid({ thrown: slide.stone, before: slide.before, after: match.ice.stones, hits: slide.hits, lostTo: slide.lostTo, wasPutBack: done.wasPutBack, sheet: SHEET });
   game.stories.push(story);
+  game.lays.push({ team: slide.stone.team, number: slide.stone.number, track: slide.track, stones: match.ice.stones.filter((stone) => stone.inPlay).map((stone) => ({ ...stone })) });
   game.last = { ...done, story };
   const nth = done.nth;
   // The end is settled by its last stone, so the score used here is the one before it was added.
@@ -304,7 +305,7 @@ function afterLook(game) {
   const cause = `${nameThrow(grade.cause)} ${game.stories[grade.cause.nth - 1]}`;
   game.grades.push({ ...grade, cause, measured: measure(match.ice.stones) });
   for (let i = 1; i < game.winChance.length; i += 1) {
-    game.swings.push({ endNumber: last.end.endNumber, throw: last.end.throws[i - 1], story: game.stories[i - 1], moved: game.winChance[i] - game.winChance[i - 1] });
+    game.swings.push({ endNumber: last.end.endNumber, throw: last.end.throws[i - 1], story: game.stories[i - 1], lay: game.lays[i - 1], moved: game.winChance[i] - game.winChance[i - 1] });
   }
   game.hardHit = null;
   game.slide = null;
@@ -323,7 +324,9 @@ export function goOn(game) {
   if (game.phase !== 'end') return;
   if (game.match.isOver) {
     game.phase = 'result';
-    game.decided = whatDecidedIt(game);
+    const top = whatDecidedIt(game);
+    game.decided = `${top.endNumber > game.match.endsToPlay ? 'Extra end' : `End ${top.endNumber}`}: ${nameThrow(top.throw).toLowerCase()} ${top.story}.`;
+    game.decidedBy = { ...top.lay, isInTheLastEnd: top.endNumber === game.match.endNumber };
     return;
   }
   startNextEnd(game.match);
@@ -333,8 +336,7 @@ export function goOn(game) {
 /** The one throw that moved the chance to win the match furthest towards the side that won it. */
 function whatDecidedIt({ match, swings }) {
   const won = match.score[YOU] > match.score[RIVAL] ? 1 : -1;
-  const top = swings.reduce((a, b) => (b.moved * won > a.moved * won ? b : a));
-  return `${top.endNumber > match.endsToPlay ? 'Extra end' : `End ${top.endNumber}`}: ${nameThrow(top.throw).toLowerCase()} ${top.story}.`;
+  return swings.reduce((a, b) => (b.moved * won > a.moved * won ? b : a));
 }
 
 const everyScore = Array.from({ length: 2 * MOST_POINTS + 1 }, (_, i) => i - MOST_POINTS);
