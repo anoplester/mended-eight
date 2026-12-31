@@ -61,10 +61,10 @@ const SEARCHES = {
 for (const through of ['bank', 'bend']) {
   SEARCHES[through] = {
     ...SEARCHES.clear, isLong: true,
-    wanted: { moment: 'decider', through, style: 'full', keepsFresh: true, stones: 5, mostStones: 7, inRings: 2, clearBy: 0.42 },
-    lead: [-2, 0], styles: ['full', 'waits', 'fills', 'guards'],
+    wanted: { moment: 'decider', through, style: 'full', keepsFresh: true, stones: 4, mostStones: 8, inRings: 2, clearBy: 0.42 },
+    lead: [-2, 1], styles: ['full', 'waits', 'fills', 'guards'],
     /** As for `clear`, with granite on the way to the button. */
-    promiseOf: (lying, pieces) => SEARCHES.clear.promiseOf(lying) + 0.5 * Math.min(5, pieces.filter(({ x, y }) => x > -4.5 && x < -0.3 && Math.abs(y) < 0.8).length),
+    promiseOf: (lying, pieces) => SEARCHES.clear.promiseOf(lying) + 0.5 * Math.min(5, pieces.filter(({ x, y }) => x > -4.5 && x < -0.3 && Math.abs(y) < 0.8).length) - 0.5 * Math.max(0, pieces.length - 12),
   };
 }
 const bothSides = (lying) => [0, 1].map((team) => lying.filter((stone) => stone.team === team).length);
