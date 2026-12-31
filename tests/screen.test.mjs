@@ -7,7 +7,9 @@ import { STONE_RADIUS } from '../game/src/stones/struck-stones-take-the-weight.j
 import { DRAWN_RADIUS, placeStones } from '../game/src/screen/bigger-stones-that-touch-truly.js';
 import { viewFor } from '../game/src/screen/camera-keeps-every-stone-in-view.js';
 import { choiceSign, placeSigns } from '../game/src/screen/rack-plan-and-hammer-cards.js';
-import { HOUSE, PICTURE, SIGN, WIDE_SIGN } from '../game/src/screen/where-things-go-on-screen.js';
+import { BOARD } from '../game/src/screen/number-plates-on-the-railing.js';
+import { keepOffTheNumbers } from '../game/src/screen/granite-flies-at-a-hard-hit.js';
+import { HOUSE, PICTURE, SIGN, WIDE_SIGN, inHouse } from '../game/src/screen/where-things-go-on-screen.js';
 import { isSeenAtOnce } from '../game/src/screen/draw-the-match.js';
 import { endNews } from '../game/src/screen/big-news-under-the-house.js';
 import { howTheRoofFeels } from '../game/src/turns/the-roof-cheers-a-good-shot.js';
@@ -108,4 +110,23 @@ test('words go up only for what the ice cannot show', () => {
   const grade = { made: true, plan: 'STEAL', measured: [{ team: 0, number: 3 }] };
   assert.equal(endNews(grade).below, '');
   assert.match(endNews({ ...grade, measured: [] }).below, /hammer stays/);
+});
+
+test('the scoreboard is a fifth larger than it was, whole on the wall, and off the ice', () => {
+  assert.ok(BOARD.height >= 1.2 * 70 && BOARD.y >= 0 && BOARD.y + BOARD.height <= HOUSE.y);
+});
+
+test('flying granite keeps off the number of every stone in play', () => {
+  const stones = lying([0, 0], [TOUCH, 0.02], [-1.2, 0.8]);
+  const holes = [];
+  let isClipped = false;
+  keepOffTheNumbers({ beginPath() {}, rect() {}, moveTo() {}, arc: (...hole) => holes.push(hole), clip: () => (isClipped = true) }, stones);
+  assert.ok(isClipped);
+  // The number is about as tall as the stone's drawn radius.
+  const tall = 1.04 * DRAWN_RADIUS * HOUSE.scale;
+  placeStones(stones).forEach(({ x, y }, i) => {
+    const [cx, cy, radius, , , isOtherWay] = holes[i];
+    assert.deepEqual([cx, cy], inHouse(x, y));
+    assert.ok(radius > 0.6 * tall && isOtherWay);
+  });
 });

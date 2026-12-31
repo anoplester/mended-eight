@@ -30,6 +30,8 @@ async (page) => {
         if (wanted.moment !== 'bills') return winters.playOnTo(wanted);
         const page = (await import('/game/src/start-the-match.js')).between();
         winters.payByNeed(page);
+        // The clock stands still in here, and the marked stone's line needs a moment to go home.
+        page.clock += 1;
         return page.choice;
       }, shot), errors);
       await tab.waitForTimeout(200);

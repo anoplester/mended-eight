@@ -15,7 +15,7 @@ const wide = { x: WIDE_SIGN.x + 13, width: WIDE_SIGN.width - 24 };
 export const isRackShown = ({ phase, match }) => phase === 'aim' || (phase === 'plan' && match.endNumber > 1);
 
 /** Where each stone of the rack stands, for drawing and for clicking. */
-export const rackSpot = (number) => ({ x: 44 + (number - 1) * 64, y: PLANK.y + 59, radius: 28 });
+export const rackSpot = (number) => ({ x: 44 + (number - 1) * 64, y: PLANK.y + 57, radius: 27 });
 
 /** `isTold` says a line already stands over it. */
 export function drawRack(pen, match, selected, isTold = false) {
@@ -51,7 +51,7 @@ export const planButton = (i) => ({ x: WIDE_SIGN.x + 9, y: WIDE_SIGN.y + 54 + i 
 export function drawHammerChoice(pen, choice, chosen) {
   sign(pen, choiceSign(), { frame: COLORS.warm });
   const heading = betterOption(choice) === null ? 'TOO CLOSE' : 'LAST STONE';
-  write(pen, heading, SIGN.x + SIGN.width / 2, SIGN.y + 31, { size: 22, weight: 900, color: COLORS.warm, align: 'center' });
+  write(pen, heading, SIGN.x + SIGN.width / 2, SIGN.y + 30, { size: 22, weight: 900, color: COLORS.warm, align: 'center' });
   [['one', 'TAKE ONE'], ['blank', 'BLANK IT']].forEach(([name, title], i) => {
     const box = choiceButton(i);
     const lit = chosen === name;
@@ -63,8 +63,8 @@ export function drawHammerChoice(pen, choice, chosen) {
     write(pen, howHard(choice[name].shotWorks), box.x + 9, box.y + 84, { size: 20, color });
   });
 }
-export const choiceButton = (i) => ({ x: SIGN.x + 7, y: SIGN.y + 40 + i * 95, width: SIGN.width - 14, height: 91 });
-export const choiceSign = () => ({ ...SIGN, height: 236 });
+export const choiceButton = (i) => ({ x: SIGN.x + 7, y: SIGN.y + 39 + i * 92, width: SIGN.width - 14, height: 88 });
+export const choiceSign = () => ({ ...SIGN, height: 228 });
 
 const TOP = SIGN.y;
 /** No sign that shares the ice with stones is taller than this. */

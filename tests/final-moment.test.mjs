@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { nextMatch, payBills } from '../game/src/club/twelve-matches-with-the-same-eight-stones.js';
 import { luckFromSeed } from '../game/src/luck/same-seed-same-luck.js';
 import { startPlaying } from '../game/src/turns/you-and-the-rival-take-turns.js';
+import { distanceToButton } from '../game/src/rules/closest-stones-score-and-pass-the-hammer.js';
 import { sayWhatItMeans } from '../game/src/turns/what-each-path-means-for-the-end.js';
 import { autopilot, runOn } from './autopilot.mjs';
 import { playTo } from './moments.mjs';
@@ -65,4 +66,7 @@ test('the final comes to the same last stone the search found, though other ends
   assert.deepEqual({ score: found.score, lay: found.lay }, AS_IT_WAS_FOUND);
   assert.equal(sayWhatItMeans(game.slide.ifSwept, game.match), 'YOU WIN 7-6');
   assert.match(sayWhatItMeans(game.slide.ifUnswept, game.match), /^YOU LOSE/);
+  // Why it wins: the rival's stone 4 lies closest, and the line on the ice shows it knocked well away.
+  const four = game.slide.ifSwept.struck.find(({ team, number }) => team === 1 && number === 4);
+  assert.ok(distanceToButton(four.points[0]) < 0.3 && distanceToButton(four.stop) > 0.8, JSON.stringify(four));
 });

@@ -1,11 +1,11 @@
-// The winter's fixture list along the bottom of the bills screen: twelve matches, each with its club's crest, won,
-// lost, next or to come, and above them the next club, larger, with the one line on how it plays.
+// The board on the far wall between matches: the next club with its crest and a few words on how it plays, and the
+// winter as one thin row of crests, each match won, lost, next or to come.
 import { MATCHES_IN_A_WINTER, clubFor, isWinterOver } from '../club/twelve-matches-with-the-same-eight-stones.js';
 import { COLORS, sign, sizeToFit, write } from './where-things-go-on-screen.js';
-import { crestColor, drawCrest } from './crests-of-the-eight-clubs.js';
+import { drawCrest } from './crests-of-the-eight-clubs.js';
 
-export const FIXTURES = { x: 14, y: 578, width: 1252, height: 214 };
-const TILE = { y: FIXTURES.y + 102, width: 98, height: 100, step: 102.4 };
+const BOARD = { x: 118, y: 2, width: 1156, height: 84 };
+const TILE = { x: 566, y: 10, width: 54, height: 66, step: 58.4 };
 const LOOKS = {
   won: { back: '#237a4b', edge: '#7fe0a0', mark: 'W' },
   lost: { back: '#8f2f2b', edge: '#ff8f78', mark: 'L' },
@@ -22,38 +22,26 @@ export function fixturesOf(winter) {
 }
 
 export function drawFixtures(pen, winter) {
-  sign(pen, FIXTURES);
-  if (isWinterOver(winter)) write(pen, 'THE WINTER, MATCH BY MATCH', 32, FIXTURES.y + 66, { size: 38, weight: 900, color: COLORS.warm });
+  sign(pen, BOARD, { snow: false });
+  if (isWinterOver(winter)) write(pen, 'THE WINTER', BOARD.x + 24, BOARD.y + 56, { size: 40, weight: 900, color: COLORS.warm });
   else {
     const club = clubFor(winter.played);
-    drawCrest(pen, club.name, 66, FIXTURES.y + 54, 86);
-    write(pen, club.name.toUpperCase(), 122, FIXTURES.y + 48, { size: 38, weight: 900, color: COLORS.warm });
-    write(pen, club.line, 122, FIXTURES.y + 84, { size: sizeToFit(pen, club.line, 840, 27), weight: 800 });
+    drawCrest(pen, club.name, BOARD.x + 42, BOARD.y + 42, 70);
+    write(pen, club.name.toUpperCase(), BOARD.x + 84, BOARD.y + 38, { size: 30, weight: 900, color: COLORS.warm });
+    write(pen, club.brief, BOARD.x + 84, BOARD.y + 68, { size: sizeToFit(pen, club.brief, 356, 25), weight: 700 });
   }
-  fixturesOf(winter).forEach(({ club, state }, i) => drawFixture(pen, 28 + i * TILE.step, club, LOOKS[state]));
+  fixturesOf(winter).forEach(({ club, state }, i) => drawFixture(pen, TILE.x + i * TILE.step, club, LOOKS[state]));
 }
 
 function drawFixture(pen, x, club, { back, edge, mark }) {
   pen.fillStyle = edge;
   pen.beginPath();
-  pen.roundRect(x, TILE.y, TILE.width, TILE.height, 7);
+  pen.roundRect(x, TILE.y, TILE.width, TILE.height, 6);
   pen.fill();
   pen.fillStyle = back;
   pen.beginPath();
-  pen.roundRect(x + 4, TILE.y + 4, TILE.width - 8, TILE.height - 8, 5);
+  pen.roundRect(x + 3, TILE.y + 3, TILE.width - 6, TILE.height - 6, 4);
   pen.fill();
-  // The club's colour runs along the foot of its match.
-  pen.fillStyle = crestColor(club);
-  pen.fillRect(x + 4, TILE.y + TILE.height - 13, TILE.width - 8, 9);
-  drawCrest(pen, club, x + TILE.width / 2, TILE.y + 46, 76);
-  if (!mark) return;
-  // Won or lost, on a seal over the corner of the shield.
-  pen.fillStyle = back;
-  pen.strokeStyle = '#ffffff';
-  pen.lineWidth = 3;
-  pen.beginPath();
-  pen.arc(x + 76, TILE.y + 70, 18, 0, 7);
-  pen.fill();
-  pen.stroke();
-  write(pen, mark, x + 76, TILE.y + 79, { size: 25, weight: 900, align: 'center', color: '#ffffff' });
+  drawCrest(pen, club, x + TILE.width / 2, TILE.y + (mark ? 23 : 33), mark ? 38 : 52);
+  if (mark) write(pen, mark, x + TILE.width / 2, TILE.y + 61, { size: 21, weight: 900, align: 'center', color: '#ffffff' });
 }

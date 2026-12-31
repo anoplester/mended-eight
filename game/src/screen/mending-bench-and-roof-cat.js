@@ -8,7 +8,7 @@ const JAR_HOLDS = 24;
 const LINE = '#1d1524';
 
 /** Where it stands on the wall, and how much smaller than it is painted. */
-const STANDS = { x: 1096, y: 50, size: 0.62 };
+const STANDS = { x: 8, y: 58, size: 0.62 };
 
 export function drawMendingBench(pen, clock, mood, granite) {
   const { x, y, width, height } = BENCH;

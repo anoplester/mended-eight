@@ -4,34 +4,35 @@ import { ENDS_IN_A_SHORT_MATCH, FIRST_STONE_THAT_MAY_REMOVE_A_GUARD, teamToThrow
 import { STONES_PER_END } from '../match/five-of-eight-stones-each-end.js';
 import { COLORS, HOUSE, RIVAL_TEXT, TEAM_COLORS, WIDE_SIGN, YOUR_CLUB, sign, write } from './where-things-go-on-screen.js';
 
-const BOARD = { x: 118, y: 3, height: 70 };
-const WIDE = { end: 158, name: 178, hammer: 136, plate: 36, total: 52 };
+export const BOARD = { x: 118, y: 2, height: 84 };
+const WIDE = { end: 190, name: 212, hammer: 162, plate: 43, total: 62 };
 /** Longer matches hang narrower plates, and never more than eight ends and an extra one. */
-const NARROW_PLATE = 31;
+const NARROW_PLATE = 37;
 const MOST_PLATES = 9;
-const ROW = 30;
+const ROW = 36;
 
 export function drawScoreboard(pen, match, rivalName, isAiming) {
   const isLong = match.endsToPlay > ENDS_IN_A_SHORT_MATCH;
   const plateWide = isLong ? NARROW_PLATE : WIDE.plate;
   const { first, columns } = platesShown(match);
   const width = WIDE.end + WIDE.name + WIDE.hammer + columns * plateWide + WIDE.total + 18;
-  sign(pen, { x: BOARD.x, y: BOARD.y, width, height: BOARD.height });
+  // No snow on this one: it would lie on the numbers.
+  sign(pen, { x: BOARD.x, y: BOARD.y, width, height: BOARD.height }, { snow: false });
   const extra = match.endNumber > match.endsToPlay;
   const middle = BOARD.x + WIDE.end / 2 + 2;
-  write(pen, extra ? 'EXTRA END' : `END ${match.endNumber} OF ${match.endsToPlay}`, middle, BOARD.y + 34, { size: 26, weight: 900, align: 'center' });
+  write(pen, extra ? 'EXTRA END' : `END ${match.endNumber} OF ${match.endsToPlay}`, middle, BOARD.y + 41, { size: 31, weight: 900, align: 'center' });
   // The rule about early guards only matters while you aim.
   const safe = isAiming && match.nth < FIRST_STONE_THAT_MAY_REMOVE_A_GUARD && !match.isOver;
-  if (safe) write(pen, 'GUARDS SAFE', middle, BOARD.y + 58, { size: 20, weight: 800, align: 'center', color: COLORS.good });
-  else if (match.nth < STONES_PER_END) drawStonesToCome(pen, match, middle, BOARD.y + 51);
+  if (safe) write(pen, 'GUARDS SAFE', middle, BOARD.y + 70, { size: 24, weight: 800, align: 'center', color: COLORS.good });
+  else if (match.nth < STONES_PER_END) drawStonesToCome(pen, match, middle, BOARD.y + 62);
 
   const names = BOARD.x + WIDE.end + 8;
   const plates = names + WIDE.name + WIDE.hammer;
   for (const team of [0, 1]) {
-    const y = BOARD.y + 6 + team * ROW;
+    const y = BOARD.y + 7 + team * ROW;
     pen.fillStyle = TEAM_COLORS[team];
     pen.fillRect(names, y + 3, 9, ROW - 6);
-    write(pen, team === 0 ? YOUR_CLUB : rivalName.toUpperCase(), names + 15, y + 22, { size: 20, weight: 800 });
+    write(pen, team === 0 ? YOUR_CLUB : rivalName.toUpperCase(), names + 17, y + 26, { size: 24, weight: 800 });
     if (match.hammer === team) drawHammer(pen, names + WIDE.name + 2, y + 2, team);
     for (let i = 0; i < columns; i += 1) {
       const end = match.ends[first + i];
@@ -55,7 +56,7 @@ function drawStonesToCome(pen, match, middle, y) {
     const color = [TEAM_COLORS[0], RIVAL_TEXT][teamToThrow(match.hammer, nth)];
     const isThrown = nth < match.nth || (match.before !== null && nth === match.nth);
     pen.beginPath();
-    pen.arc(middle + (nth - (STONES_PER_END + 1) / 2) * 13.5, y, isThrown ? 3 : 5.5, 0, 7);
+    pen.arc(middle + (nth - (STONES_PER_END + 1) / 2) * 16.2, y, isThrown ? 3.6 : 6.6, 0, 7);
     pen.fillStyle = isThrown ? '#6f6685' : color;
     pen.fill();
   }
@@ -71,7 +72,7 @@ function hangPlate(pen, x, y, width, text, color, ink = COLORS.ink) {
   pen.fillRect(x, y + 2, width, ROW - 5);
   pen.fillStyle = 'rgba(20,14,36,.6)';
   for (const hole of [6, width - 6]) pen.fillRect(x + hole - 1.5, y + 4, 3, 3);
-  if (text !== '') write(pen, text, x + width / 2, y + 24, { size: 25, weight: 900, align: 'center', color: ink });
+  if (text !== '') write(pen, text, x + width / 2, y + 28, { size: 30, weight: 900, align: 'center', color: ink });
 }
 
 /** A tag with a hammer beside the side that throws last. */
@@ -82,14 +83,15 @@ function drawHammer(pen, x, y, team) {
   pen.roundRect(x, y, WIDE.hammer - 6, ROW - 5, 5);
   pen.fill();
   pen.save();
-  pen.translate(x + 14, y + 14);
+  pen.translate(x + 17, y + 17);
+  pen.scale(1.2, 1.2);
   pen.rotate(-0.5);
   pen.fillStyle = '#5a3a2c';
   pen.fillRect(-2, -6, 4.5, 17);
   pen.fillStyle = COLORS.ink;
   pen.fillRect(-9, -10, 18, 8.5);
   pen.restore();
-  write(pen, 'HAMMER', x + 27, y + 20, { size: 20, weight: 900, color: COLORS.ink });
+  write(pen, 'HAMMER', x + 33, y + 24, { size: 24, weight: 900, color: COLORS.ink });
 }
 
 /** The one-line rule of the game, across the empty ice, before the first stone of a match. */

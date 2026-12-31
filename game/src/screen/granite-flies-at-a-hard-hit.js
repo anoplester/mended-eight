@@ -1,6 +1,7 @@
 // The moment a stone chips: a flash, sparks, and broken granite skidding away over the ice.
 import { luckFromSeed } from '../luck/same-seed-same-luck.js';
 import { HOUSE, inHouse } from './where-things-go-on-screen.js';
+import { DRAWN_RADIUS, placeStones } from './bigger-stones-that-touch-truly.js';
 import { inside } from './stones-show-their-number-and-chips.js';
 
 const SPARKS_FOR = 0.5;
@@ -21,11 +22,28 @@ export function drawFlash(pen, { x, y, age }) {
   });
 }
 
-/** Sparks and shards, over everything. */
-export function drawFlyingGranite(pen, { x, y, age, speed }) {
+/** The part of a drawn stone that holds its number, as a share of its radius. */
+const NUMBER_TAKES = 0.7;
+
+/** Everywhere but on the numbers: the way round the circles is the other way than round the edge, so they are left out. */
+export function keepOffTheNumbers(pen, stones) {
+  pen.beginPath();
+  pen.rect(HOUSE.x, HOUSE.y, HOUSE.width, HOUSE.height);
+  for (const { x, y } of placeStones(stones)) {
+    const [cx, cy] = inHouse(x, y);
+    const hole = NUMBER_TAKES * DRAWN_RADIUS * HOUSE.scale;
+    pen.moveTo(cx + hole, cy);
+    pen.arc(cx, cy, hole, 0, 2 * Math.PI, true);
+  }
+  pen.clip();
+}
+
+/** Sparks and shards, over everything but the stones' numbers. */
+export function drawFlyingGranite(pen, { x, y, age, speed }, stones) {
   const [cx, cy] = inHouse(x, y);
   const luck = luckFromSeed(Math.round((x + 9) * 1000));
   inside(pen, HOUSE, () => {
+    keepOffTheNumbers(pen, stones);
     for (let i = 0; i < 34; i += 1) {
       const around = luck() * 2 * Math.PI;
       const fast = 0.35 + luck() * 0.65;

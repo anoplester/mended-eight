@@ -9,7 +9,7 @@ import { metresApart, sayResult } from '../game/src/turns/what-each-path-means-f
 import { autopilot } from './autopilot.mjs';
 
 test('what a path says is what happens, whether it is swept or left alone', () => {
-  const [seen, last] = [{ swept: 0, unswept: 0 }, []];
+  const [seen, last] = [{ swept: 0, unswept: 0, struck: 0 }, []];
   for (const seed of [3, 8]) {
     const game = startPlaying({ hammer: 0, luck: luckFromSeed(seed) });
     const pilot = autopilot(seed);
@@ -25,6 +25,20 @@ test('what a path says is what happens, whether it is swept or left alone', () =
         const before = ends.length;
         while (game.phase === 'slide') passTime(game, 0.05, false, 1e6);
         const said = slide.ifSwept ?? slide.ifUnswept;
+        if (!slide.ifSwept) {
+          // Every stone it sends more than half a metre has its line, and the line ends where that stone lies.
+          const moved = slide.before.filter((old) => old.inPlay).filter((old) => {
+            const now = match.ice.stones.find((each) => each.team === old.team && each.number === old.number);
+            return now && Math.hypot(now.x - old.x, now.y - old.y) > 0.5;
+          });
+          if (!game.last.wasPutBack) assert.deepEqual(said.struck.map(({ team, number }) => `${team} ${number}`).sort(), moved.map(({ team, number }) => `${team} ${number}`).sort());
+          for (const { team, number, stop } of said.struck) {
+            const now = match.ice.stones.find((each) => each.team === team && each.number === number);
+            assert.equal(stop === null, !now.inPlay);
+            if (stop) assert.ok(Math.hypot(stop.x - now.x, stop.y - now.y) < 1e-9);
+            seen.struck += 1;
+          }
+        }
         // The last few steps of brooms after the last reading move a stone by centimetres.
         const end = scoreEnd(match.ice.stones, SHEET);
         if (!slide.ifSwept) {
@@ -43,7 +57,7 @@ test('what a path says is what happens, whether it is swept or left alone', () =
       } else passTime(game, 0.05, false, 1e6);
     }
   }
-  assert.ok(seen.swept > 5 && seen.unswept > 5, JSON.stringify(seen));
+  assert.ok(seen.swept > 5 && seen.unswept > 5 && seen.struck > 2, JSON.stringify(seen));
 });
 
 test('the words speak from your side, and only the last stone scores', () => {

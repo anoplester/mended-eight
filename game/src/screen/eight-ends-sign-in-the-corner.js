@@ -2,7 +2,7 @@
 // the winter from it. It hangs there only while no stone has been thrown, so no match is ever lost by a slip.
 import { COLORS, PICTURE, sign, write } from './where-things-go-on-screen.js';
 
-export const longMatchButton = { x: 10, y: 39, width: 98, height: 33 };
+export const longMatchButton = { x: 10, y: 44, width: 98, height: 33 };
 
 /** `shown` is what is on screen: a match, or null on the page between matches. */
 export const isSignOut = (shown) => shown === null || (shown.phase === 'plan' && shown.match.endNumber === 1);
