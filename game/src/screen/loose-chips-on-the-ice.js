@@ -22,8 +22,60 @@ export function drawLooseChips(pen, ice, hardHit, piecesBefore = null) {
   const lying = [...ice.pieces, ...ice.newPieces].filter((piece) => !flying.includes(piece));
   inside(pen, HOUSE, () => {
     if (before !== null) for (const piece of ice.pieces) if (!before.has(piece)) drawBank(pen, ...inHouse(piece.x, piece.y));
-    for (const piece of lying) drawPiece(pen, ...inHouse(piece.x, piece.y), piece.shape);
+    for (const heap of heapsOf(lying)) drawHeap(pen, heap);
   });
+}
+
+/** Pieces whose middles lie closer than this, in metres, nearly touch: they are one heap on screen. The slide still feels each. */
+const NEARLY_TOUCH = 0.21;
+
+/** The pieces sorted into heaps: any two that nearly touch are in the same one, and none is left out. */
+export function heapsOf(pieces) {
+  const heaps = [];
+  for (const piece of pieces) {
+    const near = heaps.filter((heap) => heap.some(({ x, y }) => Math.hypot(x - piece.x, y - piece.y) < NEARLY_TOUCH));
+    for (const heap of near) heaps.splice(heaps.indexOf(heap), 1);
+    heaps.push([...near.flat(), piece]);
+  }
+  return heaps;
+}
+
+/** One low heap of broken granite: a single outline and shadow round all its pieces, rubble between them, and the light along their tops. */
+function drawHeap(pen, heap) {
+  if (heap.length === 1) return drawPiece(pen, ...inHouse(heap[0].x, heap[0].y), heap[0].shape);
+  const spots = heap.map(({ x, y, shape }) => ({ at: inHouse(x, y), shape }));
+  const reach = NEARLY_TOUCH * HOUSE.scale;
+  const size = PIECE_SIZE * HOUSE.scale;
+  const links = spots.flatMap((a, i) => spots.slice(i + 1).filter((b) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) < reach).map((b) => [a.at, b.at]));
+  pen.lineCap = 'round';
+  for (const [color, dx, dy, wider] of [['rgba(24,22,60,.5)', 4, 5, 3], ['#23242f', 0, 0, 3.4], ['#5d6372', 0, 0, 0]]) {
+    pen.strokeStyle = color;
+    pen.lineWidth = size * 1.25 + wider;
+    for (const [[ax, ay], [bx, by]] of links) {
+      pen.beginPath();
+      pen.moveTo(ax + dx, ay + dy);
+      pen.lineTo(bx + dx, by + dy);
+      pen.stroke();
+    }
+    for (const { at: [x, y], shape } of spots) {
+      cornersOf(shape, size, 0).forEach(([cx, cy], i) => (i === 0 ? (pen.beginPath(), pen.moveTo(x + dx + cx, y + dy + cy)) : pen.lineTo(x + dx + cx, y + dy + cy)));
+      pen.closePath();
+      pen.fillStyle = color;
+      pen.fill();
+      if (wider === 0) continue;
+      pen.lineWidth = wider;
+      pen.stroke();
+      pen.lineWidth = size * 1.25 + wider;
+    }
+  }
+  // Rubble in the gaps.
+  for (const [[ax, ay], [bx, by]] of links) for (const [share, off, color] of [[0.42, -3.5, '#a9b0c0'], [0.6, 3, '#3f4452']]) {
+    pen.fillStyle = color;
+    pen.beginPath();
+    pen.arc(ax + (bx - ax) * share, ay + (by - ay) * share + off, 2.4, 0, 7);
+    pen.fill();
+  }
+  for (const { at: [x, y], shape } of [...spots].sort((a, b) => a.at[1] - b.at[1])) drawTop(pen, x, y, shape, size * 0.92, cornersOf(shape, size * 0.92, 0));
 }
 
 /** Over the stones but never over a number: from the hit to its place, quick at first. */
@@ -55,14 +107,17 @@ function drawBank(pen, x, y) {
   }
 }
 
-/** One broken piece, a different one for each `shape`. It is lit from the upper left, like the stones. */
+/** Six rough corners round a piece, a different piece for each `shape`. */
+const cornersOf = (shape, size, turned) => Array.from({ length: 6 }, (_, i) => {
+  const around = (i / 6) * 2 * Math.PI + shape * 6 + turned + 0.35 * Math.sin(shape * 40 + i * 2.3);
+  const out = size * (0.8 + 0.24 * Math.sin(shape * 90 + i * 4.1));
+  return [Math.cos(around) * out, Math.sin(around) * out * 0.84];
+});
+
+/** One broken piece on its own. It is lit from the upper left, like the stones. */
 function drawPiece(pen, x, y, shape, { high = 0, turned = 0 } = {}) {
-  const size = PIECE_SIZE * HOUSE.scale * (0.86 + 0.3 * ((shape * 7) % 1)) * (1 + high / 90);
-  const corners = Array.from({ length: 6 }, (_, i) => {
-    const around = (i / 6) * 2 * Math.PI + shape * 6 + turned + 0.35 * Math.sin(shape * 40 + i * 2.3);
-    const out = size * (0.78 + 0.26 * Math.sin(shape * 90 + i * 4.1));
-    return [Math.cos(around) * out, Math.sin(around) * out * 0.82];
-  });
+  const size = PIECE_SIZE * HOUSE.scale * (0.9 + 0.3 * ((shape * 7) % 1)) * (1 + high / 90);
+  const corners = cornersOf(shape, size, turned);
   const outline = (dx, dy, larger = 1) => {
     pen.beginPath();
     for (const [cx, cy] of corners) pen.lineTo(x + dx + cx * larger, y + dy + cy * larger);
@@ -76,25 +131,33 @@ function drawPiece(pen, x, y, shape, { high = 0, turned = 0 } = {}) {
   pen.strokeStyle = '#23242f';
   pen.lineWidth = 3.4;
   pen.stroke();
-  pen.fillStyle = '#767d8c';
-  pen.fill();
-  // Its broken top, pale towards the light, and one darker side.
+  drawTop(pen, x, y, shape, size, corners);
+}
+
+/** The broken face: speckled granite, a darker side away from the light and a pale edge towards it. */
+function drawTop(pen, x, y, shape, size, corners) {
   pen.save();
+  pen.beginPath();
+  for (const [cx, cy] of corners) pen.lineTo(x + cx, y + cy);
+  pen.closePath();
+  pen.fillStyle = '#858d9d';
+  pen.fill();
   pen.clip();
   pen.fillStyle = '#4b5060';
   pen.beginPath();
-  pen.moveTo(x - size, y + size * 0.55);
-  pen.lineTo(x + size * 0.35, y + size * 0.1);
-  pen.lineTo(x + size * 0.6, y - size);
-  pen.lineTo(x + size * 1.4, y - size);
-  pen.lineTo(x + size * 1.4, y + size * 1.4);
-  pen.lineTo(x - size, y + size * 1.4);
+  for (const [cx, cy] of [[-1, 0.62], [0.3, 0.22], [0.62, -1], [1.4, -1], [1.4, 1.4], [-1, 1.4]]) pen.lineTo(x + cx * size, y + cy * size);
   pen.fill();
+  // The same speckle as the stones it came from.
+  for (let i = 0; i < 7; i += 1) {
+    pen.fillStyle = i % 2 ? '#dfe3ec' : '#3a3e4c';
+    pen.fillRect(x + size * 0.8 * Math.sin(shape * 70 + i * 2.7), y + size * 0.7 * Math.cos(shape * 50 + i * 3.9), 1.7, 1.7);
+  }
   pen.restore();
-  pen.strokeStyle = '#f0f3fb';
-  pen.lineWidth = 2;
+  pen.lineJoin = 'round';
+  pen.strokeStyle = '#fbfcff';
+  pen.lineWidth = 2.4;
   pen.beginPath();
-  [...corners].sort((a, b) => a[0] + a[1] - b[0] - b[1]).slice(0, 3).sort((a, b) => a[0] - a[1] - b[0] + b[1]).forEach(([cx, cy]) => pen.lineTo(x + cx * 0.88, y + cy * 0.88));
+  [...corners].sort((a, b) => a[0] + a[1] - b[0] - b[1]).slice(0, 3).sort((a, b) => a[0] - a[1] - b[0] + b[1]).forEach(([cx, cy]) => pen.lineTo(x + cx * 0.86, y + cy * 0.86));
   pen.stroke();
 }
 

@@ -17,7 +17,8 @@ import { autopilot, runOn } from './autopilot.mjs';
  * Play `game` on to the wanted moment. Answers what is on the ice then, or null if this match never gets there.
  * `changesMind` { end, nth, seed, style }: from that stone on, your side throws with another hand and other ideas; a list
  * changes hands more than once. The match is still played stone by stone, and comes out the same every time.
- * 'hit' stops `later` seconds after one of your stones chips.
+ * 'hit' stops `later` seconds after one of your stones chips, with at most `mostPieces` in view. With `clearsTheHouse` your stone must knock a
+ * rival's out of the rings, for good.
  * `closeScore` is the most points a side may lead by.
  * 'cover' is a clear TAKE ONE or BLANK. 'decider' is your last stone of the match: won if swept and not if left alone, with `stones` in
  * play, `inRings` of them already in or touching the house, and at least `leastChips` on the stone thrown.
@@ -25,7 +26,7 @@ import { autopilot, runOn } from './autopilot.mjs';
  * strike, with middles closer than that many metres. With `through` the stone is a fresh one and crosses granite an earlier hit left:
  * 'bank' is swept through it to win, and loses on it unswept; 'bend' is let go over it with the brooms up.
  */
-export function playTo(game, { seed, moment, keepsChipped, keepsFresh, through = null, shownLater = 0.3, gap = 0, later = 0.1, fromEnd = 2, stones = 0, playsFor = null, style = 'full', apart = 0.15, needsOtherHardness = true, closeScore = Infinity, inRings = 0, leastChips = 0, mostStones = Infinity, clearBy = 0, near = [], giveUp = () => false, changesMind = null }) {
+export function playTo(game, { seed, moment, keepsChipped, keepsFresh, through = null, shownLater = 0.3, gap = 0, later = 0.1, fromEnd = 2, stones = 0, playsFor = null, style = 'full', apart = 0.15, needsOtherHardness = true, closeScore = Infinity, inRings = 0, leastChips = 0, mostStones = Infinity, clearBy = 0, mostPieces = Infinity, clearsTheHouse = false, near = [], giveUp = () => false, changesMind = null }) {
   let pilot = autopilot(seed, { keepsChipped, keepsFresh, playsFor, style });
   const { match } = game;
   const changes = [changesMind ?? []].flat();
@@ -47,14 +48,24 @@ export function playTo(game, { seed, moment, keepsChipped, keepsFresh, through =
       return null;
     }
     pilot.act(game);
-    if (moment === 'hit' && runOn(game, (now) => now.hardHit?.chipped.some((stone) => stone.team === 0) && now.slide?.stone.team === 0 && match.endNumber >= fromEnd && Math.abs(now.slide.touch?.gap ?? 0) >= gap && now.hardHit.x > -1.6 && match.ice.stones.filter((stone) => stone.inPlay).length >= stones)) {
+    if (moment === 'hit' && runOn(game, (now) => now.hardHit?.chipped.some((stone) => stone.team === 0) && now.slide?.stone.team === 0 && match.endNumber >= fromEnd && Math.abs(now.slide.touch?.gap ?? 0) >= gap && now.hardHit.x > -1.6 && match.ice.stones.filter((stone) => stone.inPlay).length >= stones
+      && piecesInView(match.ice) <= mostPieces && (!clearsTheHouse || isKnockedOut(game)))) {
       // A moment later, so the stones have parted.
       passTime(game, later);
-      return { chipped: game.hardHit.chipped, gap: game.slide.touch.gap, end: match.endNumber, score: match.score, lying: match.ice.stones.filter((stone) => stone.inPlay).length };
+      return { chipped: game.hardHit.chipped, gap: game.slide.touch.gap, end: match.endNumber, score: match.score, lying: match.ice.stones.filter((stone) => stone.inPlay).length, pieces: piecesInView(match.ice) };
     }
     runOn(game);
   }
   return moment === 'result' ? { score: match.score, decided: game.decided, taken: match.sets[0].reduce((sum, stone) => sum + stone.chips - stone.chipsBefore, 0), plans: game.grades.map((grade) => grade.made), lying: match.ice.stones.filter((stone) => stone.inPlay).length } : null;
+}
+
+/** At a hard hit of yours: is a rival stone that lay in the rings on its way out of them, never to come back? */
+function isKnockedOut({ match, slide }) {
+  const inTheRings = (stones) => stones.filter((stone) => stone.team === 1 && stone.inPlay && touchesHouse(stone, SHEET)).map(({ number }) => number);
+  const ice = copyIce(match.ice);
+  slideUntilRest(ice);
+  const after = inTheRings(ice.stones);
+  return inTheRings(slide.before).some((number) => !after.includes(number)) && ice.stones.some((stone) => stone.team === 0 && stone.number === slide.stone.number && stone.inPlay);
 }
 
 /** Metres before the button: near enough to see where it goes, far enough that both paths still show. */

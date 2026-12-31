@@ -5,20 +5,23 @@ import { test } from 'node:test';
 import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { STONE_RADIUS } from '../game/src/stones/struck-stones-take-the-weight.js';
 import { DRAWN_RADIUS, placeStones } from '../game/src/screen/bigger-stones-that-touch-truly.js';
-import { TALLEST, choiceSign, placeSigns } from '../game/src/screen/rack-plan-and-hammer-cards.js';
-import { BOARD } from '../game/src/screen/number-plates-on-the-railing.js';
+import { TALLEST, choiceSign, continueButton, planButton } from '../game/src/screen/rack-plan-and-hammer-cards.js';
+import { BOARD, boardWidth } from '../game/src/screen/number-plates-on-the-railing.js';
 import { keepOffTheNumbers } from '../game/src/screen/granite-flies-at-a-hard-hit.js';
-import { HOUSE, PICTURE, PLANK, ROOF_EDGE, SIGN, WIDE_SIGN, inHouse } from '../game/src/screen/where-things-go-on-screen.js';
+import { HOUSE, PICTURE, PLANK, ROOF_EDGE, inHouse, signOf } from '../game/src/screen/where-things-go-on-screen.js';
 import { offTheIce } from '../game/src/screen/what-stands-on-the-snowy-roof.js';
-import { standsOffTheIce } from '../game/src/screen/neighbours-watch-from-the-roof.js';
-import { sayPieces, whatPiecesDoTo } from '../game/src/turns/what-loose-chips-do-to-this-throw.js';
+import { crowdSize, standsOffTheIce } from '../game/src/screen/neighbours-watch-from-the-roof.js';
+import { sayPieces, sayWhyUnswept, whatPiecesDoTo } from '../game/src/turns/what-loose-chips-do-to-this-throw.js';
 import { layPieces, piecesFrom } from '../game/src/stones/loose-chips-bend-the-next-stone.js';
 import { createIce } from '../game/src/stones/heavy-stones-slide-and-curl.js';
 import { previewPath } from '../game/src/shots/drag-sets-line-and-weight.js';
-import { isSeenAtOnce, whatMustShow } from '../game/src/screen/draw-the-match.js';
+import { isLastStone, isSeenAtOnce, pathsShown, whatMustShow } from '../game/src/screen/draw-the-match.js';
 import { BODY, placeThePair, standsAt } from '../game/src/screen/sweepers-scrub-ahead-of-the-stone.js';
 import { drawPullOnTheScale, drawWeightScale, placeOnScale } from '../game/src/screen/called-weight-and-tired-sweepers.js';
-import { isRunOver, drawPathToRest } from '../game/src/screen/broom-trail-beside-the-unswept-path.js';
+import { SKIP_BODY, STANDS_AT, roomForTheSkip, whatTheSkipLeavesClear } from '../game/src/screen/rival-skip-behind-the-house.js';
+import { heapsOf } from '../game/src/screen/loose-chips-on-the-ice.js';
+import { streetBehindTheHouse } from '../game/src/screen/streets-far-below.js';
+import { brushStrokes, drawPathToRest, isRunOver, nameARing } from '../game/src/screen/broom-trail-beside-the-unswept-path.js';
 import { NAMED_WEIGHTS, nameOfWeight } from '../game/src/shots/curling-names-for-the-weight.js';
 import { endNews } from '../game/src/screen/big-news-under-the-house.js';
 import { howTheRoofFeels } from '../game/src/turns/the-roof-cheers-a-good-shot.js';
@@ -70,11 +73,19 @@ test('over real matches: drawn stones never overlap, and every contact shows as 
   assert.ok(contacts > 0, 'these matches have contacts to look at');
 });
 
-test('while a stone is aimed or slides, the ice fills at least 62% of the picture with the choice still up, and stones are 48 pixels wide', () => {
-  const card = choiceSign();
-  const share = (HOUSE.width * HOUSE.height - card.width * card.height) / (PICTURE.width * PICTURE.height);
-  assert.ok(share >= 0.62, `${(100 * share).toFixed(1)}%`);
+test('while a stone is aimed or slides, the ice fills at least 56% of the picture, and stones are 48 pixels wide', () => {
+  const share = (HOUSE.width * HOUSE.height) / (PICTURE.width * PICTURE.height);
+  assert.ok(share >= 0.56, `${(100 * share).toFixed(1)}%`);
   assert.ok(2 * DRAWN_RADIUS * HOUSE.scale >= 48, `${2 * DRAWN_RADIUS * HOUSE.scale}`);
+});
+
+test('the hog line stands near the left edge, and behind the house at least 170 pixels are left for the roof edge and the street', () => {
+  assert.ok(inHouse(SHEET.farHogLine, 0)[0] < 0.05 * PICTURE.width);
+  const street = streetBehindTheHouse();
+  assert.ok(street.fromTheIce >= 170, `${street.fromTheIce}`);
+  assert.ok(street.width >= 150 && street.x > HOUSE.x + HOUSE.width);
+  // The scoreboard leaves the street free.
+  for (const [endNumber, endsToPlay] of [[1, 4], [5, 4], [8, 8], [9, 8]]) assert.ok(BOARD.x + boardWidth({ endNumber, endsToPlay, ends: Array.from({ length: endNumber - 1 }) }) <= street.x);
 });
 
 test('the view shows the sheet from side to side and from before the hog line to its end, and every stone whole', () => {
@@ -109,21 +120,62 @@ test('the label by the pieces says the greater of short and wide, as the slide g
   assert.equal(sayPieces(null), null);
 });
 
-test('a sign never covers a stone at rest, nor the way in of the stone that is thrown', () => {
-  const ring = DRAWN_RADIUS * HOUSE.scale;
-  const justOverTheLine = SHEET.farHogLine + STONE_RADIUS;
-  for (let y = -2.2; y <= 2.2; y += 0.1) {
-    for (const [phase, tall] of [['aim', choiceSign().height], ['end', TALLEST]]) {
-      for (const [stones, path] of [[lying([justOverTheLine, y]), null], [[], [{ x: -7, y }, { x: -6.6, y }, { x: -6.2, y }]]]) {
-        placeSigns({ phase, match: { ice: { stones } } }, path);
-        const at = HOUSE.y + HOUSE.height / 2 + y * HOUSE.scale;
-        const right = SIGN.x + (phase === 'end' ? WIDE_SIGN : SIGN).width;
-        const isBeside = path === null && inHouse(justOverTheLine, y)[0] - ring > right;
-        assert.ok(isBeside || at + ring < WIDE_SIGN.y || at - ring > WIDE_SIGN.y + tall, `${phase}: a stone ${y.toFixed(1)} m across`);
-      }
-    }
+test('no sign stands on the ice, and above every one of them the street still shows', () => {
+  for (const sign of [choiceSign(), signOf(TALLEST), planButton(0), planButton(2), continueButton()]) {
+    assert.ok(sign.x > HOUSE.x + HOUSE.width && sign.x + sign.width <= PICTURE.width);
+    assert.ok(sign.y > 250 && sign.y + sign.height <= PLANK.y);
   }
-  assert.ok(SIGN.y === WIDE_SIGN.y && WIDE_SIGN.y + TALLEST < HOUSE.y + HOUSE.height);
+});
+
+test('the neighbours are few and large, and lean in only for the last stone of the last end', () => {
+  const { people, wide } = crowdSize();
+  assert.ok(people <= 12 && wide >= 48);
+  const at = (nth, endNumber, phase = 'aim') => isLastStone({ phase, match: { nth, endNumber, endsToPlay: 8 } });
+  assert.ok(at(10, 8) && at(10, 9, 'slide'));
+  assert.ok(!at(9, 8) && !at(10, 7) && !at(10, 8, 'end'));
+});
+
+test('the rival skip steps aside for stones and paths, stays while there is room, and leaves the ice when there is none', () => {
+  assert.equal(roomForTheSkip([]), 0.55);
+  assert.equal(roomForTheSkip([], -0.9), -0.9);
+  const places = whatTheSkipLeavesClear([{ x: 1.8, y: 0.5, inPlay: true }, { x: 2, y: -0.5, inPlay: false }], [{ points: [{ x: 0, y: 0 }, { x: 1.9, y: -0.3 }], stop: { x: 1.9, y: -0.3 } }]);
+  assert.equal(places.length, 3, 'a stone out of play and a path far from the back line do not matter');
+  const y = roomForTheSkip(places);
+  for (const [px, py, radius] of places) assert.ok(Math.hypot(px - STANDS_AT, py - y) >= radius + SKIP_BODY);
+  assert.equal(roomForTheSkip(Array.from({ length: 21 }, (_, i) => [STANDS_AT, -2.2 + i * 0.22, 0.2])), null);
+});
+
+test('pieces that nearly touch are drawn as one heap, and none is left out', () => {
+  const at = (x, y) => ({ x, y, shape: 0.5 });
+  const heaps = heapsOf([at(0, 0), at(0.36, 0), at(1, 1), at(0.18, 0)]);
+  assert.deepEqual(heaps.map((heap) => heap.length).sort(), [1, 3]);
+});
+
+test('the brush marks lie across the way swept, within its edges, all along it', () => {
+  const strokes = brushStrokes([{ x: -3, y: 0 }, { x: -2.6, y: 0 }, { x: -2, y: 0 }], 0.2);
+  assert.ok(strokes.length >= 15 && strokes.length <= 25);
+  for (const mark of strokes) for (const { x, y } of mark) assert.ok(Math.abs(y) <= 0.2 + 1e-9 && x > -3.2 && x < -1.8);
+});
+
+test('UNSWEPT says why only when the pieces are the cause: the swept way is free of them, and they make most of the gap', () => {
+  const stop = { x: 0, y: 0 };
+  const effect = { short: 1.32, aside: 0.4, path: { stop }, clean: { stop } };
+  assert.equal(sayWhyUnswept(effect, null, 1.5), 'chips stop it 1.3 m short');
+  assert.equal(sayWhyUnswept({ ...effect, short: 0.2, aside: 0.61 }, null, 0.9), 'chips pull it 0.6 m wide');
+  assert.equal(sayWhyUnswept(null, null, 1.5), null, 'no pieces in its way');
+  assert.equal(sayWhyUnswept(effect, effect, 1.5), null, 'the swept stone crosses them too');
+  assert.equal(sayWhyUnswept(effect, null, 4), null, 'the brooms did most of it');
+  assert.equal(sayWhyUnswept({ ...effect, clean: { stop: null } }, null, 1.5), null, 'another stone has a part in it');
+});
+
+test('the reason stands under the name where there is room, and the name alone where there is not', () => {
+  const written = (hidden) => {
+    const { pen, words } = notingPen();
+    nameARing(pen, { x: -1, y: 0 }, 'UNSWEPT', '#333333', hidden, { from: 0, to: 0, top: 0, bottom: 0 }, { why: 'chips stop it 1.3 m short' });
+    return [...new Set(words.map(({ said }) => said))];
+  };
+  assert.deepEqual(written([]), ['UNSWEPT', 'chips stop it 1.3 m short']);
+  assert.deepEqual(written([[640, 420, 2000]]), []);
 });
 
 test('the roof cheers what helps you, groans at what hurts, and gasps at a hard hit', () => {
@@ -225,6 +277,9 @@ test('over real throws no sweeper ever stands on a stone or an end ring, and nea
       runOn(game, ({ phase, match, slide }) => {
         if (phase !== 'slide' || !slide.stone.inPlay || slide.touch !== null) return false;
         const places = whatMustShow(game);
+        const clear = whatTheSkipLeavesClear(match.ice.stones, pathsShown(slide));
+        const skip = roomForTheSkip(clear);
+        if (skip !== null) for (const [x, y, radius] of clear) assert.ok(Math.hypot(x - STANDS_AT, y - skip) >= radius + SKIP_BODY, 'the rival skip stands in the way');
         placeThePair(slide, places, match.ice.seconds).forEach((place, i) => {
           seen.frames += 1;
           if (!place.isOut) return;

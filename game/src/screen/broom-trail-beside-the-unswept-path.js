@@ -32,15 +32,40 @@ export function drawAimLine(pen, path, broom) {
   });
 }
 
-/** Swept ice: a smooth, polished band a little wider than the stone. */
+/** Metres between two strokes of the brooms on the ice, and how far each lies slantwise. */
+const STROKES_APART = 0.05;
+const STROKE_LEANS = 0.1;
+
+/** The marks the brooms leave along `piece`: fine strokes across it that all lean one way, some longer than others. `half` is the most they reach, in metres. */
+export function brushStrokes(piece, half) {
+  const strokes = [];
+  let left = 0;
+  for (let i = 1; i < piece.length; i += 1) {
+    const [a, b] = [piece[i - 1], piece[i]];
+    const long = Math.hypot(b.x - a.x, b.y - a.y);
+    if (long === 0) continue;
+    const [hx, hy] = [(b.x - a.x) / long, (b.y - a.y) / long];
+    for (; left < long; left += STROKES_APART) {
+      const i = strokes.length;
+      const [from, to] = [-half * (0.62 + 0.38 * Math.sin(i * 2.4)), half * (0.62 + 0.38 * Math.sin(i * 1.7 + 1))];
+      const at = (aside) => ({ x: a.x + hx * (left + (STROKE_LEANS * aside) / half) - hy * aside, y: a.y + hy * (left + (STROKE_LEANS * aside) / half) + hx * aside });
+      strokes.push([at(from), at(to)]);
+    }
+    left -= long;
+  }
+  return strokes;
+}
+
+/** Swept ice: a bright band a little wider than the stone, with the strokes of the brooms across it and shavings along its edges. */
 export function drawBroomTrail(pen, trail) {
   inside(pen, HOUSE, () => {
     const wide = 2 * DRAWN_RADIUS * HOUSE.scale;
     for (const piece of trail) {
       if (piece.length < 2) continue;
-      stroke(pen, piece, inHouse, 'rgba(96,156,214,.2)', wide * 1.24);
-      stroke(pen, piece, inHouse, 'rgba(255,255,255,.34)', wide * 1.08);
-      stroke(pen, piece, inHouse, 'rgba(255,255,255,.4)', wide * 0.8);
+      stroke(pen, piece, inHouse, 'rgba(52,128,206,.42)', wide * 1.3);
+      stroke(pen, piece, inHouse, '#ffffff', wide * 1.16);
+      stroke(pen, piece, inHouse, '#bfe3fb', wide * 0.98);
+      brushStrokes(piece, DRAWN_RADIUS * 0.92).forEach((mark, i) => stroke(pen, mark, inHouse, i % 3 ? 'rgba(255,255,255,.72)' : 'rgba(92,164,226,.42)', i % 3 ? 2.6 : 1.8));
     }
   });
 }
@@ -123,14 +148,20 @@ export function nameAPlace(pen, { x: metresAlong, y: metresAcross }, name, color
   return [-0.8, 0, 0.8].map((share) => [cx + share * half, cy, 16]);
 }
 
+/** How large the line that says why is written. */
+const REASON = 24;
+
 /**
  * The first by rank of `spots` ([x, y, rank] in pixels) where `words` cover nothing: no place in `hidden` ([x, y, radius]),
- * and not the ice the stone has still to cross (`lane`: { from, to, top, bottom }). Answers [x, y, half, tall] or null.
+ * and not the ice the stone has still to cross (`lane`: { from, to, top, bottom }). A line `below` the words takes room too. Answers [x, y, half, tall] or null.
  */
-export function clearSpot(pen, words, size, spots, hidden, lane) {
-  pen.font = `900 ${size}px "Segoe UI", system-ui, sans-serif`;
-  const half = pen.measureText(words).width / 2 + 8;
-  const tall = size / 2 + 4;
+export function clearSpot(pen, words, size, spots, hidden, lane, below = null) {
+  const wide = (said, high) => {
+    pen.font = `900 ${high}px "Segoe UI", system-ui, sans-serif`;
+    return pen.measureText(said).width / 2 + 8;
+  };
+  const half = Math.max(wide(words, size), below === null ? 0 : wide(below, REASON));
+  const tall = size / 2 + 4 + (below === null ? 0 : REASON * 0.6);
   const isClear = ([cx, cy]) =>
     cx - half > HOUSE.x + 6 && cx + half < HOUSE.x + HOUSE.width - 6 && cy - tall > HOUSE.y + 6 && cy + tall < HOUSE.y + HOUSE.height - 6 &&
     !(cx + half > lane.from && cx - half < lane.to && cy + tall > lane.top && cy - tall < lane.bottom) &&
@@ -141,14 +172,14 @@ export function clearSpot(pen, words, size, spots, hidden, lane) {
 
 /**
  * A name for a ring, on clear ice only: never on a stone, a person, a path, the button, or the stone's way. A thin line
- * leads to its ring. With no clear ice there is no name: the plank says it. Answers the places it covers.
+ * leads to its ring. `why` is a second line under the name, left out where only the name fits. With no clear ice there is no name: the plank says it. Answers the places it covers.
  */
-export function nameARing(pen, stop, name, color, hidden, lane, size = 28) {
+export function nameARing(pen, stop, name, color, hidden, lane, { size = 28, why = null } = {}) {
   const [x, y] = inHouse(stop.x, stop.y);
   const spots = [];
   for (let dx = -260; dx <= 260; dx += 20) for (let dy = -220; dy <= 220; dy += 20) spots.push([x + dx, y + dy, Math.hypot(dx * 0.7, dy)]);
-  const spot = clearSpot(pen, name, size, spots, hidden, lane);
-  if (spot === null) return [];
+  const spot = clearSpot(pen, name, size, spots, hidden, lane, why);
+  if (spot === null) return why === null ? [] : nameARing(pen, stop, name, color, hidden, lane, { size });
   const [cx, cy, half, tall] = spot;
   inside(pen, HOUSE, () => {
     const ring = DRAWN_RADIUS * HOUSE.scale + 2;
@@ -162,7 +193,8 @@ export function nameARing(pen, stop, name, color, hidden, lane, size = 28) {
       pen.lineTo(x + ((nearX - x) * ring) / long, y + ((nearY - y) * ring) / long);
       pen.stroke();
     }
-    nameOnIce(pen, name, cx, cy + size * 0.36, color, 'center', size);
+    nameOnIce(pen, name, cx, cy + size * 0.36 - (why === null ? 0 : REASON * 0.55), color, 'center', size);
+    if (why !== null) nameOnIce(pen, why, cx, cy + size * 0.36 + REASON * 0.62, color, 'center', REASON);
   });
   return [-1, -0.5, 0, 0.5, 1].map((share) => [cx + share * half, cy, tall]);
 }

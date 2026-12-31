@@ -16,11 +16,11 @@ const PAIR = [
 const STROKES_A_SECOND = 3.4;
 const STROKE_REACHES = 0.2;
 /** Pixels for each unit of the figure below, by how close the camera is: no taller than they need to be to read as people. */
-const grownUp = () => (HOUSE.scale / 118) * 1.03;
+const grownUp = () => (HOUSE.scale / 118) * 1.37;
 /** Metres round the middle of a sweeper that the coat, the hat and the boots take up, with the leaning into each stroke. */
-export const BODY = 0.36;
+export const BODY = 0.44;
 /** Where one may stand while the pair is at work: metres ahead of the stone, and to its side. The first that is clear is taken. */
-const PLACES = [0.6, 0.72, 0.85, 1, 1.15, 1.3].flatMap((aside) => [0.42, 0.6, 0.25, 0.78, 0.05, -0.15, 1, -0.4].map((ahead) => ({ ahead, aside })));
+const PLACES = [0.68, 0.8, 0.93, 1.06, 1.2, 1.35].flatMap((aside) => [0.42, 0.6, 0.25, 0.78, 0.05, -0.15, 1, -0.4].map((ahead) => ({ ahead, aside })));
 /** How fast they walk over to a better place, as a share each second. */
 const WALKS_OVER = 7;
 /** Metres they keep to spare, and how far ahead they look, so they set out before they are in the way. */
@@ -54,7 +54,7 @@ export function placeThePair(slide, { never, rather }, seconds) {
   });
   const share = 1 - Math.exp(-passed * WALKS_OVER);
   const now = wanted.map((place, i) => {
-    if (place === null) return { ahead: 0.42, aside: 0.85, isOut: false };
+    if (place === null) return { ahead: 0.42, aside: 0.93, isOut: false };
     const there = { ahead: place.ahead, aside: place.aside, isOut: true };
     const was = known?.pair[i];
     if (!was?.isOut) return there;

@@ -12,8 +12,8 @@ import { ENDS_BY_HAMMER_SCORE, chanceAfterEnd } from '../hammer/chance-to-win-fr
 import { weighTakeOneOrBlank } from '../hammer/take-one-or-blank-for-the-hammer.js';
 import { gradeEnd, isPlanMade, plansOnOffer } from '../plans/each-end-is-graded-against-your-plan.js';
 import { whatChipsDoHere } from './what-chips-do-to-this-throw.js';
-import { whatPiecesDoFromHere, whatPiecesDoTo } from './what-loose-chips-do-to-this-throw.js';
-import { resultFromHere } from './what-each-path-means-for-the-end.js';
+import { sayWhyUnswept, whatPiecesDoFromHere, whatPiecesDoTo } from './what-loose-chips-do-to-this-throw.js';
+import { metresApart, resultFromHere } from './what-each-path-means-for-the-end.js';
 import { nameThrow, sayWhatItDid } from './say-what-a-throw-did.js';
 
 export const YOU = 0;
@@ -132,8 +132,9 @@ function send(game, number, shot, called) {
   const stone = throwStone(match, number, shot);
   const unswept = pathOf(match.ice);
   const fresh = stone.chips > 0 ? pathOf(freshCopy(match.ice)) : null;
+  const piecesEffect = whatPiecesDoFromHere(match.ice);
   game.slide = {
-    stone, before, called: called.speed, thrown: shot.speed, zone: called.zone.name, unswept, fresh, chipEffect, piecesEffect: whatPiecesDoFromHere(match.ice),
+    stone, before, called: called.speed, thrown: shot.speed, zone: called.zone.name, unswept, fresh, chipEffect, piecesEffect, piecesFromTheStart: piecesEffect, whyUnswept: null,
     openStop: stopOnOpenIce(match.ice), gained: null, swept: null, trail: [], track: [{ x: stone.x, y: stone.y }], touch: null, ifUnswept: resultFromHere(match), ifSwept: null, heading: { x: 1, y: 0 }, reach: 0, isSwept: false, steps: 0, owed: 0, hits: 0, knocks: [], lostTo: null, orders: null, turned: 0,
   };
   game.phase = 'slide';
@@ -263,6 +264,7 @@ function noteSweeping(slide, match) {
     slide.ifSwept = resultFromHere(match);
     // Pushed aside, the pieces ahead do less, or nothing.
     slide.piecesEffect = whatPiecesDoFromHere(ice);
+    slide.whyUnswept = slide.ifUnswept.stop && slide.ifSwept.stop ? sayWhyUnswept(slide.piecesFromTheStart, slide.piecesEffect, metresApart(slide.ifSwept, slide.ifUnswept)) : null;
   }
   if (!swept && slide.isSwept && slide.touch === null) slide.piecesEffect = whatPiecesDoFromHere(ice);
   slide.isSwept = swept;

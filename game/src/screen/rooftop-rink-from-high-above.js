@@ -14,11 +14,11 @@ const RING_COLORS = ['#2f67ad', '#f4f8fc', '#cf4436', '#f4f8fc'];
 /** Sharper than the page on most screens, so it stays crisp when the picture is scaled up. */
 const DETAIL = 1.5;
 /** The painted ice, in metres round the button, and the pixels it has for each. */
-const ICE = { fromX: -8.3, toX: 2.3, halfWidth: SHEET.halfWidth + 0.05, sharp: 190 };
+const ICE = { fromX: -8.3, toX: 2.55, halfWidth: SHEET.halfWidth + 0.05, sharp: 190 };
 let still = null;
 
-/** `granite` is how many chips are missing from your eight: they lie in the tray on the mending bench. */
-export function drawRooftop(pen, clock = 0, mood = 'calm', granite = 0) {
+/** `granite` is how many chips are missing from your eight: they lie in the tray on the mending bench. With `isLastStone` everyone leans in. */
+export function drawRooftop(pen, clock = 0, mood = 'calm', granite = 0, isLastStone = false) {
   still ??= {
     roof: paintOnce(PICTURE.width, PICTURE.height, DETAIL, (own) => {
       paintStreets(own);
@@ -45,7 +45,7 @@ export function drawRooftop(pen, clock = 0, mood = 'calm', granite = 0) {
   pen.restore();
   drawLampShine(pen, clock);
   drawMendingBench(pen, clock, mood, granite);
-  drawNeighbours(pen, clock, mood);
+  drawNeighbours(pen, clock, mood, isLastStone);
   drawSteam(pen, clock);
   drawLamps(pen, clock);
 }
@@ -150,7 +150,7 @@ function paintLight(own) {
   };
   const [button, middle] = inHouse(0, 0);
   pool(button, middle - HOUSE.y, 560, '255,253,248', 1);
-  pool(330, HOUSE.height / 2, 480, '255,253,250', 0.95);
+  pool(210, HOUSE.height / 2, 480, '255,253,250', 0.95);
   for (const lamp of LAMPS) pool(lamp.x - HOUSE.x, lamp.y - HOUSE.y, 95, '255,236,204', 0.5);
   // Ice lies lower than the boards round it, so its edges are in shade.
   own.strokeStyle = 'rgba(60,60,130,.6)';

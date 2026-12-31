@@ -2,7 +2,7 @@
 // must always be seen: the end, both scores and who has the hammer.
 import { ENDS_IN_A_SHORT_MATCH, FIRST_STONE_THAT_MAY_REMOVE_A_GUARD, teamToThrow } from '../rules/closest-stones-score-and-pass-the-hammer.js';
 import { STONES_PER_END } from '../match/five-of-eight-stones-each-end.js';
-import { COLORS, HOUSE, RIVAL_TEXT, TEAM_COLORS, WIDE_SIGN, YOUR_CLUB, sign, sizeToFit, write } from './where-things-go-on-screen.js';
+import { COLORS, HOUSE, RIVAL_TEXT, TEAM_COLORS, YOUR_CLUB, sign, sizeToFit, write } from './where-things-go-on-screen.js';
 
 export const BOARD = { x: 118, y: 2, height: 84 };
 const WIDE = { end: 190, name: 212, hammer: 162, plate: 43, total: 62 };
@@ -11,11 +11,14 @@ const NARROW_PLATE = 37;
 const MOST_PLATES = 9;
 const ROW = 36;
 
+/** From the end's number to the totals, in pixels. */
+export const boardWidth = (match) => WIDE.end + WIDE.name + WIDE.hammer + platesShown(match).columns * (match.endsToPlay > ENDS_IN_A_SHORT_MATCH ? NARROW_PLATE : WIDE.plate) + WIDE.total + 18;
+
 export function drawScoreboard(pen, match, rivalName, isAiming) {
   const isLong = match.endsToPlay > ENDS_IN_A_SHORT_MATCH;
   const plateWide = isLong ? NARROW_PLATE : WIDE.plate;
   const { first, columns } = platesShown(match);
-  const width = WIDE.end + WIDE.name + WIDE.hammer + columns * plateWide + WIDE.total + 18;
+  const width = boardWidth(match);
   // No snow on this one: it would lie on the numbers.
   sign(pen, { x: BOARD.x, y: BOARD.y, width, height: BOARD.height }, { snow: false });
   const extra = match.endNumber > match.endsToPlay;
@@ -97,8 +100,7 @@ function drawHammer(pen, x, y, team) {
 /** The one-line rule of the game, across the empty ice, before the first stone of a match. */
 export function drawRuleLine(pen) {
   pen.fillStyle = 'rgba(18,14,40,.72)';
-  const from = WIDE_SIGN.x + WIDE_SIGN.width + 14;
-  pen.fillRect(from, HOUSE.y, HOUSE.width - from, 42);
+  pen.fillRect(HOUSE.x, HOUSE.y, HOUSE.width, 42);
   const rule = 'EVERY HARD HIT CHIPS A STONE. YOUR EIGHT MUST LAST THE WINTER';
-  write(pen, rule, (from + HOUSE.width) / 2, HOUSE.y + 31, { size: sizeToFit(pen, rule, HOUSE.width - from - 24, 28), align: 'center', color: '#ffdf9e', weight: 800 });
+  write(pen, rule, HOUSE.x + HOUSE.width / 2, HOUSE.y + 31, { size: sizeToFit(pen, rule, HOUSE.width - 40, 28), align: 'center', color: '#ffdf9e', weight: 800 });
 }
