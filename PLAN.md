@@ -19,11 +19,11 @@ place gets a human look, and the top 10 are hosted for anyone to play, so the ga
 | 2. Take-outs and draws both worth playing | TAKE-OUT, STONE 5 CHIPPED | 2 | hard-hits-chip-the-stone.js, rival-skip-draws-or-takes-out.js |
 | 2. Hammer and last-stone advantage | 1 TAKE ONE / 2 BLANK, KEEP HAMMER, with chances | 1 | take-one-or-blank-for-the-hammer.js |
 | 2. An end that rewards a plan | PLAN: SCORE TWO, graded, with the cause | 1, 4 | each-end-is-graded-against-your-plan.js |
-| 3. Weight matches the shot | CALLED 2.9 / THROWN 2.9 | 2 | drag-sets-line-and-weight.js |
+| 3. Weight matches the shot | TAP 2.23 beside THROWN 2.23; GUARD, DRAW, TAP, TAKE-OUT, PEEL on the scale | 1 | curling-names-for-the-weight.js |
 | 3. Sweeping visibly bends the line | trail beside the unswept path | 1 | sweeping-bends-the-line.js |
 | 3. Stones rest where physics says | measured distance to the button | 4 | closest-stones-score-and-pass-the-hammer.js |
 | 4. Scoreboard in the sport's spirit, character | number plates on the roof railing, dusk city | 1, 4 | scoreboard and rink drawing files |
-| 4. Original idea | UNPAID: STONES AND ICE, eight stones, three bills, one purse | 3 | purse-never-pays-for-everything.js, twelve-matches-with-the-same-eight-stones.js |
+| 4. Original idea | REGRIND, FLOOD, REST, PURSE; eight stones and where each one's draw would stop | 3 | purse-never-pays-for-everything.js, twelve-matches-with-the-same-eight-stones.js |
 | 5. One clear job per file | (source outline) | - | all |
 
 ## Physics
@@ -68,10 +68,10 @@ Drawing is plain 2D canvas and sound is made in code, so no library or asset is 
 ## Shots
 Real renders of the real page playing fixed seeds (tests/photograph-the-match.js, run through Playwright). JPEG, 1280 x 800,
 under 256 KiB, never edited.
-1. LAST STONE: hammer stone being swept, seven stones in play, both paths named SWEPT and UNSWEPT, called choice lit: TAKE ONE 63%, BLANK IT 44%. Match 3, end 2.
-2. Take-out at impact: granite flying, CHIPPED path beside FRESH STONE with the gap in cm. Match 8, end 4.
-3. Between matches: eight stones, three bills with one line each, purse, the winter so far. Before match 8.
-4. Match result: who won, the throw that decided it, new chips, plans made, the last stones beside it. Match 8, won 4-2.
+1. Last stone of the final: swept you win 7-6, unswept you lose 4-7, with the path of the rival stone it knocks away. Match 12, end 8.
+2. Hard hit at impact: granite flying, CHIPPED path beside FRESH STONE with the gap in cm. Match 12, end 8.
+3. The bills on the ice: eight stones, each with its real draw, one marked for a regrind; flood, rest and the purse at the edge. Before match 8.
+4. Match result: who won, the throw that decided it, new chips, plans made, the last stones beside it. Match 8, won 3-2.
 
 ## The winter (step 3)
 - Twelve matches, the same eight stones. Four ends each, six in matches 9 to 11, eight in the final.
