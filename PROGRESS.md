@@ -14,7 +14,7 @@ has judged it by ear yet); good-7 the main picture with a real choice, crests, f
 - Checked on the page: a four-end match with its bills, and a whole eight-end match, no errors and nothing stuck.
 
 `good-9` is the clearer ice (below). `good-10`, Dec 31, is the bigger ice and the last stone of the final:
-- The ice window is 1280 x 636, 79.5% of the picture, and 75.7% with the TAKE ONE or BLANK card on it (good-9: 1114 x 576, 62.7%). Worked out from
+- The ice window is 1280 x 636, 79.5% of the picture, and 75.7% with the TAKE ONE or BLANK card on it (good-9: 1080 x 576, 60.8%). Worked out from
   the sizes on screen and held by tests/screen.test.mjs. The tower, the bench and the neighbours stand along the far wall; the chimney and its smoke are gone.
 - Signs stand on the ice before the hog line, and move to the lower corner when a stone or the throw is in the way (`placeSigns`).
 - The whole sheet in small shows on the plank only until the stone reaches the ice in view.
