@@ -6,8 +6,8 @@ async (page) => {
   try {
     const shots = [
       {
-        file: '1-last-stone-of-the-end.jpg', match: 12, seed: 14, moment: 'decider', stones: 6, inRings: 3, leastChips: 2, style: 'waits', keepsChipped: true,
-        changesMind: [{ end: 8, nth: 2, seed: 2002, style: 'guards' }, { end: 8, nth: 4, seed: 4009, style: 'fills' }, { end: 8, nth: 6, seed: 6002, style: 'guards' }, { end: 8, nth: 8, seed: 8002, style: 'guards' }],
+        file: '1-last-stone-of-the-end.jpg', match: 12, seed: 32, moment: 'decider', stones: 5, mostStones: 7, inRings: 2, leastChips: 2, clearBy: 0.5, style: 'waits', keepsChipped: true,
+        changesMind: [{ end: 7, nth: 1, seed: 707, style: 'guards' }, { end: 8, nth: 2, seed: 2001, style: 'waits' }, { end: 8, nth: 4, seed: 4002, style: 'fills' }, { end: 8, nth: 6, seed: 6003, style: 'guards' }, { end: 8, nth: 8, seed: 8001, style: 'waits' }],
       },
       { file: '2-hard-hit-chips-a-stone.jpg', match: 12, seed: 15, moment: 'hit', stones: 6, gap: 0.2, fromEnd: 8, keepsChipped: true },
       { file: '3-three-bills-one-small-purse.jpg', match: 8, moment: 'bills' },

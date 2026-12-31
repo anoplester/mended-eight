@@ -13,34 +13,27 @@ import { payByNeed } from './pay-by-need.mjs';
 
 const { match: which, seed, ...wanted } = {
   match: 12,
-  seed: 14,
+  seed: 32,
   moment: 'decider',
-  stones: 6,
-  inRings: 3,
+  stones: 5,
+  mostStones: 7,
+  inRings: 2,
   leastChips: 2,
+  clearBy: 0.5,
   style: 'waits',
   keepsChipped: true,
   changesMind: [
-    { end: 8, nth: 2, seed: 2002, style: 'guards' },
-    { end: 8, nth: 4, seed: 4009, style: 'fills' },
-    { end: 8, nth: 6, seed: 6002, style: 'guards' },
-    { end: 8, nth: 8, seed: 8002, style: 'guards' },
+    { end: 7, nth: 1, seed: 707, style: 'guards' },
+    { end: 8, nth: 2, seed: 2001, style: 'waits' },
+    { end: 8, nth: 4, seed: 4002, style: 'fills' },
+    { end: 8, nth: 6, seed: 6003, style: 'guards' },
+    { end: 8, nth: 8, seed: 8001, style: 'waits' },
   ],
 };
 /** What tests/find-a-moment-in-the-final.mjs told when it found this throw: the score, your points first, and where every stone lay. */
 const AS_IT_WAS_FOUND = {
   score: [4, 6],
-  lay: [
-    'rival 1: -2.08, 0.09',
-    'your 2: -1.79, -0.08',
-    'rival 7: -3.05, 0.32',
-    'your 3: 1.74, 0.65',
-    'rival 5: 1.51, 0.31',
-    'your 8: 0.73, 0.51',
-    'rival 6: 1.24, -0.14',
-    'your 1: 0.44, 0.75',
-    'rival 4: -0.10, 0.27',
-  ],
+  lay: ['rival 3: -3.19, 0.33', 'your 3: -1.37, -0.49', 'your 6: 1.71, -0.44', 'your 7: 1.21, -0.66', 'rival 5: 0.84, 1.54', 'rival 6: -0.32, 0.34'],
 };
 
 function startTheFinal(luckSeed) {
@@ -66,7 +59,10 @@ test('the final comes to the same last stone the search found, though other ends
   assert.deepEqual({ score: found.score, lay: found.lay }, AS_IT_WAS_FOUND);
   assert.equal(sayWhatItMeans(game.slide.ifSwept, game.match), 'YOU WIN 7-6');
   assert.match(sayWhatItMeans(game.slide.ifUnswept, game.match), /^YOU LOSE/);
-  // Why it wins: the rival's stone 4 lies closest, and the line on the ice shows it knocked well away.
-  const four = game.slide.ifSwept.struck.find(({ team, number }) => team === 1 && number === 4);
-  assert.ok(distanceToButton(four.points[0]) < 0.3 && distanceToButton(four.stop) > 0.8, JSON.stringify(four));
+  // Why it wins: the rival's stone 6 lies closest, and the line on the ice shows it knocked out behind all three of yours that count.
+  const six = game.slide.ifSwept.decisive;
+  assert.deepEqual([six.team, six.number], [1, 6]);
+  const others = game.match.ice.stones.filter((stone) => stone.inPlay && stone.team === 0 && [3, 7].includes(stone.number)).map(distanceToButton);
+  assert.ok(distanceToButton(six.points[0]) < Math.min(...others) && distanceToButton(six.stop) > Math.max(...others), JSON.stringify([six.points[0], six.stop, others]));
+  assert.ok(game.match.ice.stones.filter((stone) => stone.inPlay).length === 7 && game.slide.stone.chips === 3);
 });
