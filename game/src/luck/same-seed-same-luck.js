@@ -2,16 +2,7 @@
 import { roughnessFrom } from '../stones/chipped-stones-curl-more.js';
 import { CARELESS_HAND, thrownSpeed } from '../shots/drag-sets-line-and-weight.js';
 
-/** Numbers from 0 to 1 that come out the same every time for the same seed. */
-export function luckFromSeed(seed) {
-  let state = seed | 0;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
-  };
-}
+export { luckFromSeed } from './numbers-from-a-seed.js';
 
 /** Mostly near 0, now and then past 1 or -1. */
 export function bellLuck(luck) {

@@ -28,6 +28,24 @@ export function collideStones(stones, events) {
 
 const NEAR = (TOUCHING + 2 * HAIR) ** 2;
 
+/** How many steps of `seconds` must pass before any two of these stones could touch, going by the gaps and how fast they move now. */
+export function stepsBeforeAnyTouch(stones, seconds) {
+  let [nearest, fastest, moving] = [Infinity, 0, 0];
+  for (const a of stones) {
+    if (!a.inPlay || (a.vx === 0 && a.vy === 0)) continue;
+    moving += 1;
+    fastest = Math.max(fastest, a.vx * a.vx + a.vy * a.vy);
+    for (const b of stones) {
+      if (b === a || !b.inPlay) continue;
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      nearest = Math.min(nearest, dx * dx + dy * dy);
+    }
+  }
+  if (moving === 0) return 0;
+  // Two stones close in at no more than twice the fastest speed, and ice only ever slows them.
+  return Math.max(0, Math.floor((0.95 * (Math.sqrt(nearest) - TOUCHING - 1e-4)) / (Math.min(2, moving) * Math.sqrt(fastest) * seconds)));
+}
+
 /** Quick look before the full one: stones at rest cannot start touching by themselves. */
 function anyMovingStoneTouches(stones) {
   for (const a of stones) {
@@ -77,6 +95,11 @@ function hitStones(a, b, events) {
   const slip = (a.vx - b.vx) * tx + (a.vy - b.vy) * ty + (a.spin + b.spin) * STONE_RADIUS;
   const rub = Math.max(-RUB * push, Math.min(RUB * push, slip / (3 * lightness)));
 
+  // Which way the faster of the two was going: loose granite flies on that way.
+  const striker = a.vx * a.vx + a.vy * a.vy > b.vx * b.vx + b.vy * b.vy ? a : b;
+  const speedOfStriker = Math.hypot(striker.vx, striker.vy);
+  const heading = { x: striker.vx / speedOfStriker, y: striker.vy / speedOfStriker };
+
   a.vx -= (push * nx + rub * tx) / a.mass;
   a.vy -= (push * ny + rub * ty) / a.mass;
   b.vx += (push * nx + rub * tx) / b.mass;
@@ -87,7 +110,7 @@ function hitStones(a, b, events) {
   b.hasTouched = true;
 
   const chipped = [a, b].filter((stone) => chipStoneOnHardHit(stone, closing));
-  events.push({ type: 'hit', speed: closing, x: a.x + dx / 2, y: a.y + dy / 2, stones: [a, b], chipped });
+  events.push({ type: 'hit', speed: closing, x: a.x + dx / 2, y: a.y + dy / 2, heading, stones: [a, b], chipped });
   return true;
 }
 
