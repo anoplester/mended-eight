@@ -27,6 +27,9 @@ export function drawLooseChips(pen, ice, hardHit, piecesBefore = null) {
   });
 }
 
+/** Some of the pieces once more, over the brooms. */
+export const drawTheirPieces = (pen, pieces) => inside(pen, HOUSE, () => heapsOf(pieces).forEach((heap) => drawHeap(pen, heap)));
+
 /** Pieces whose middles lie closer than this, in metres, nearly touch: they are one heap on screen. The slide still feels each. */
 const NEARLY_TOUCH = 0.21;
 
