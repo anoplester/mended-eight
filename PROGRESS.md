@@ -14,6 +14,25 @@ has judged it by ear yet); good-7 the main picture with a real choice, crests, f
 - A winter saved by good-7 loads and goes on at the new lengths (tests/winters-saved-by-good-7.json holds real ones).
 - Checked on the page: a four-end match with its bills, and a whole eight-end match, no errors and nothing stuck.
 
+`good-16`, Jan 1 2027, branch `good-16-two-stones` (not merged, not pushed), makes the stone the decision of every throw. No physics, price, match rule or thinking of the rival changed:
+- While you aim, the held stone and one other unthrown stone of yours show their whole way to where they stop or first touch another, each with a numbered ring and a chance.
+  X, a click on the other ring or on "X: SWAP" swaps them; C, Shift and a number, or a right click on the rack weighs another. It starts as the one whose chips differ most.
+- The chance: 200 throws of each stone by the same ordinary hands (`throwByHand`), unswept, by `tryShot` on the real ice. GUARD weight asks CHANCE TO STAY IN FRONT, every other
+  CHANCE TO LIE CLOSEST. Kept by aim, so an old one cannot be shown; dots until it is ready (0.1 to 0.45 s on the page, 9 ms of work a frame). It never draws from the match's luck.
+- "Better" (white on green) only when the hands that decide for one and not the other are further apart than 95% chance explains. Two stones that do the same show one way.
+- No name covers the house: names stand on the bare ice round it with a line to their ring (378 aims tried, and a test).
+- A turn now starts with a draw already laid on the ice, so that the mouse can go to a ring; Enter throws it. The chips label over the rack is gone. TAKE ONE / BLANK says "win the match".
+- The struck stone's way is a bold arrow at a hit, and splinters fly at once.
+- Measured by tests/measure-two-stones.mjs, 30 matches with mixed chips, 656 throws, 597 with two different stones: the chances differ by 10 points or more in 49.4%, by 15 in 44.2%.
+  The more chipped stone has the higher chance in 20.6% of 574. The player there aimed each throw for the stone it held, so that stone is favoured. At GUARD weight they never differed by 10 (79 throws).
+  A more chipped stone also strays more in an ordinary hand; that rule is older than this tag.
+- One older test changed, in labels-tell-the-truth.test.mjs: it stated the chips label over the rack, which this tag takes away on purpose. It now states that no stone is set against an
+  imaginary fresh one while you aim, and still checks the label beside the sliding stone.
+- Checked: 157 tests (141 and 16 new); a four-end match with mouse and keys with rings, X, C and Shift and a number used, and an eight-end match, no errors, nothing stuck; a winter saved by good-15
+  loads. At 768 x 480 no word under 12 px and no two overlapped in 17,630 drawn frames. With 30 pieces: 17 ms a frame in the middle, 20 ms at the 95th percentile, 26 ms at worst.
+- KIT CHECK with .local/kit-new and the good-7 bundle: 18 passed, 1 failed, `thinking_reproduces` (51.6% of the lines are not in that older bundle, 40% is allowed). A new bundle is needed before any entry.
+- Weak: late in an end many aims give 0% for both stones, since nothing thrown that way can lie closest. While the chances are worked out a frame takes about 23 ms.
+
 `good-15`, Dec 31, finishes the painted look of `trial-painted-light` as the real game, loose pieces kept. No physics, price, match rule or thinking of the rival changed:
 - One light from the upper left on every sign, card, scale and button, and the small picture on the result is cut from the same painted ice (`drawIceInSmall`).
 - The city has tall and low houses by turns (`HOUSES` in streets-far-below.js), water tanks, snowy ledges, lit shops whose light lies on the street, all a little out of focus.
@@ -107,6 +126,13 @@ good-10 was checked the same way, with 91 tests.
 ## Look trial (branch `trial-painted-light`, from good-14, Dec 31): merged as good-15
 Its other two pictures were a last stone with five pieces (first match of winter 20001, end 4, 2-2; held by tests/first-match-moment.test.mjs; it turns 20.7 degrees in its
 last metre) and good-12's final without pieces. Both lost to the picture with 12 pieces.
+
+## The four pictures of good-16, all live play (tests/photograph-the-match.js; 2 to 4 held by tests/three-moments.test.mjs, found by tests/moments-of-two-stones.mjs)
+1. 1-last-stone-of-the-end.jpg: good-15's cover, taken again, the same to the last pixel.
+2. 2-choose-between-two-stones.jpg: match 6, seed 4, end 3 of 4, 1-3 at Bakers Arch. Your 2 reaches the red ring, 54%; your 5 ends at the guard, 14%.
+3. 3-take-out-at-the-moment-of-impact.jpg: match 4, seed 1, end 4 of 4, 1-1 at Bell Tower, a hundredth of a second after the touch. Rival 1 leaves the ice.
+4. 4-last-stone-hits-and-rolls.jpg: match 9, seed 52, end 3 of 6, 1-2 at Tannery Row. A take-out that rolls: swept you score 1, unswept they score 1.
+good-15's pictures 2, 3 and 4 (a hard hit, the bills, the result) are in git history.
 
 ## The four pictures, the same moments as good-14, taken again for good-15 by tests/photograph-the-match.js
 1. The last stone of the single eight-end match, seed 34, 5-5, six stones and 12 pieces. Stone 5 has no chip. Swept past the pieces it touches nothing, turns 16.4 degrees
@@ -277,6 +303,8 @@ worth nothing, and only resting tied with choosing by need, 117 against 124 of 2
     MAKEFUN_OUTPUT_DIR=out node main.ts
     node --test tests/*.test.mjs
     node tests/find-good-moments.mjs cover 3 231 9 "BLANK," waits     (moment, match, first seed, seeds; also hit, result)
+    node tests/moments-of-two-stones.mjs 6 1 20 60 full     (match, first seed, seeds, seconds, style)
+    node tests/measure-two-stones.mjs 1 30 50     (first seed, matches, seconds at most)
     node tests/measure-slides.mjs
     node tests/serve.mjs                (the game on http://localhost:8090, the throwing page at /tests/throw-test.html)
     node tests/balance.mjs self 60      (also never, always, lean, worn)
