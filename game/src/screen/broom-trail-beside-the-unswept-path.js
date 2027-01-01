@@ -194,15 +194,13 @@ export function clearSpot(pen, words, size, spots, hidden, lane, below = null) {
 /** Pixels between a ring and its name, nearest first, so the line between them is short, and how far round the ring the name may stand. */
 const NAME_IS_OFF = [16, 28, 44, 62];
 const ROUND_THE_RING = 32;
-/** So much further off a name goes, in pixels, to leave such a place free. */
-const OFF_RATHER = 70;
 /** Where each name stood last, as [place round the ring, pixels off], so it does not hop about. */
 const nameStood = new Map();
 
 /** Where a name so wide and tall may stand: right beside the ring at `x`, `y`, all the way round it. Each is [x, y, half, tall, round, off]. */
-export function placesBesideARing([x, y], half, tall) {
+export function placesBesideARing([x, y], half, tall, offs = NAME_IS_OFF) {
   const ring = DRAWN_RADIUS * HOUSE.scale + 2;
-  return NAME_IS_OFF.flatMap((off) => Array.from({ length: ROUND_THE_RING }, (_, round) => {
+  return offs.flatMap((off) => Array.from({ length: ROUND_THE_RING }, (_, round) => {
     const [cos, sin] = [Math.cos((round * 2 * Math.PI) / ROUND_THE_RING), Math.sin((round * 2 * Math.PI) / ROUND_THE_RING)];
     // Pushed out along this direction until the box of words is `off` clear of the ring.
     let far = ring + off;
@@ -215,10 +213,10 @@ export function placesBesideARing([x, y], half, tall) {
  * A name for a ring, always right beside it, with a short line between the two. It takes the nearest place that covers nothing: no place in
  * `hidden` ([x, y, radius]) and not the ice the stone has still to cross (`lane`). With no such place it stands where it covers the least, and never
  * over a stone's number, a ring or another name (`never`, the same way). `why` is a second line, left out where only the name fits. `stands` { key, room } keeps
- * a name that changes in its place: it always takes the room of `room`. It keeps off `rather` if another place
- * is as good. `isBest` writes it in white on green. Answers the places it covers.
+ * a name that changes in its place: it always takes the room of `room`. `offs` are how far off the ring it may
+ * stand, in pixels; its line to the ring crosses nothing in `never`. `isBest` writes it in white on green. Answers the places it covers.
  */
-export function nameARing(pen, stop, name, color, hidden, lane, { size = 28, why = null, never = [], stands = { key: name, room: name }, rather = [], isBest = false } = {}) {
+export function nameARing(pen, stop, name, color, hidden, lane, { size = 28, why = null, never = [], stands = { key: name, room: name }, offs = NAME_IS_OFF, isBest = false } = {}) {
   const [x, y] = inHouse(stop.x, stop.y);
   const wide = (said, high) => {
     pen.font = `900 ${high}px "Segoe UI", system-ui, sans-serif`;
@@ -228,10 +226,17 @@ export function nameARing(pen, stop, name, color, hidden, lane, { size = 28, why
   const isInView = ([cx, cy, half, tall]) => cx - half > HOUSE.x + 6 && cx + half < HOUSE.x + HOUSE.width - 6 && cy - tall > HOUSE.y + 6 && cy + tall < HOUSE.y + HOUSE.height - 6;
   const isInTheLane = ([cx, cy, half, tall]) => cx + half > lane.from && cx - half < lane.to && cy + tall > lane.top && cy - tall < lane.bottom;
   const [stoodRound, stoodOff] = nameStood.get(stands.key) ?? [];
-  const rank = (place) => OFF_RATHER * rather.filter((each) => covers(place, [each]) > 0).length + nearness(place);
+  // The line from the ring to the nearest edge of the words; what lies right at the ring itself does not count.
+  const crosses = ([cx, cy, half, tall]) => {
+    const [dx, dy] = [Math.max(cx - half, Math.min(cx + half, x)) - x, Math.max(cy - tall, Math.min(cy + tall, y)) - y];
+    return never.some(([hx, hy, radius]) => {
+      const along = Math.max(0, Math.min(1, ((hx - x) * dx + (hy - y) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(hx - x, hy - y) > radius && Math.hypot(x + along * dx - hx, y + along * dy - hy) < radius;
+    });
+  };
   const nearness = ([, , , , round, off]) => (round === stoodRound && off === stoodOff ? -1 : off + 3 * Math.abs(Math.cos((round * 2 * Math.PI) / ROUND_THE_RING)));
-  const around = (below) => placesBesideARing([x, y], Math.max(wide(stands.room, size), below === null ? 0 : wide(below, REASON)), size / 2 + 4 + (below === null ? 0 : REASON * 0.6)).filter(isInView);
-  const nearestClear = (below) => around(below).filter((place) => !isInTheLane(place) && covers(place, never) === 0 && covers(place, hidden) === 0).sort((a, b) => rank(a) - rank(b))[0];
+  const around = (below) => placesBesideARing([x, y], Math.max(wide(stands.room, size), below === null ? 0 : wide(below, REASON)), size / 2 + 4 + (below === null ? 0 : REASON * 0.6), offs).filter(isInView);
+  const nearestClear = (below) => around(below).filter((place) => !isInTheLane(place) && covers(place, never) === 0 && covers(place, hidden) === 0 && !crosses(place)).sort((a, b) => nearness(a) - nearness(b))[0];
   let said = why;
   let place = why === null ? undefined : nearestClear(why);
   if (place === undefined) {

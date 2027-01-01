@@ -15,8 +15,9 @@ const RING = DRAWN_RADIUS * HOUSE.scale;
 /** Further back than this an end is out of the picture, in metres: an arrow at the edge points to it. */
 const IN_VIEW_FROM = HOUSE.fromX + DRAWN_RADIUS + 0.06;
 const DOTS_A_SECOND = 3;
-/** A name stands off the rings where it can, and off their middle where it cannot. */
-const THE_HOUSE = [SHEET.ringRadii[0], SHEET.ringRadii[2]].map((radius) => [...inHouse(0, 0), radius * HOUSE.scale]);
+/** No name may cover the house: it stands on the bare ice round it, with a line to its ring, and so up to this far off, in pixels. */
+const THE_HOUSE = [...inHouse(0, 0), Math.max(...SHEET.ringRadii) * HOUSE.scale + 3];
+const NAME_MAY_BE_OFF = Array.from({ length: 36 }, (_, i) => 8 + i * 18);
 
 /** "5 · 64%", and while the chance for this aim is being worked out three quiet dots instead of it. */
 export const sayChance = ({ number, chance }, clock = 0) => `${number} · ${chance === null ? '.'.repeat(1 + (Math.floor(clock * DOTS_A_SECOND) % 3)) : percent(chance)}`;
@@ -106,8 +107,8 @@ export function nameTwoRings(pen, { held, beside, better }, stones, hidden, cloc
   besideStood = [];
   for (const [i, each] of both.entries()) {
     const isHeld = each === held;
-    const covers = nameARing(pen, rings[i], sayChance(each, clock), isHeld ? HELD_COLOR : BESIDE_COLOR, [...never, ...ways, spot({ x: 0, y: 0 }, RING), ...hidden, ...taken], { from: 0, to: 0, top: 0, bottom: 0 }, {
-      size: isHeld ? SIZE.held : SIZE.beside, never: [...never, ...taken], stands: { key: isHeld ? 'held' : 'beside', room: WIDEST }, rather: THE_HOUSE, isBest: each.number === better,
+    const covers = nameARing(pen, rings[i], sayChance(each, clock), isHeld ? HELD_COLOR : BESIDE_COLOR, [...never, ...ways, THE_HOUSE, ...hidden, ...taken], { from: 0, to: 0, top: 0, bottom: 0 }, {
+      size: isHeld ? SIZE.held : SIZE.beside, never: [...never, ...taken], stands: { key: isHeld ? 'held' : 'beside', room: WIDEST }, offs: NAME_MAY_BE_OFF, isBest: each.number === better,
     });
     taken = [...taken, ...covers];
     if (!isHeld) besideStood = covers;

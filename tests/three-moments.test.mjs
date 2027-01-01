@@ -6,8 +6,12 @@ import { nextMatch, payBills } from '../game/src/club/twelve-matches-with-the-sa
 import { luckFromSeed } from '../game/src/luck/same-seed-same-luck.js';
 import { DRAWN_RADIUS, placeStones } from '../game/src/screen/bigger-stones-that-touch-truly.js';
 import { aheadOf, pathsShown } from '../game/src/screen/draw-the-match.js';
+import { nameTwoRings } from '../game/src/screen/two-paths-with-numbered-rings.js';
+import { HOUSE, inHouse } from '../game/src/screen/where-things-go-on-screen.js';
+import { SHEET } from '../game/src/sheet/sheet-dimensions.js';
 import { slideUntilRest, copyIce } from '../game/src/stones/heavy-stones-slide-and-curl.js';
-import { startPlaying } from '../game/src/turns/you-and-the-rival-take-turns.js';
+import { twoStonesOneAim } from '../game/src/turns/two-stones-one-aim.js';
+import { setAim, startPlaying } from '../game/src/turns/you-and-the-rival-take-turns.js';
 import { playToMoment } from './moments-of-two-stones.mjs';
 import { payByNeed } from './pay-by-need.mjs';
 
@@ -50,4 +54,24 @@ test('the last stone: a close end that the brooms decide, by a hit', () => {
   const told = playToMoment(game, { kind: 'last', seed: 52, style: 'waits', end: 3, nth: 10 });
   assert.deepEqual([told.score, told.called, told.swept, told.unswept], [[1, 2], 'TAKE-OUT', 'YOU SCORE 1', 'THEY SCORE 1']);
   assert.ok(game.phase === 'slide' && game.slide.touch === null && told.struck > 0);
+});
+
+test('wherever you aim, no name of a ring covers the house or a stone', () => {
+  const game = openMatch(6, 4);
+  playToMoment(game, { kind: 'choose', seed: 4, style: 'full', end: 3, nth: 7 });
+  const pen = new Proxy({ measureText: (words) => ({ width: words.length * 23 }) }, { get: (own, key) => own[key] ?? (() => ({ addColorStop() {} })), set: () => true });
+  const { stones } = game.match.ice;
+  const house = [...inHouse(0, 0), SHEET.ringRadii[0] * HOUSE.scale];
+  const lying = placeStones(stones).map(({ x, y }) => [...inHouse(x, y), DRAWN_RADIUS * HOUSE.scale]);
+  let named = 0;
+  for (const pull of [0.2, 0.45, 0.5, 0.55, 0.7, 0.9]) {
+    for (const line of [-1.6, -0.8, 0, 0.8, 1.6]) {
+      setAim(game, { pull, line });
+      for (const [x, y, tall] of nameTwoRings(pen, twoStonesOneAim(game), stones, [], 0)) {
+        named += 1;
+        for (const [hx, hy, radius] of [house, ...lying]) assert.ok(Math.hypot(x - hx, Math.max(0, Math.abs(y - hy) - tall)) >= radius, `a name at ${[x, y]} for ${pull}, ${line}`);
+      }
+    }
+  }
+  assert.ok(named >= 30 * 5);
 });
