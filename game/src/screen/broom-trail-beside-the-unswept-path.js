@@ -1,32 +1,26 @@
-// What a throw leaves on the ice: the aim line that fades past the hog line, the polished broom trail, where
+// What a throw leaves on the ice: the polished broom trail, where
 // the stone stops swept and unswept, and at a take-out the chipped path beside a fresh stone's.
 import { SHEET } from '../sheet/sheet-dimensions.js';
 import { DRAWN_RADIUS } from './bigger-stones-that-touch-truly.js';
 import { COLORS, HOUSE, inHouse, write } from './where-things-go-on-screen.js';
 import { inside } from './stones-show-their-number-and-chips.js';
 
-const AIM_FADES_OVER = 2.2;
 export const PATH_COLORS = { swept: '#0b6fae', unswept: '#5d6388', fresh: '#0d7a48', chipped: '#b3261a' };
 /** Your struck stones and the rival's, dark enough to read on ice. */
 const STRUCK_COLORS = ['#c96d08', '#6a2fc4'];
 
-/** Solid to the far hog line, gone a little after it: the last of the curl is the player's to judge. */
-export function drawAimLine(pen, path, broom) {
+/** A cross on the tee line where the throw is pointed. */
+export function drawBroomToAimAt(pen, line) {
   inside(pen, HOUSE, () => {
-    for (let i = 1; i < path.length; i += 1) {
-      const seen = Math.min(1, (SHEET.farHogLine + AIM_FADES_OVER - path[i].x) / AIM_FADES_OVER);
-      if (seen <= 0) break;
-      stroke(pen, [path[i - 1], path[i]], inHouse, `rgba(214,60,20,${seen})`, 6);
-    }
-    const [x, y] = inHouse(0, broom);
-    for (const [color, wide] of [['#ffffff', 9], [COLORS.ink, 5]]) {
+    const [x, y] = inHouse(0, line);
+    for (const [color, wide] of [['#ffffff', 8], [COLORS.ink, 4]]) {
       pen.strokeStyle = color;
       pen.lineWidth = wide;
       pen.beginPath();
-      pen.moveTo(x - 15, y);
-      pen.lineTo(x + 15, y);
-      pen.moveTo(x, y - 15);
-      pen.lineTo(x, y + 15);
+      pen.moveTo(x - 12, y);
+      pen.lineTo(x + 12, y);
+      pen.moveTo(x, y - 12);
+      pen.lineTo(x, y + 12);
       pen.stroke();
     }
   });
@@ -153,6 +147,7 @@ export function nameAPlace(pen, { x: metresAlong, y: metresAcross }, name, color
 /** How large the line that says why is written. */
 const REASON = 21;
 const WHY_COLOR = '#33384f';
+const BEST_COLOR = '#0c7440';
 
 /**
  * The first by rank of `spots` ([x, y, rank] in pixels) where `words` cover nothing: no place in `hidden` ([x, y, radius]),
@@ -176,6 +171,8 @@ export function clearSpot(pen, words, size, spots, hidden, lane, below = null) {
 /** Pixels between a ring and its name, nearest first, so the line between them is short, and how far round the ring the name may stand. */
 const NAME_IS_OFF = [16, 28, 44, 62];
 const ROUND_THE_RING = 32;
+/** So much further off a name goes, in pixels, to leave such a place free. */
+const OFF_RATHER = 70;
 /** Where each name stood last, as [place round the ring, pixels off], so it does not hop about. */
 const nameStood = new Map();
 
@@ -194,9 +191,11 @@ export function placesBesideARing([x, y], half, tall) {
 /**
  * A name for a ring, always right beside it, with a short line between the two. It takes the nearest place that covers nothing: no place in
  * `hidden` ([x, y, radius]) and not the ice the stone has still to cross (`lane`). With no such place it stands where it covers the least, and never
- * over a stone's number, a ring or another name (`never`, the same way). `why` is a second line, left out where only the name fits. Answers the places it covers.
+ * over a stone's number, a ring or another name (`never`, the same way). `why` is a second line, left out where only the name fits. `stands` { key, room } keeps
+ * a name that changes in its place: it always takes the room of `room`. It keeps off `rather` if another place
+ * is as good. `isBest` writes it in white on green. Answers the places it covers.
  */
-export function nameARing(pen, stop, name, color, hidden, lane, { size = 28, why = null, never = [] } = {}) {
+export function nameARing(pen, stop, name, color, hidden, lane, { size = 28, why = null, never = [], stands = { key: name, room: name }, rather = [], isBest = false } = {}) {
   const [x, y] = inHouse(stop.x, stop.y);
   const wide = (said, high) => {
     pen.font = `900 ${high}px "Segoe UI", system-ui, sans-serif`;
@@ -205,9 +204,10 @@ export function nameARing(pen, stop, name, color, hidden, lane, { size = 28, why
   const covers = ([cx, cy, half, tall], places) => places.reduce((sum, [hx, hy, radius]) => sum + Math.max(0, radius - Math.hypot(Math.max(0, Math.abs(hx - cx) - half), Math.max(0, Math.abs(hy - cy) - tall))), 0);
   const isInView = ([cx, cy, half, tall]) => cx - half > HOUSE.x + 6 && cx + half < HOUSE.x + HOUSE.width - 6 && cy - tall > HOUSE.y + 6 && cy + tall < HOUSE.y + HOUSE.height - 6;
   const isInTheLane = ([cx, cy, half, tall]) => cx + half > lane.from && cx - half < lane.to && cy + tall > lane.top && cy - tall < lane.bottom;
-  const [stoodRound, stoodOff] = nameStood.get(name) ?? [];
-  const rank = ([, , , , round, off]) => (round === stoodRound && off === stoodOff ? -1 : off + 3 * Math.abs(Math.cos((round * 2 * Math.PI) / ROUND_THE_RING)));
-  const around = (below) => placesBesideARing([x, y], Math.max(wide(name, size), below === null ? 0 : wide(below, REASON)), size / 2 + 4 + (below === null ? 0 : REASON * 0.6)).filter(isInView);
+  const [stoodRound, stoodOff] = nameStood.get(stands.key) ?? [];
+  const rank = (place) => OFF_RATHER * rather.filter((each) => covers(place, [each]) > 0).length + nearness(place);
+  const nearness = ([, , , , round, off]) => (round === stoodRound && off === stoodOff ? -1 : off + 3 * Math.abs(Math.cos((round * 2 * Math.PI) / ROUND_THE_RING)));
+  const around = (below) => placesBesideARing([x, y], Math.max(wide(stands.room, size), below === null ? 0 : wide(below, REASON)), size / 2 + 4 + (below === null ? 0 : REASON * 0.6)).filter(isInView);
   const nearestClear = (below) => around(below).filter((place) => !isInTheLane(place) && covers(place, never) === 0 && covers(place, hidden) === 0).sort((a, b) => rank(a) - rank(b))[0];
   let said = why;
   let place = why === null ? undefined : nearestClear(why);
@@ -217,7 +217,7 @@ export function nameARing(pen, stop, name, color, hidden, lane, { size = 28, why
   }
   if (place === undefined) return [];
   const [cx, cy, half, tall, round, off] = place;
-  nameStood.set(name, [round, off]);
+  nameStood.set(stands.key, [round, off]);
   inside(pen, HOUSE, () => {
     const ring = DRAWN_RADIUS * HOUSE.scale + 2;
     const [nearX, nearY] = [Math.max(cx - half + 4, Math.min(cx + half - 4, x)), Math.max(cy - tall + 2, Math.min(cy + tall - 2, y))];
@@ -231,7 +231,16 @@ export function nameARing(pen, stop, name, color, hidden, lane, { size = 28, why
       for (const end of ends) pen.lineTo(...end);
       pen.stroke();
     }
-    nameOnIce(pen, name, cx, cy + size * 0.36 - (said === null ? 0 : REASON * 0.55), color, 'center', size);
+    if (isBest) {
+      pen.fillStyle = BEST_COLOR;
+      pen.strokeStyle = '#ffffff';
+      pen.lineWidth = 4;
+      pen.beginPath();
+      pen.roundRect(cx - half + 2, cy - tall, 2 * half - 4, 2 * tall, 9);
+      pen.fill();
+      pen.stroke();
+      write(pen, name, cx, cy + size * 0.36, { size, weight: 900, align: 'center', color: '#ffffff' });
+    } else nameOnIce(pen, name, cx, cy + size * 0.36 - (said === null ? 0 : REASON * 0.55), color, 'center', size);
     if (said !== null) nameOnIce(pen, said, cx, cy + size * 0.36 + REASON * 0.62, WHY_COLOR, 'center', REASON);
   });
   return [-1, -0.5, 0, 0.5, 1].map((share) => [cx + share * half, cy, tall]);
@@ -309,7 +318,7 @@ export function nameOnIce(pen, name, x, y, color, align, size) {
   write(pen, name, side, level, { size, color, weight: 900, align });
 }
 
-function stroke(pen, points, place, color, width, dash = []) {
+export function stroke(pen, points, place, color, width, dash = []) {
   pen.strokeStyle = color;
   pen.lineWidth = width;
   pen.lineJoin = 'round';

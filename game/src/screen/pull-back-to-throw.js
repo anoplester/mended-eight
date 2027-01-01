@@ -2,7 +2,9 @@
 // throw. Every action also has a key.
 import { stonesLeftToPick } from '../match/five-of-eight-stones-each-end.js';
 import { plansOnOffer } from '../plans/each-end-is-graded-against-your-plan.js';
-import { YOU, callPlan, choose, flipTurn, goOn, letGo, pickStone, setAim } from '../turns/you-and-the-rival-take-turns.js';
+import { YOU, callPlan, choose, flipTurn, goOn, letGo, pickStone, restTheHand, setAim, swapTheTwo, weighBeside } from '../turns/you-and-the-rival-take-turns.js';
+import { twoStonesOneAim } from '../turns/two-stones-one-aim.js';
+import { isOnTheOtherRing, otherButton, swapButton } from './two-paths-with-numbered-rings.js';
 import { HOUSE, PICTURE } from './where-things-go-on-screen.js';
 import { choiceButton, continueButton, isRackShown, planButton, rackSpot } from './rack-plan-and-hammer-cards.js';
 import { turnButton } from './called-weight-and-tired-sweepers.js';
@@ -31,13 +33,15 @@ export function listenForThrows(canvas, getGame, again) {
     const game = getGame();
     if (game === null) return;
     const [x, y] = at(event);
-    if (press(game, x, y, again)) return;
+    if (press(game, x, y, again, event.shiftKey || event.button === 2)) return;
     const onIce = isIn(HOUSE, x, y);
     if (game.phase === 'aim' && onIce) {
       canvas.setPointerCapture(event.pointerId);
       drag = { x, y, line: game.line, scale: HOUSE.scale, trail: [] };
     } else if (game.phase === 'slide') sweepTouch = true;
   });
+  // The right button on the rack weighs that stone beside the held one.
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
   canvas.addEventListener('pointermove', (event) => {
     if (!drag) return;
     aim(...at(event));
@@ -51,8 +55,11 @@ export function listenForThrows(canvas, getGame, again) {
     const recent = drag.trail.filter((point) => performance.now() - point.at < HAND_SPEED_OVER_MS);
     drag = null;
     letGo(getGame(), recent.length > 1 ? ((getGame().pull - recent[0].pull) * 1000) / HAND_SPEED_OVER_MS : 0);
+    restTheHand(getGame());
   });
   const stop = () => {
+    if (drag && getGame()) setAim(getGame(), { pull: 0 });
+    if (drag && getGame()) restTheHand(getGame());
     drag = null;
     sweepKey = false;
     sweepTouch = false;
@@ -72,7 +79,8 @@ export function listenForThrows(canvas, getGame, again) {
   return { isSweeping: () => sweepKey || sweepTouch };
 }
 
-function press(game, x, y, again) {
+/** `isForTheOther` is a click with Shift or the right button. */
+function press(game, x, y, again, isForTheOther) {
   if (game.phase === 'result') return isIn(playAgainButton(), x, y) ? (again(), true) : true;
   if (game.phase === 'plan') {
     const plans = plansOnOffer(game.match.hammer === YOU);
@@ -92,10 +100,15 @@ function press(game, x, y, again) {
     return true;
   }
   const stone = isRackShown(game) && stonesLeftToPick(game.match, YOU).find(({ number }) => Math.hypot(rackSpot(number).x - x, rackSpot(number).y - y) < 34);
-  if (stone) pickStone(game, stone.number);
+  if (stone) isForTheOther ? weighBeside(game, stone.number) : pickStone(game, stone.number);
   const onTurnButton = game.phase === 'aim' && isIn(turnButton, x, y);
   if (onTurnButton) flipTurn(game);
-  return Boolean(stone) || onTurnButton;
+  const two = twoStonesOneAim(game);
+  const isSwap = Boolean(two?.beside) && (isIn(swapButton, x, y) || isOnTheOtherRing(two, game.match.ice.stones, x, y));
+  const isAnother = Boolean(two?.beside) && isIn(otherButton, x, y);
+  if (isSwap) swapTheTwo(game);
+  if (isAnother) weighBeside(game);
+  return Boolean(stone) || onTurnButton || isSwap || isAnother;
 }
 
 function pressKey(game, event, again) {
@@ -106,6 +119,8 @@ function pressKey(game, event, again) {
     else if (game.phase === 'result') again();
     else letGo(game, 0);
   } else if (event.code === 'KeyT' && !event.repeat) flipTurn(game);
+  else if (event.code === 'KeyX' && !event.repeat) swapTheTwo(game);
+  else if (event.code === 'KeyC' && !event.repeat) weighBeside(game);
   else if (event.code === 'ArrowLeft') setAim(game, { pull: game.pull === 0 ? 0.5 : game.pull + KEY_PULL * step });
   else if (event.code === 'ArrowRight') setAim(game, { pull: game.pull - KEY_PULL * step });
   else if (event.code === 'ArrowUp') setAim(game, { line: game.line - KEY_LINE * step });
@@ -117,6 +132,7 @@ function pressKey(game, event, again) {
       if (plan) callPlan(game, plan);
     } else if (game.phase === 'choice') {
       if (number <= 2) choose(game, ['one', 'blank'][number - 1]);
-    } else pickStone(game, number);
+    } else if (event.shiftKey) weighBeside(game, number);
+    else pickStone(game, number);
   }
 }

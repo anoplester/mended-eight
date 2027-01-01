@@ -11,7 +11,7 @@ export function bellLuck(luck) {
 
 /** How far a thrown line strays from the called one, in radians: about 6 cm at the tee. */
 const LINE_STRAYS = 0.002;
-/** The aim line fades, so the last of the curl is judged by eye: harder with every chip. */
+/** A rough stone makes more of every small slip of the hand: more with every chip. */
 const HARDER_TO_JUDGE_PER_CHIP = 0.6;
 const HAND_WANDERS = 0.45 * CARELESS_HAND;
 

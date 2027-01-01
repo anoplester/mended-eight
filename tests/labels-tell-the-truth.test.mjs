@@ -8,8 +8,9 @@ import { ICE_DRAG, copyIce, createStone, releaseStone, slideUntilRest } from '..
 import { FRESH_STONE_MASS } from '../game/src/stones/struck-stones-take-the-weight.js';
 import { sayChips, whatChipsDoHere } from '../game/src/turns/what-chips-do-to-this-throw.js';
 import { sayWhatItMeans } from '../game/src/turns/what-each-path-means-for-the-end.js';
-import { callPlan, chipsOnTheAim, letGo, pickStone, setAim, startPlaying, whatAChipDoes } from '../game/src/turns/you-and-the-rival-take-turns.js';
-import { pullForWeight, weightForSpeed } from '../game/src/shots/drag-sets-line-and-weight.js';
+import { callPlan, letGo, pickStone, setAim, startPlaying, whatAChipDoes } from '../game/src/turns/you-and-the-rival-take-turns.js';
+import { twoStonesOneAim } from '../game/src/turns/two-stones-one-aim.js';
+import { angleToTee, pullForWeight, weightForSpeed } from '../game/src/shots/drag-sets-line-and-weight.js';
 
 const { ice } = startMatch(SHEET);
 const draw = { mass: FRESH_STONE_MASS, speed: Math.sqrt(2 * ICE_DRAG * (-SHEET.releaseLine - 1.2)), angle: 0, turn: 1 };
@@ -49,22 +50,21 @@ test('at a hit the label is the gap to the side at the stone that is hit, as the
   assert.ok(effect.curlsMore > 0 && effect.curlsMore < whatChipsDoHere(ice, { ...shot, speed: draw.speed }).curlsMore);
 });
 
-test('the label over the rack and the one beside the stone are for the throw being made', () => {
+test('the label beside the stone is for the throw being made, and while you aim no stone is set against an imaginary fresh one', () => {
   const chips = [[0, 0, 5, 0, 0, 0, 0, 0], Array(8).fill(0)];
   const game = startPlaying({ hammer: 1, chips, luck: luckFromSeed(5) });
   callPlan(game, 'STEAL');
   assert.equal(game.phase, 'aim');
-  setAim(game, { pull: pullForWeight(weightForSpeed(draw.speed)), line: 0 });
-  assert.equal(chipsOnTheAim(game), null);
   pickStone(game, 3);
-  const aimed = chipsOnTheAim(game);
-  assert.equal(aimed.chips, 5);
-  setAim(game, { line: 0.5 });
-  assert.notEqual(chipsOnTheAim(game), aimed);
-  const again = chipsOnTheAim(game);
+  setAim(game, { pull: pullForWeight(weightForSpeed(draw.speed)), line: 0.5 });
+  const { held, beside } = twoStonesOneAim(game);
+  assert.deepEqual(Object.keys(held), ['number', 'path', 'ends', 'chance']);
+  // The other way on the ice is that of a stone that stands on the rack.
+  assert.ok(game.match.sets[0].some((stone) => stone.number === beside.number && !stone.thrown && stone.number !== 3));
+  const aimed = whatChipsDoHere(game.match.ice, { ...draw, chips: 5, angle: angleToTee(SHEET, 0.5), turn: game.turn });
   letGo(game, 0);
   assert.equal(game.slide.chipEffect.chips, 5);
-  assert.ok(Math.abs(game.slide.chipEffect.curlsMore - again.curlsMore) < 0.35, `${game.slide.chipEffect.curlsMore} against ${again.curlsMore}`);
+  assert.ok(Math.abs(game.slide.chipEffect.curlsMore - aimed.curlsMore) < 0.35, `${game.slide.chipEffect.curlsMore} against ${aimed.curlsMore}`);
 });
 
 test('the last stone of the last end speaks of the match, by the real rules', () => {

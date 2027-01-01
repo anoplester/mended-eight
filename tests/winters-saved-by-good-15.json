@@ -1,0 +1,31 @@
+[
+  {
+    "atTheBills": "{\"seed\":1501,\"played\":1,\"purse\":54,\"legs\":0.7,\"iceWear\":1,\"stones\":[{\"number\":1,\"chips\":0,\"mass\":19},{\"number\":2,\"chips\":0,\"mass\":19},{\"number\":3,\"chips\":1,\"mass\":19},{\"number\":4,\"chips\":0,\"mass\":19},{\"number\":5,\"chips\":1,\"mass\":19},{\"number\":6,\"chips\":0,\"mass\":19},{\"number\":7,\"chips\":0,\"mass\":19},{\"number\":8,\"chips\":0,\"mass\":19}],\"results\":[{\"rival\":\"Tannery Row\",\"you\":4,\"them\":2,\"won\":true,\"earned\":{\"door\":22,\"win\":10,\"points\":8,\"plans\":14,\"total\":54},\"plansMade\":2,\"paid\":null}],\"billsWait\":true}",
+    "choice": {
+      "regrind": [],
+      "flood": false,
+      "rest": false
+    },
+    "afterPaying": "{\"seed\":1501,\"played\":1,\"purse\":54,\"legs\":0.7,\"iceWear\":1,\"stones\":[{\"number\":1,\"chips\":0,\"mass\":19},{\"number\":2,\"chips\":0,\"mass\":19},{\"number\":3,\"chips\":1,\"mass\":19},{\"number\":4,\"chips\":0,\"mass\":19},{\"number\":5,\"chips\":1,\"mass\":19},{\"number\":6,\"chips\":0,\"mass\":19},{\"number\":7,\"chips\":0,\"mass\":19},{\"number\":8,\"chips\":0,\"mass\":19}],\"results\":[{\"rival\":\"Tannery Row\",\"you\":4,\"them\":2,\"won\":true,\"earned\":{\"door\":22,\"win\":10,\"points\":8,\"plans\":14,\"total\":54},\"plansMade\":2,\"paid\":{\"regrind\":[],\"flood\":false,\"rest\":false}}],\"billsWait\":false}"
+  },
+  {
+    "atTheBills": "{\"seed\":1501,\"played\":2,\"purse\":64,\"legs\":0.4,\"iceWear\":2,\"stones\":[{\"number\":1,\"chips\":0,\"mass\":19},{\"number\":2,\"chips\":0,\"mass\":19},{\"number\":3,\"chips\":1,\"mass\":19},{\"number\":4,\"chips\":0,\"mass\":19},{\"number\":5,\"chips\":1,\"mass\":19},{\"number\":6,\"chips\":0,\"mass\":19},{\"number\":7,\"chips\":0,\"mass\":19},{\"number\":8,\"chips\":0,\"mass\":19}],\"results\":[{\"rival\":\"Tannery Row\",\"you\":4,\"them\":2,\"won\":true,\"earned\":{\"door\":22,\"win\":10,\"points\":8,\"plans\":14,\"total\":54},\"plansMade\":2,\"paid\":{\"regrind\":[],\"flood\":false,\"rest\":false}},{\"rival\":\"Lantern Steps\",\"you\":3,\"them\":4,\"won\":false,\"earned\":{\"door\":18,\"win\":0,\"points\":6,\"plans\":14,\"total\":38},\"plansMade\":2,\"paid\":null}],\"billsWait\":true}",
+    "choice": {
+      "regrind": [],
+      "flood": true,
+      "rest": true
+    },
+    "afterPaying": "{\"seed\":1501,\"played\":2,\"purse\":9,\"legs\":1,\"iceWear\":0,\"stones\":[{\"number\":1,\"chips\":0,\"mass\":19},{\"number\":2,\"chips\":0,\"mass\":19},{\"number\":3,\"chips\":1,\"mass\":19},{\"number\":4,\"chips\":0,\"mass\":19},{\"number\":5,\"chips\":1,\"mass\":19},{\"number\":6,\"chips\":0,\"mass\":19},{\"number\":7,\"chips\":0,\"mass\":19},{\"number\":8,\"chips\":0,\"mass\":19}],\"results\":[{\"rival\":\"Tannery Row\",\"you\":4,\"them\":2,\"won\":true,\"earned\":{\"door\":22,\"win\":10,\"points\":8,\"plans\":14,\"total\":54},\"plansMade\":2,\"paid\":{\"regrind\":[],\"flood\":false,\"rest\":false}},{\"rival\":\"Lantern Steps\",\"you\":3,\"them\":4,\"won\":false,\"earned\":{\"door\":18,\"win\":0,\"points\":6,\"plans\":14,\"total\":38},\"plansMade\":2,\"paid\":{\"regrind\":[],\"flood\":true,\"rest\":true}}],\"billsWait\":false}"
+  },
+  {
+    "atTheBills": "{\"seed\":1501,\"played\":3,\"purse\":64,\"legs\":0.7,\"iceWear\":1,\"stones\":[{\"number\":1,\"chips\":0,\"mass\":19},{\"number\":2,\"chips\":1,\"mass\":19},{\"number\":3,\"chips\":3,\"mass\":19},{\"number\":4,\"chips\":1,\"mass\":19},{\"number\":5,\"chips\":1,\"mass\":19},{\"number\":6,\"chips\":0,\"mass\":19},{\"number\":7,\"chips\":0,\"mass\":19},{\"number\":8,\"chips\":0,\"mass\":19}],\"results\":[{\"rival\":\"Tannery Row\",\"you\":4,\"them\":2,\"won\":true,\"earned\":{\"door\":22,\"win\":10,\"points\":8,\"plans\":14,\"total\":54},\"plansMade\":2,\"paid\":{\"regrind\":[],\"flood\":false,\"rest\":false}},{\"rival\":\"Lantern Steps\",\"you\":3,\"them\":4,\"won\":false,\"earned\":{\"door\":18,\"win\":0,\"points\":6,\"plans\":14,\"total\":38},\"plansMade\":2,\"paid\":{\"regrind\":[],\"flood\":true,\"rest\":true}},{\"rival\":\"Old Ferry\",\"you\":5,\"them\":1,\"won\":true,\"earned\":{\"door\":22,\"win\":10,\"points\":10,\"plans\":24,\"total\":66},\"plansMade\":3,\"paid\":null}],\"billsWait\":true}",
+    "choice": {
+      "regrind": [
+        3
+      ],
+      "flood": false,
+      "rest": false
+    },
+    "afterPaying": "{\"seed\":1501,\"played\":3,\"purse\":54,\"legs\":0.7,\"iceWear\":1,\"stones\":[{\"number\":1,\"chips\":0,\"mass\":19},{\"number\":2,\"chips\":1,\"mass\":19},{\"number\":3,\"chips\":0,\"mass\":18.1},{\"number\":4,\"chips\":1,\"mass\":19},{\"number\":5,\"chips\":1,\"mass\":19},{\"number\":6,\"chips\":0,\"mass\":19},{\"number\":7,\"chips\":0,\"mass\":19},{\"number\":8,\"chips\":0,\"mass\":19}],\"results\":[{\"rival\":\"Tannery Row\",\"you\":4,\"them\":2,\"won\":true,\"earned\":{\"door\":22,\"win\":10,\"points\":8,\"plans\":14,\"total\":54},\"plansMade\":2,\"paid\":{\"regrind\":[],\"flood\":false,\"rest\":false}},{\"rival\":\"Lantern Steps\",\"you\":3,\"them\":4,\"won\":false,\"earned\":{\"door\":18,\"win\":0,\"points\":6,\"plans\":14,\"total\":38},\"plansMade\":2,\"paid\":{\"regrind\":[],\"flood\":true,\"rest\":true}},{\"rival\":\"Old Ferry\",\"you\":5,\"them\":1,\"won\":true,\"earned\":{\"door\":22,\"win\":10,\"points\":10,\"plans\":24,\"total\":66},\"plansMade\":3,\"paid\":{\"regrind\":[3],\"flood\":false,\"rest\":false}}],\"billsWait\":false}"
+  }
+]

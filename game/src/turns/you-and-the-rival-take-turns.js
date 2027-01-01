@@ -13,6 +13,8 @@ import { weighTakeOneOrBlank } from '../hammer/take-one-or-blank-for-the-hammer.
 import { gradeEnd, isPlanMade, plansOnOffer } from '../plans/each-end-is-graded-against-your-plan.js';
 import { whatChipsDoHere } from './what-chips-do-to-this-throw.js';
 import { sayWhyUnswept, whatPiecesDoFromHere, whatPiecesDoTo } from './what-loose-chips-do-to-this-throw.js';
+import { anotherBeside, besideTheHeld, twoStonesOneAim, weighTheTwo } from './two-stones-one-aim.js';
+import { takeUp } from '../stones/choose-which-of-two-stones-to-throw.js';
 import { metresApart, resultFromHere } from './what-each-path-means-for-the-end.js';
 import { nameThrow, sayWhatItDid } from './say-what-a-throw-did.js';
 
@@ -28,12 +30,14 @@ const SHOW_A_HARD_HIT_SECONDS = 2.6;
 const TRAIL_EVERY_STEPS = 6;
 const GAIN_EVERY_STEPS = 24;
 const TRACK_EVERY_STEPS = 12;
+/** Where the hand rests before you pull: a draw to the rings, so that there is an aim to choose a stone for. */
+export const RESTING_PULL = 0.5;
 /** Seconds for the sweepers to step in and get their brooms down. */
 const BROOMS_DOWN_IN = 0.25;
 
 /** Phases: plan, weighing, choice, aim, thinking, call, slide, look, end, result. */
 export function startPlaying({ endsToPlay, hammer = YOU, chips, masses, legs, chipBite, leavesPieces, luck, rivalName = 'The Neighbours', temper = 'full', shaky = [1, 1], onward = 'PLAY AGAIN', opening = null, fillsThePurse = true, now = () => performance.now() }) {
-  const game = { match: startMatch(SHEET, { endsToPlay, hammer, chips, masses, legs, chipBite, leavesPieces }), luck, now, rivalName, temper, shaky, onward, opening, fillsThePurse, clock: 0, phase: 'plan', wait: 0, grades: [], swings: [], turn: 1, held: 1 };
+  const game = { match: startMatch(SHEET, { endsToPlay, hammer, chips, masses, legs, chipBite, leavesPieces }), luck, now, rivalName, temper, shaky, onward, opening, fillsThePurse, clock: 0, phase: 'plan', wait: 0, grades: [], swings: [], turn: 1, held: 1, beside: null, hasPulled: false };
   startEnd(game);
   return game;
 }
@@ -59,7 +63,7 @@ function nextTurn(game) {
   if (isYourTurn(game)) {
     const left = stonesLeftToPick(game.match, YOU);
     if (!left.some((stone) => stone.number === game.held)) game.held = left[0].number;
-    game.pull = 0;
+    Object.assign(game, { pull: RESTING_PULL, hasPulled: false, beside: null });
     if (game.match.nth === STONES_PER_END) {
       game.phase = 'weighing';
       game.thinker = weighTakeOneOrBlank(game.match, game.luck);
@@ -72,7 +76,18 @@ function nextTurn(game) {
 }
 
 export function pickStone(game, number) {
-  if (['plan', 'weighing', 'choice', 'aim', 'thinking', 'call'].includes(game.phase) && game.match.sets[YOU].some((stone) => stone.number === number && !stone.thrown)) game.held = number;
+  if (['plan', 'weighing', 'choice', 'aim', 'thinking', 'call'].includes(game.phase) && isFree(game, number)) Object.assign(game, takeUp(number, { held: game.held, beside: besideTheHeld(game)?.number ?? null, wanted: game.beside }));
+}
+const isFree = ({ match }, number) => match.sets[YOU].some((stone) => stone.number === number && !stone.thrown);
+
+/** Hold the stone weighed beside the held one, and the other way round. */
+export function swapTheTwo(game) {
+  const beside = besideTheHeld(game);
+  if (beside !== null) pickStone(game, beside.number);
+}
+/** Weigh another of your stones beside the held one: stone `number`, or the next one round the rack. */
+export function weighBeside(game, number = anotherBeside(game)) {
+  if (game.phase === 'aim' && number !== game.held && isFree(game, number)) game.beside = number;
 }
 export function flipTurn(game) {
   if (game.phase === 'aim') game.turn = -game.turn;
@@ -86,25 +101,15 @@ export function setAim(game, { pull = game.pull, line = game.line }) {
   if (game.phase !== 'aim') return;
   game.pull = Math.max(0, Math.min(1, pull));
   game.line = Math.max(-2.2, Math.min(2.2, line));
+  game.hasPulled = true;
+}
+/** Back to where the hand rests, when a pull was too short to throw. */
+export function restTheHand(game) {
+  if (game.phase === 'aim' && weightFromPull(game.pull) === null) Object.assign(game, { pull: RESTING_PULL, hasPulled: false });
 }
 
 /** The path the held stone would take, for the aim line. Null while the pull is too short. */
-export function aimedPath(game) {
-  const weight = game.phase === 'aim' ? weightFromPull(game.pull) : null;
-  if (weight === null) return null;
-  const { chips, mass } = game.match.sets[YOU][game.held - 1];
-  return previewPath(game.match.ice, { chips, mass, speed: weight.speed, angle: angleToTee(SHEET, game.line), turn: game.turn });
-}
-
-/** What the held stone's chips do to the throw being aimed, or null. Kept until the aim or the stone changes. */
-export function chipsOnTheAim(game) {
-  const weight = game.phase === 'aim' ? weightFromPull(game.pull) : null;
-  if (weight === null) return null;
-  const { chips, mass } = game.match.sets[YOU][game.held - 1];
-  const key = [game.match.endNumber, game.match.nth, game.held, game.pull, game.line, game.turn].join();
-  if (game.aimEffect?.key !== key) game.aimEffect = { key, effect: whatChipsDoHere(game.match.ice, { chips, mass, speed: weight.speed, angle: angleToTee(SHEET, game.line), turn: game.turn }) };
-  return game.aimEffect.effect;
-}
+export const aimedPath = (game) => twoStonesOneAim(game)?.held.path ?? null;
 
 /** What the loose granite in its way does to the throw being aimed, or null. Kept until the aim or the stone changes. */
 export function piecesOnTheAim(game) {
@@ -135,7 +140,7 @@ function send(game, number, shot, called) {
   const piecesEffect = whatPiecesDoFromHere(match.ice);
   game.slide = {
     stone, before, called: called.speed, thrown: shot.speed, zone: called.zone.name, unswept, fresh, chipEffect, piecesEffect, piecesFromTheStart: piecesEffect, whyUnswept: null,
-    openStop: stopOnOpenIce(match.ice), gained: null, swept: null, trail: [], track: [{ x: stone.x, y: stone.y }], touch: null, ifUnswept: resultFromHere(match), ifSwept: null, heading: { x: 1, y: 0 }, reach: 0, isSwept: false, steps: 0, owed: 0, hits: 0, knocks: [], lostTo: null, orders: null, turned: 0,
+    openStop: stopOnOpenIce(match.ice), gained: null, swept: null, trail: [], track: [{ x: stone.x, y: stone.y }], touch: null, struckGoes: null, ifUnswept: resultFromHere(match), ifSwept: null, heading: { x: 1, y: 0 }, reach: 0, isSwept: false, steps: 0, owed: 0, hits: 0, knocks: [], lostTo: null, orders: null, turned: 0,
   };
   game.phase = 'slide';
 }
@@ -169,6 +174,7 @@ export function passTime(game, seconds, isSweeping = false, thinkingMs = 9) {
   game.clock += seconds;
   if (game.hardHit) game.hardHit.age += seconds;
   if (game.phase === 'thinking' || game.phase === 'weighing') return think(game, thinkingMs);
+  if (game.phase === 'aim') return weighTheTwo(game, thinkingMs);
   if (game.phase === 'slide') return slideOn(game, seconds, isSweeping);
   if (game.phase === 'call' || game.phase === 'look') {
     game.wait -= seconds;
@@ -282,7 +288,11 @@ function noteEvents(game) {
     slide.knocks.push(event.speed);
     if (event.stones.includes(slide.stone)) {
       slide.hits += 1;
-      slide.touch ??= firstTouch(slide);
+      if (slide.touch === null) {
+        slide.touch = firstTouch(slide);
+        const struck = event.stones.find((stone) => stone !== slide.stone);
+        slide.struckGoes = resultFromHere(match).struck.find(({ team, number }) => team === struck.team && number === struck.number) ?? null;
+      }
     }
     if (event.chipped.length === 0) continue;
     const chipped = event.chipped.map(({ team, number, chips }) => ({ team, number, chips })).sort((a, b) => a.team - b.team);

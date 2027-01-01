@@ -15,16 +15,18 @@ export const isRackShown = ({ phase, match }) => phase === 'aim' || (phase === '
 /** Where each stone of the rack stands, for drawing and for clicking. */
 export const rackSpot = (number) => ({ x: 44 + (number - 1) * 64, y: PLANK.y + 57, radius: 27 });
 
-/** `isTold` says a line already stands over it. */
-export function drawRack(pen, match, selected, isTold = false) {
+/** `beside` is the stone weighed beside the held one, or null. `isTold` says a line already stands over it. */
+export function drawRack(pen, match, selected, { beside = null, isTold = false } = {}) {
   if (match.endNumber === 1 && !isTold) write(pen, `THROW ${STONES_PER_SIDE} OF YOUR ${STONES_IN_A_SET}`, 14, PLANK.y + 21, { size: 20, color: COLORS.warm, weight: 800 });
   for (const stone of match.sets[0]) {
     const { x, y, radius } = rackSpot(stone.number);
-    if (stone.number === selected) {
-      pen.strokeStyle = '#ffffff';
-      pen.lineWidth = 4;
+    if (stone.number === selected || stone.number === beside) {
+      // As on the ice: the held one strong, the other thin and pale.
+      const isHeld = stone.number === selected;
+      pen.strokeStyle = isHeld ? '#ff8a4c' : '#cbbbe6';
+      pen.lineWidth = isHeld ? 6 : 3;
       pen.beginPath();
-      pen.arc(x, y, radius + 3, 0, 7);
+      pen.arc(x, y, radius + (isHeld ? 1.5 : 2), 0, 7);
       pen.stroke();
     }
     drawStone(pen, x, y, radius, { ...stone, team: 0 }, { faded: stone.thrown });
@@ -60,7 +62,9 @@ export function drawHammerChoice(pen, choice, chosen) {
     const color = lit ? COLORS.ink : COLORS.text;
     write(pen, `${i + 1} ${title}`, box.x + 9, box.y + 26, { size: 22, weight: 900, color });
     write(pen, percent(choice[name].winsCountingMisses), box.x + 8, box.y + 62, { size: 39, weight: 900, color });
-    write(pen, 'win', box.x + box.width - 9, box.y + 61, { size: 22, weight: 800, align: 'right', color });
+    // Of the match, so it is never taken for the chance of a single throw on the ice.
+    write(pen, 'win the', box.x + box.width - 9, box.y + 45, { size: 20, weight: 800, align: 'right', color });
+    write(pen, 'match', box.x + box.width - 9, box.y + 63, { size: 20, weight: 800, align: 'right', color });
     write(pen, howHard(choice[name].shotWorks), box.x + 9, box.y + 84, { size: 20, color });
   });
 }
