@@ -45,8 +45,8 @@ export function drawTwoPaths(pen, { held, beside }, stones) {
   inside(pen, HOUSE, () => {
     if (beside) {
       const way = drawnWay(beside, stones);
-      stroke(pen, way, inHouse, 'rgba(255,255,255,.7)', 8);
-      stroke(pen, way, inHouse, 'rgba(107,90,134,.72)', 3.5);
+      stroke(pen, way, inHouse, 'rgba(255,255,255,.8)', 10);
+      stroke(pen, way, inHouse, 'rgba(107,90,134,.85)', 4.5);
     }
     const way = drawnWay(held, stones);
     stroke(pen, way, inHouse, 'rgba(255,255,255,.9)', 14);
@@ -66,7 +66,7 @@ function drawNumberedRing(pen, { number, ends }, ring, isHeld, isNumbered) {
   pen.arc(x, y, RING, 0, 7);
   pen.fillStyle = `rgba(255,255,255,${isHeld ? 0.72 : 0.5})`;
   pen.fill();
-  for (const [paint, wide] of [['#ffffff', isHeld ? 10 : 8], [color, isHeld ? 6 : 3.5]]) {
+  for (const [paint, wide] of [['#ffffff', isHeld ? 10 : 8], [color, isHeld ? 6 : 4]]) {
     pen.strokeStyle = paint;
     pen.lineWidth = wide;
     // Dashed where the stone does not stay on the ice.

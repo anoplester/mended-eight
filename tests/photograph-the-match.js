@@ -9,9 +9,11 @@ async (page) => {
     const upToTheEnd = [{ end: 7, nth: 2, seed: 707, style: 'guards' }, { end: 8, nth: 2, seed: 2003, style: 'guards' }, { end: 8, nth: 4, seed: 4002, style: 'fills' }, { end: 8, nth: 6, seed: 6005, style: 'waits' }, { end: 8, nth: 8, seed: 8009, style: 'waits' }];
     const shots = [
       { file: 'screenshots/1-last-stone-of-the-end.jpg', ...lastStone, changesMind: upToTheEnd },
-      { file: 'screenshots/2-hard-hit-chips-a-stone.jpg', isLong: true, seed: 7, moment: 'hit', stones: 5, mostPieces: 12, clearsTheHouse: true, fromEnd: 2, later: 0.8, style: 'waits' },
-      { file: 'screenshots/3-three-bills-one-small-purse.jpg', match: 8, moment: 'bills' },
-      { file: 'screenshots/4-what-decided-the-match.jpg', match: 8, seed: 32, moment: 'result', keepsChipped: true },
+      // Three matches of the photograph winter, each against another club, found by tests/moments-of-two-stones.mjs.
+      { file: 'screenshots/2-choose-between-two-stones.jpg', match: 6, seed: 4, style: 'full', kind: 'choose', end: 3, nth: 7 },
+      // One hundredth of a second in: the granite is in the air and the stones still touch.
+      { file: 'screenshots/3-take-out-at-the-moment-of-impact.jpg', match: 4, seed: 1, style: 'full', kind: 'impact', end: 4, nth: 9, later: 0.01 },
+      { file: 'screenshots/4-last-stone-hits-and-rolls.jpg', match: 9, seed: 52, style: 'waits', kind: 'last', end: 3, nth: 10 },
     ];
     const told = [];
     await Promise.all(shots.map(async (shot) => {
@@ -30,13 +32,9 @@ async (page) => {
           winters.openLongMatch();
           return winters.playOnTo(wanted);
         }
-        await winters.openPhotoWinter(wanted.seed, { paysFirst: wanted.moment !== 'bills', match: wanted.match });
-        if (wanted.moment !== 'bills') return winters.playOnTo(wanted);
-        const page = (await import('/game/src/start-the-match.js')).between();
-        winters.payByNeed(page);
-        // The clock stands still in here, and the marked stone's line needs a moment to go home.
-        page.clock += 1;
-        return page.choice;
+        await winters.openPhotoWinter(wanted.seed, { match: wanted.match });
+        const { playToMoment } = await import('/tests/moments-of-two-stones.mjs');
+        return playToMoment((await import('/game/src/start-the-match.js')).running(), wanted);
       }, shot), errors);
       await tab.waitForTimeout(200);
       await tab.screenshot({ path: shot.file, type: 'jpeg', quality: 84 });

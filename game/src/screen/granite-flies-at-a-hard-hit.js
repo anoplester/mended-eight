@@ -48,7 +48,7 @@ export function drawFlyingGranite(pen, { x, y, age, speed }, stones) {
     for (let i = 0; i < 34; i += 1) {
       const around = luck() * 2 * Math.PI;
       const fast = 0.35 + luck() * 0.65;
-      const long = 10 + luck() * 18;
+      const long = 14 + luck() * 22;
       if (age >= SPARKS_FOR) continue;
       const out = 24 + 620 * fast * age * (speed / 2);
       pen.strokeStyle = i % 3 ? '#ffd070' : '#ff7a2a';
@@ -62,14 +62,18 @@ export function drawFlyingGranite(pen, { x, y, age, speed }, stones) {
     }
     // Dust thrown out by the hit, gone in a moment: nothing stays on the ice but the pieces themselves.
     if (age >= DUST_FOR) return;
-    const slid = 1 - Math.exp(-age * 5);
+    // Fast at first: at the very moment of the hit it is already in the air.
+    const slid = 1 - Math.exp(-age * 22);
     pen.globalAlpha = 1 - age / DUST_FOR;
     for (let i = 0; i < 26; i += 1) {
       const around = luck() * 2 * Math.PI;
-      const out = 30 + (40 + luck() * 110) * slid;
-      const size = 2 + luck() * 3;
+      const out = 32 + (40 + luck() * 110) * slid;
+      const size = 4 + luck() * 5;
       pen.fillStyle = i % 2 ? '#8b8391' : '#4f4a5c';
-      pen.fillRect(cx + Math.cos(around) * out, cy + Math.sin(around) * out, size, size);
+      // A splinter, each lying its own way.
+      pen.beginPath();
+      for (const [turn, far] of [[0, 1], [1.9, 0.6], [3.4, 0.9], [4.7, 0.5]]) pen.lineTo(cx + Math.cos(around) * out + Math.cos(turn + i) * far * size, cy + Math.sin(around) * out + Math.sin(turn + i) * far * size);
+      pen.fill();
     }
     pen.globalAlpha = 1;
   });

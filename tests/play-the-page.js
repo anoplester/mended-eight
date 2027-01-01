@@ -32,6 +32,46 @@ async (page) => {
       }, [file, name, given]);
       await tab.mouse.click(...at(...spot));
     };
+    const two = () => tab.evaluate(async () => {
+      const game = (await import('/game/src/start-the-match.js')).running();
+      const { twoStonesOneAim } = await import('/game/src/turns/two-stones-one-aim.js');
+      const { ringOf } = await import('/game/src/screen/two-paths-with-numbered-rings.js');
+      const { inHouse } = await import('/game/src/screen/where-things-go-on-screen.js');
+      const it = twoStonesOneAim(game);
+      const tell = (each) => each && { number: each.number, chance: each.chance, at: inHouse(...Object.values(ringOf(each, game.match.ice.stones))) };
+      return it && { held: tell(it.held), beside: tell(it.beside) };
+    });
+    /** With the mouse and the keys: the two stones of the aim that waits at the start of a go, swapped on the ice and back, and another weighed. */
+    const chooseBetweenTwo = async () => {
+      const began = Date.now();
+      let now = await two();
+      while ([now.held, now.beside].some((each) => each && each.chance === null)) {
+        if (Date.now() - began > 3000) throw new Error('the chances never came');
+        await tab.waitForTimeout(15);
+        now = await two();
+      }
+      const ms = Date.now() - began;
+      if (!now.beside) return { ms, alike: true };
+      const must = (is, what) => {
+        if (!is) throw new Error(`${what}: ${JSON.stringify(now)}`);
+      };
+      if (now.beside.at[0] > 30) {
+        await tab.mouse.click(...at(...now.beside.at));
+        const swapped = await two();
+        must(swapped.held.number === now.beside.number && swapped.held.chance === now.beside.chance && swapped.beside.chance === now.held.chance, 'a click on the ring did not swap');
+        await tab.keyboard.press('KeyX');
+      }
+      must((await two()).held.number === now.held.number, 'X did not swap back');
+      await tab.keyboard.press('KeyC');
+      const other = await two();
+      must(other.held.number === now.held.number && other.held.chance === now.held.chance, 'C changed the held stone');
+      await tab.keyboard.press(`Shift+Digit${now.beside.number}`);
+      must((await two()).beside.number === now.beside.number, 'Shift and a number did not weigh that stone');
+      await click('two-paths-with-numbered-rings', 'swapButton');
+      must((await two()).held.number === now.beside.number, 'the words X: SWAP do not answer to the mouse');
+      return { ms, held: now.held.number, beside: now.beside.number, other: other.beside.number, chances: [now.held.chance, now.beside.chance] };
+    };
+    const chosen = [];
     const seen = {};
     const thoughts = [];
     let throws = 0;
@@ -59,6 +99,7 @@ async (page) => {
       else if (now.phase === 'end') await (now.end % 2 ? click('rack-plan-and-hammer-cards', 'continueButton') : tab.keyboard.press('Enter'));
       else if (now.phase === 'aim') {
         throws += 1;
+        if (throws < 9) chosen.push(await chooseBetweenTwo());
         if (throws % 2) {
           await tab.mouse.move(...at(800, 400));
           await tab.mouse.down();
@@ -116,7 +157,7 @@ async (page) => {
     const after = await look();
     if (after.phase !== 'plan') throw new Error(`the next match did not start: ${after.phase}`);
     if (errors.length > 0) throw new Error(errors.join('; '));
-    return { errors, throws, scores, paid, kept: { played: kept.winter.played, purse: kept.winter.purse, stones: kept.winter.stones.map((stone) => `${stone.chips}/${stone.mass}`) }, seen, slowestThoughtMs: Math.max(...thoughts), meanThoughtMs: thoughts.reduce((a, b) => a + b, 0) / thoughts.length, seconds: (Date.now() - began) / 1000 };
+    return { errors, throws, chosen, scores, paid, kept: { played: kept.winter.played, purse: kept.winter.purse, stones: kept.winter.stones.map((stone) => `${stone.chips}/${stone.mass}`) }, seen, slowestThoughtMs: Math.max(...thoughts), meanThoughtMs: thoughts.reduce((a, b) => a + b, 0) / thoughts.length, seconds: (Date.now() - began) / 1000 };
   } finally {
     await browser.close();
   }

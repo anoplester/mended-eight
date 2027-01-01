@@ -109,6 +109,29 @@ export function drawCleanIcePath(pen, { points, stop }) {
   });
 }
 
+/** At a hit, where the struck stone is going: a strong line in its colour to its ring, or to an arrow where it leaves the ice. */
+export function drawWhereItGoes(pen, { team, points, stop }) {
+  if (stop !== null) drawStruckPath(pen, { team, points, stop });
+  inside(pen, HOUSE, () => {
+    const color = STRUCK_COLORS[team];
+    stroke(pen, points, inHouse, 'rgba(255,255,255,.9)', 12);
+    stroke(pen, points, inHouse, color, 6.5);
+    const [end, before] = [points.at(-1), points.findLast(({ x, y }) => Math.hypot(x - points.at(-1).x, y - points.at(-1).y) > 0.1)];
+    if (stop !== null || before === undefined) return;
+    const [[x, y], [fromX, fromY]] = [inHouse(end.x, end.y), inHouse(before.x, before.y)];
+    const way = Math.atan2(y - fromY, x - fromX);
+    pen.beginPath();
+    for (const [turn, far] of [[0, 24], [2.3, 22], [-2.3, 22]]) pen.lineTo(x + Math.cos(way + turn) * far, y + Math.sin(way + turn) * far);
+    pen.closePath();
+    pen.lineJoin = 'round';
+    pen.strokeStyle = '#ffffff';
+    pen.lineWidth = 6;
+    pen.stroke();
+    pen.fillStyle = color;
+    pen.fill();
+  });
+}
+
 /** Where the thrown stone would send the one that matters most to the score: a thin line in its colour, and a faint ring where it stops. */
 export function drawStruckPath(pen, { team, points, stop }) {
   inside(pen, HOUSE, () => {
